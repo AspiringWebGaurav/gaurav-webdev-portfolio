@@ -149,12 +149,16 @@ export default function CpClient({
                   Docs
                 </a>
                 <ThemeToggle variant="inline" className="w-8 h-8 shrink-0" />
-                <div
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold select-none"
-                  title="CP Engine Live Release"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Live • v0.0.1</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2 py-1 rounded-xl text-xs font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                    v0.0.1
+                  </span>
+                  <div
+                    className="inline-flex items-center px-2.5 py-1 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold select-none"
+                    title="CP Engine Live Release"
+                  >
+                    <span>Live</span>
+                  </div>
                 </div>
               </div>
             </header>
@@ -173,12 +177,9 @@ export default function CpClient({
                         CP for Windows
                       </h2>
                       <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          <span>Ready to Download</span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          Ready to Download
                         </span>
-                        <span>&bull;</span>
-                        <span>v0.0.1</span>
                         <span>&bull;</span>
                         <span>Windows 10 / 11 (64-bit)</span>
                         <span>&bull;</span>
@@ -209,7 +210,7 @@ export default function CpClient({
                 <div className="mt-4 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/90 dark:border-emerald-800/50 text-emerald-950 dark:text-emerald-200 shadow-2xs flex items-center gap-2.5 text-xs">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>
-                    <strong>Production Base Release v0.0.1:</strong> Verified native Windows installer streamed directly from Cloudflare R2 Global Edge CDN.
+                    <strong>Production Base Release:</strong> Verified native Windows installer streamed directly from Cloudflare R2 Global Edge CDN.
                   </span>
                 </div>
 
@@ -294,8 +295,7 @@ export default function CpClient({
                     <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       What Makes CP Engine Special
                     </h3>
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="inline-flex items-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                       <span>Always Ready</span>
                     </span>
                   </div>

@@ -544,7 +544,7 @@ export default function DownloadClient({
             {/* Ready Base Release Banner */}
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-medium mt-2 shadow-2xs">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span><strong>Live Release v0.0.1:</strong> Clean Windows installer and companion browser extension ready to download.</span>
+              <span><strong>Live Release:</strong> Clean Windows installer and companion browser extension ready to download.</span>
             </div>
           </div>
 

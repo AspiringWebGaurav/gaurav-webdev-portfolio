@@ -89,9 +89,8 @@ export default function GpnPortalClient({
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/30">
                   v0.0.1
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live • v0.0.1
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                  Live
                 </span>
               </div>
               <p className="text-[11px] text-cyan-600 dark:text-cyan-400 font-mono mt-0.5 leading-none">
@@ -164,7 +163,7 @@ export default function GpnPortalClient({
             <span>
               {startingDownload
                 ? "Starting Download (GpnSetup.exe)..."
-                : "Download for Windows • v0.0.1"}
+                : "Download for Windows"}
             </span>
           </a>
 

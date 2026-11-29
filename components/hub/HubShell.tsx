@@ -118,9 +118,8 @@ function StatusBadge({ status }: { status: NonNullable<HubCardItem["status"]> })
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${styles.wrap}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${styles.wrap}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${styles.dot}`} />
       <span>{status.label}</span>
     </span>
   );
