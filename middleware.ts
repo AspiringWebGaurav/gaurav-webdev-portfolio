@@ -696,7 +696,7 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
   // Redirect root domain /send2me or /s2m to pure subdomain
   if (pathname.startsWith("/send2me") || pathname.startsWith("/s2m")) {
     const cleanPath = pathname.replace(/^\/(send2me|s2m)/, "") || "/";
-    return getSubdomainRedirect(SEND2ME_APP_HOST, "send2me.apps.localhost", cleanPath);
+    return getSubdomainRedirect(S2M_APP_HOST, "s2m.apps.localhost", cleanPath);
   }
 
   // -------------------------------------------------------------

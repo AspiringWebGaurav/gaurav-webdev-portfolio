@@ -148,7 +148,7 @@ export const SEED_PROJECTS: ProjectDocument[] = [
       "/firebase.svg",
     ],
     liveUrl: "https://send2me.eu.cc/",
-    docsUrl: "https://send2me.apps.gauravpatil.site",
+    docsUrl: "https://s2m.apps.gauravpatil.site",
     githubUrl: "https://github.com/AspiringWebGaurav/sendme.alt",
     desktopGithubUrl: "https://github.com/AspiringWebGaurav/send2me-rust-app",
     licenseStatus: "Open Source (MIT) · Web & Desktop",

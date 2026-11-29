@@ -129,7 +129,7 @@ export const PROJECT_CASE_STUDIES: Record<string, ProjectCaseStudy> = {
     timeline: "2026",
     technologies: ["Next.js 15", "WebRTC", "Rust", "Tauri", "Iroh QUIC", "TypeScript", "Tailwind CSS", "Firebase Signaling", "End-to-End Encryption"],
     liveUrl: "https://send2me.eu.cc/",
-    docsUrl: "https://send2me.apps.gauravpatil.site",
+    docsUrl: "https://s2m.apps.gauravpatil.site",
     githubUrl: "https://github.com/AspiringWebGaurav/sendme.alt",
     desktopGithubUrl: "https://github.com/AspiringWebGaurav/send2me-rust-app",
     coverImage: "/projects/send2me/cover.webp",
@@ -177,7 +177,7 @@ export const PROJECT_CASE_STUDIES: Record<string, ProjectCaseStudy> = {
     results: [
       "Sub-second signaling handshake with 100% serverless transfer bandwidth costs",
       "Over 90MB/s local transfer throughput achieved on Gigabit LAN tests",
-      "Production Windows base release v0.0.1 hosted on GPHost R2 with send2me.eu.cc & send2me.apps.gauravpatil.site portals",
+      "Production Windows base release v0.0.1 hosted on GPHost R2 with send2me.eu.cc & s2m.apps.gauravpatil.site portals",
     ],
   },
 

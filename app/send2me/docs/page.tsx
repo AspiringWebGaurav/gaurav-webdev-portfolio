@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Official guide and architecture overview for Send2Me — direct peer-to-peer file transfer up to 10GB and live folder sync.",
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site/docs",
+    canonical: "https://s2m.apps.gauravpatil.site/docs",
   },
   openGraph: {
     title: "Documentation | Send2Me",
     description:
       "Learn how to install Send2Me for Windows, pair devices, sync folders live, and connect seamlessly with send2me.eu.cc.",
-    url: "https://send2me.apps.gauravpatil.site/docs",
+    url: "https://s2m.apps.gauravpatil.site/docs",
     siteName: "Send2Me",
     locale: "en_US",
     type: "website",

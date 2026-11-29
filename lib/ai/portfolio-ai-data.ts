@@ -37,7 +37,7 @@ export const SUBDOMAIN_ORIGINS: Record<SubdomainKey, string> = {
   cp: "https://cp.apps.gauravpatil.site",
   sm: "https://sm.apps.gauravpatil.site",
   gpn: "https://gpn.apps.gauravpatil.site",
-  send2me: "https://send2me.apps.gauravpatil.site",
+  send2me: "https://s2m.apps.gauravpatil.site",
   resume: "https://resume.services.gauravpatil.site",
   contact: "https://contact.services.gauravpatil.site",
   talk: "https://talk.services.gauravpatil.site",
@@ -504,7 +504,7 @@ ${testimonials
 - **cp.apps.gauravpatil.site**: Product & technical documentation portal for CP Engine (Windows copy accelerator).
 - **sm.apps.gauravpatil.site**: Product & user guide for ScheduleMe (Rust/Tauri Windows power scheduler).
 - **gpn.apps.gauravpatil.site**: Portal for GPN Notes (encrypted local-first markdown workspace).
-- **send2me.apps.gauravpatil.site**: Portal for Send2Me Windows client paired with https://send2me.eu.cc (direct P2P transfer & folder sync).
+- **s2m.apps.gauravpatil.site**: Portal for Send2Me Windows client paired with https://send2me.eu.cc (direct P2P transfer & folder sync).
 - **services.gauravpatil.site**: Services portal linking verified candidate resume (resume.services.gauravpatil.site) and recruiter contact portal (contact.services.gauravpatil.site). Note: Resume and direct recruiter inquiry forms require lightweight email OTP + Cloudflare Turnstile verification to prevent automated scraping and spam.
 
 ${key !== "downex" ? `${downexFullSection}\n` : ""}
@@ -642,7 +642,7 @@ export function buildPageMarkdown(
       subPath === "/" ? SUBDOMAIN_ORIGINS.send2me : `${SUBDOMAIN_ORIGINS.send2me}${subPath}`;
     return {
       canonicalUrl: canonical,
-      markdown: buildLlmsTxt("send2me.apps.gauravpatil.site", data),
+      markdown: buildLlmsTxt("s2m.apps.gauravpatil.site", data),
     };
   }
 

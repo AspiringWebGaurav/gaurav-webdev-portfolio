@@ -84,9 +84,9 @@ const PC_APPS: HubCardItem[] = [
   {
     id: "send2me",
     title: "Send2Me",
-    hostLabel: "send2me.apps",
-    fullHost: "send2me.apps.gauravpatil.site",
-    href: "https://send2me.apps.gauravpatil.site",
+    hostLabel: "s2m.apps",
+    fullHost: "s2m.apps.gauravpatil.site",
+    href: "https://s2m.apps.gauravpatil.site",
     external: true,
     subtitle: "Direct P2P Transfer & Sync",
     description:

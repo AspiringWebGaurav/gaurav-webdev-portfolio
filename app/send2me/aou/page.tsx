@@ -10,12 +10,12 @@ export const metadata: Metadata = {
   description:
     "End User Acceptance of Use (AOU) Policy for Send2Me Windows Desktop Client v0.0.1 and send2me.eu.cc.",
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site/aou",
+    canonical: "https://s2m.apps.gauravpatil.site/aou",
   },
   openGraph: {
     title: "Acceptance of Use (AOU) | Send2Me",
     description: "End User Acceptance of Use & Operational Policy for Send2Me.",
-    url: "https://send2me.apps.gauravpatil.site/aou",
+    url: "https://s2m.apps.gauravpatil.site/aou",
     siteName: "Send2Me",
   },
 };
@@ -28,13 +28,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       position: 1,
       name: "Send2Me",
-      item: "https://send2me.apps.gauravpatil.site",
+      item: "https://s2m.apps.gauravpatil.site",
     },
     {
       "@type": "ListItem",
       position: 2,
       name: "Acceptance of Use (AOU)",
-      item: "https://send2me.apps.gauravpatil.site/aou",
+      item: "https://s2m.apps.gauravpatil.site/aou",
     },
   ],
 };

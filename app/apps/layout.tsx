@@ -111,7 +111,7 @@ const appsHubJsonLd = {
             "@type": "ListItem",
             position: 5,
             name: "Send2Me — Direct P2P File Transfer & Folder Sync",
-            url: "https://send2me.apps.gauravpatil.site",
+            url: "https://s2m.apps.gauravpatil.site",
           },
         ],
       },

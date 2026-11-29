@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Privacy Policy for Send2Me Windows Desktop Client and send2me.eu.cc: zero cloud storage, direct encrypted P2P streams, and anonymous OTA checks.",
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site/privacy",
+    canonical: "https://s2m.apps.gauravpatil.site/privacy",
   },
   openGraph: {
     title: "Privacy Policy | Send2Me",
     description:
       "Send2Me streams files directly peer-to-peer with zero cloud storage, zero tracking analytics, and anonymous binary updates.",
-    url: "https://send2me.apps.gauravpatil.site/privacy",
+    url: "https://s2m.apps.gauravpatil.site/privacy",
     siteName: "Send2Me",
   },
 };
@@ -29,13 +29,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       position: 1,
       name: "Send2Me",
-      item: "https://send2me.apps.gauravpatil.site",
+      item: "https://s2m.apps.gauravpatil.site",
     },
     {
       "@type": "ListItem",
       position: 2,
       name: "Privacy Policy",
-      item: "https://send2me.apps.gauravpatil.site/privacy",
+      item: "https://s2m.apps.gauravpatil.site/privacy",
     },
   ],
 };

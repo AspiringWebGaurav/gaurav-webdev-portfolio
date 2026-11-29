@@ -8,7 +8,7 @@
  *   - downex.apps.gauravpatil.site (Downex)
  *   - sm.apps.gauravpatil.site (ScheduleMe)
  *   - gpn.apps.gauravpatil.site (GPN Personal Notes)
- *   - send2me.apps.gauravpatil.site (Send2Me P2P Transfer & Sync)
+ *   - s2m.apps.gauravpatil.site (Send2Me P2P Transfer & Sync)
  * - services.gauravpatil.site (Services Hub)
  *   - resume.services.gauravpatil.site (Verified Resume Portal)
  *   - talk.services.gauravpatil.site (Talk Command Hub)
@@ -107,7 +107,7 @@ export function getSubdomainUrl(
         }
         if (rawUrl.startsWith("/send2me") || rawUrl.startsWith("/s2m")) {
           const path = rawUrl.replace(/^\/(send2me|s2m)/, "") || "/";
-          const url = new URL(`http://send2me.apps.localhost${port}${path}`);
+          const url = new URL(`http://s2m.apps.localhost${port}${path}`);
           if (activeTheme) url.searchParams.set("theme", activeTheme);
           return url.toString();
         }

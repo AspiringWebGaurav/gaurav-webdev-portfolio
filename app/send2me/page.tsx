@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description:
     "Download Send2Me v0.0.1 for Windows or open send2me.eu.cc. Direct peer-to-peer file transfers up to 10GB and live folder sync with zero cloud storage.",
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site",
+    canonical: "https://s2m.apps.gauravpatil.site",
   },
 };
 

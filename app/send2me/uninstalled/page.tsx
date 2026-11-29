@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Uninstalled | Send2Me",
     description: "Send2Me has been removed from your computer. Reinstall anytime.",
-    url: "https://send2me.apps.gauravpatil.site/uninstalled",
+    url: "https://s2m.apps.gauravpatil.site/uninstalled",
     siteName: "Send2Me",
     locale: "en_US",
     type: "website",
@@ -24,7 +24,7 @@ export default function Send2MeUninstalledPage() {
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center p-6 text-center select-none bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased">
       <a
-        href="https://send2me.apps.gauravpatil.site"
+        href="https://s2m.apps.gauravpatil.site"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-3 mb-6 group cursor-pointer"
@@ -45,7 +45,7 @@ export default function Send2MeUninstalledPage() {
       <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 font-normal leading-relaxed mb-6 sm:mb-8 max-w-xl">
         The app has been removed from your computer.{" "}
         <a
-          href="https://send2me.apps.gauravpatil.site"
+          href="https://s2m.apps.gauravpatil.site"
           target="_blank"
           rel="noopener noreferrer"
           className="text-blue-600 dark:text-blue-400 hover:underline font-normal whitespace-nowrap"
@@ -69,7 +69,7 @@ export default function Send2MeUninstalledPage() {
         className="flex items-center justify-center gap-5 sm:gap-6 text-sm font-normal text-blue-600 dark:text-blue-400"
       >
         <a
-          href="https://send2me.apps.gauravpatil.site/docs"
+          href="https://s2m.apps.gauravpatil.site/docs"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:underline"
@@ -80,7 +80,7 @@ export default function Send2MeUninstalledPage() {
           |
         </span>
         <a
-          href="https://send2me.apps.gauravpatil.site"
+          href="https://s2m.apps.gauravpatil.site"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:underline"

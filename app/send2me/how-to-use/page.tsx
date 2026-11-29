@@ -10,12 +10,12 @@ export const metadata: Metadata = {
   description:
     "Operational guide for Send2Me Windows Desktop Client v0.0.1: installation, SHA-256 verification, P2P pairing, folder sync, and silent OTA updates.",
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site/how-to-use",
+    canonical: "https://s2m.apps.gauravpatil.site/how-to-use",
   },
   openGraph: {
     title: "How to Use & Manual | Send2Me",
     description: "Get started with Send2Me for Windows and send2me.eu.cc.",
-    url: "https://send2me.apps.gauravpatil.site/how-to-use",
+    url: "https://s2m.apps.gauravpatil.site/how-to-use",
     siteName: "Send2Me",
   },
 };
@@ -28,13 +28,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       position: 1,
       name: "Send2Me",
-      item: "https://send2me.apps.gauravpatil.site",
+      item: "https://s2m.apps.gauravpatil.site",
     },
     {
       "@type": "ListItem",
       position: 2,
       name: "How to Use",
-      item: "https://send2me.apps.gauravpatil.site/how-to-use",
+      item: "https://s2m.apps.gauravpatil.site/how-to-use",
     },
   ],
 };

@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Terms of Use governing Send2Me Desktop Client (v0.0.1 Base Foundation), direct peer-to-peer transfers, send2me.eu.cc, and dynamic OTA updates.",
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site/terms",
+    canonical: "https://s2m.apps.gauravpatil.site/terms",
   },
   openGraph: {
     title: "Terms of Use | Send2Me",
     description:
       "Terms of Use for Send2Me for Windows, live folder synchronization, and dynamic binary updates.",
-    url: "https://send2me.apps.gauravpatil.site/terms",
+    url: "https://s2m.apps.gauravpatil.site/terms",
     siteName: "Send2Me",
   },
 };
@@ -32,13 +32,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       position: 1,
       name: "Send2Me",
-      item: "https://send2me.apps.gauravpatil.site",
+      item: "https://s2m.apps.gauravpatil.site",
     },
     {
       "@type": "ListItem",
       position: 2,
       name: "Terms of Use",
-      item: "https://send2me.apps.gauravpatil.site/terms",
+      item: "https://s2m.apps.gauravpatil.site/terms",
     },
   ],
 };
@@ -102,7 +102,7 @@ export default function Send2MeTermsPage() {
           <strong>Installer verification.</strong> The official Windows setup package (
           <code className="font-mono text-sm">Send2MeSetup.exe</code>,{" "}
           <code className="font-mono text-sm">v0.0.1</code>) is distributed strictly via{" "}
-          <code className="font-mono text-sm">https://send2me.apps.gauravpatil.site</code>,{" "}
+          <code className="font-mono text-sm">https://s2m.apps.gauravpatil.site</code>,{" "}
           <code className="font-mono text-sm">https://send2me.eu.cc</code>, and{" "}
           <code className="font-mono text-sm">https://gphost.eu.cc</code> with verified SHA-256
           digest:

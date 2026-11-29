@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://send2me.apps.gauravpatil.site"),
+  metadataBase: new URL("https://s2m.apps.gauravpatil.site"),
   title: {
     default: "Send2Me | Direct P2P File Transfer & Live Folder Sync",
     template: "%s | Send2Me",
@@ -30,13 +30,13 @@ export const metadata: Metadata = {
     "Gaurav Patil",
   ],
   alternates: {
-    canonical: "https://send2me.apps.gauravpatil.site",
+    canonical: "https://s2m.apps.gauravpatil.site",
   },
   openGraph: {
     title: "Send2Me — Direct P2P File Transfer & Live Folder Sync",
     description:
       "Fast, private peer-to-peer file sharing and folder sync built in Rust, Tauri, and WebRTC by Gaurav Patil.",
-    url: "https://send2me.apps.gauravpatil.site",
+    url: "https://s2m.apps.gauravpatil.site",
     siteName: "Send2Me",
     locale: "en_US",
     type: "website",
@@ -67,8 +67,8 @@ const send2meJsonLd = {
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://send2me.apps.gauravpatil.site/#website",
-      url: "https://send2me.apps.gauravpatil.site",
+      "@id": "https://s2m.apps.gauravpatil.site/#website",
+      url: "https://s2m.apps.gauravpatil.site",
       name: "Send2Me",
       publisher: {
         "@type": "Person",
@@ -78,9 +78,9 @@ const send2meJsonLd = {
     },
     {
       "@type": "SoftwareApplication",
-      "@id": "https://send2me.apps.gauravpatil.site/#software",
+      "@id": "https://s2m.apps.gauravpatil.site/#software",
       name: "Send2Me",
-      url: "https://send2me.apps.gauravpatil.site",
+      url: "https://s2m.apps.gauravpatil.site",
       sameAs: "https://send2me.eu.cc",
       downloadUrl: "https://gphost.eu.cc/raw/send2me-desktop",
       softwareVersion: "0.0.1",

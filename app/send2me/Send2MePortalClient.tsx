@@ -95,7 +95,7 @@ export default function Send2MePortalClient({
                 </span>
               </div>
               <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-mono mt-0.5 leading-none">
-                send2me.apps.gauravpatil.site
+                s2m.apps.gauravpatil.site
               </p>
             </div>
           </div>

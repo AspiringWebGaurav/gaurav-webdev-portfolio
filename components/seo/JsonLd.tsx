@@ -171,10 +171,10 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
 
   const send2MeEntity = {
     "@type": "SoftwareApplication",
-    "@id": "https://send2me.apps.gauravpatil.site/#software",
+    "@id": "https://s2m.apps.gauravpatil.site/#software",
     name: "Send2Me",
     alternateName: ["Send2Me P2P", "Send2Me Desktop"],
-    url: "https://send2me.apps.gauravpatil.site",
+    url: "https://s2m.apps.gauravpatil.site",
     sameAs: "https://send2me.eu.cc",
     downloadUrl: "https://gphost.eu.cc/raw/send2me-desktop",
     softwareVersion: "0.0.1",
