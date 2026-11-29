@@ -56,8 +56,8 @@ const PC_APPS: HubCardItem[] = [
     ctaLabel: "Open ScheduleMe",
     tone: "amber",
     status: {
-      label: "Updating · v0.0.1",
-      state: "maintenance",
+      label: "Live · v0.0.1",
+      state: "live",
     },
     features: ["System Tray", "Auto-Start", "Zero Overhead"],
     icon: <Clock className="w-4 h-4 sm:w-5 sm:h-5" />,

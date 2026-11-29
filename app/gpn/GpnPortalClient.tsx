@@ -258,10 +258,6 @@ export default function GpnPortalClient({
         <div className="w-full flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-mono">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-800 dark:text-slate-200">GPN Notes</span>
-            <span>·</span>
-            <span>v0.0.1 Tauri &amp; Yjs</span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">·</span>
-            <span className="hidden sm:inline text-slate-400 dark:text-slate-500">100dvh Zero-Scroll Workspace</span>
           </div>
 
           <nav aria-label="Ecosystem Navigation" className="flex items-center gap-4">

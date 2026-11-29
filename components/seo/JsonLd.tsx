@@ -142,6 +142,8 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
     "@id": "https://sm.apps.gauravpatil.site/#software",
     name: "ScheduleMe",
     url: "https://sm.apps.gauravpatil.site",
+    downloadUrl: "https://gphost.eu.cc/raw/scheduleme-desktop",
+    softwareVersion: "0.0.1",
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Windows 10, Windows 11",
     isAccessibleForFree: true,
