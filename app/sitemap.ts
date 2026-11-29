@@ -43,7 +43,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (key === "sm") {
     return [
       { url: SUBDOMAIN_ORIGINS.sm, lastModified: releaseDate, changeFrequency: "weekly", priority: 1.0 },
+      { url: `${SUBDOMAIN_ORIGINS.sm}/how-to-use`, lastModified: releaseDate, changeFrequency: "weekly", priority: 0.9 },
       { url: `${SUBDOMAIN_ORIGINS.sm}/docs`, lastModified: releaseDate, changeFrequency: "weekly", priority: 0.85 },
+      { url: `${SUBDOMAIN_ORIGINS.sm}/terms`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+      { url: `${SUBDOMAIN_ORIGINS.sm}/privacy`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+      { url: `${SUBDOMAIN_ORIGINS.sm}/aou`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+    ];
+  }
+
+  if (key === "gpn") {
+    return [
+      { url: SUBDOMAIN_ORIGINS.gpn, lastModified: releaseDate, changeFrequency: "weekly", priority: 1.0 },
+      { url: `${SUBDOMAIN_ORIGINS.gpn}/how-to-use`, lastModified: releaseDate, changeFrequency: "weekly", priority: 0.9 },
+      { url: `${SUBDOMAIN_ORIGINS.gpn}/docs`, lastModified: releaseDate, changeFrequency: "weekly", priority: 0.85 },
+      { url: `${SUBDOMAIN_ORIGINS.gpn}/terms`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+      { url: `${SUBDOMAIN_ORIGINS.gpn}/privacy`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+      { url: `${SUBDOMAIN_ORIGINS.gpn}/aou`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
     ];
   }
 

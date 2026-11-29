@@ -20,6 +20,7 @@ import { LaunchpadHaptics } from "@/components/self/LaunchpadHaptics";
 import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
+import { AppLegalLink } from "@/components/apps/AppLegalLayout";
 
 const WEB_APP_URL = "https://gpnotes.eu.cc";
 const UNIFIED_HUB_URL = "https://gpnotes.eu.cc/download";
@@ -101,11 +102,20 @@ export default function GpnPortalClient({
 
           <div className="flex items-center gap-2 sm:gap-2.5">
             <ThemeToggle variant="inline" className="w-8 h-8 rounded-lg shrink-0" />
+            <AppLegalLink
+              slug="gpn"
+              href="/docs"
+              newTab
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-all inline-flex items-center gap-1.5 shadow-2xs"
+            >
+              <span>Docs</span>
+              <span className="text-[10px] text-slate-400">↗</span>
+            </AppLegalLink>
             <a
               href={resolveUrl("https://apps.gauravpatil.site")}
               suppressHydrationWarning
               onClick={() => writeThemeCookieSync(resolvedTheme)}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-all inline-flex items-center gap-1.5 shadow-2xs"
+              className="hidden sm:inline-flex px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-all items-center gap-1.5 shadow-2xs"
             >
               <span>Apps Hub</span>
               <span className="text-[10px] text-slate-400">↗</span>
@@ -260,7 +270,22 @@ export default function GpnPortalClient({
             <span className="font-semibold text-slate-800 dark:text-slate-200">GPN Notes</span>
           </div>
 
-          <nav aria-label="Ecosystem Navigation" className="flex items-center gap-4">
+          <nav aria-label="Ecosystem Navigation" className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-4">
+            <span className="inline-flex items-center gap-2.5 sm:gap-3">
+              <AppLegalLink slug="gpn" href="/how-to-use" newTab className="hover:text-cyan-500 transition-colors">
+                Docs
+              </AppLegalLink>
+              <AppLegalLink slug="gpn" href="/terms" newTab className="hover:text-cyan-500 transition-colors">
+                Terms
+              </AppLegalLink>
+              <AppLegalLink slug="gpn" href="/privacy" newTab className="hover:text-cyan-500 transition-colors">
+                Privacy
+              </AppLegalLink>
+              <AppLegalLink slug="gpn" href="/aou" newTab className="hover:text-cyan-500 transition-colors">
+                AOU
+              </AppLegalLink>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+            </span>
             <a
               href={resolveUrl("https://apps.gauravpatil.site")}
               suppressHydrationWarning

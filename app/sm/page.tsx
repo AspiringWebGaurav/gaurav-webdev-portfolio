@@ -19,6 +19,7 @@ import { LaunchpadHaptics } from "@/components/self/LaunchpadHaptics";
 import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
+import { AppLegalLink } from "@/components/apps/AppLegalLayout";
 
 const DESKTOP_DOWNLOAD_URL = "https://gphost.eu.cc/raw/scheduleme-desktop";
 const DESKTOP_SHARE_URL = "https://gphost.eu.cc/f/scheduleme-desktop";
@@ -87,9 +88,6 @@ export default function ScheduleMeDownloadPage() {
                 <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight leading-none">
                   ScheduleMe
                 </h1>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                  v0.0.1
-                </span>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Live • v0.0.1
@@ -103,11 +101,20 @@ export default function ScheduleMeDownloadPage() {
 
           <div className="flex items-center gap-2 sm:gap-2.5">
             <ThemeToggle variant="inline" className="w-8 h-8 rounded-lg shrink-0" />
+            <AppLegalLink
+              slug="sm"
+              href="/docs"
+              newTab
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-all inline-flex items-center gap-1.5 shadow-2xs"
+            >
+              <span>Docs</span>
+              <span className="text-[10px] text-slate-400">↗</span>
+            </AppLegalLink>
             <a
               href={resolveUrl("https://apps.gauravpatil.site")}
               suppressHydrationWarning
               onClick={() => writeThemeCookieSync(resolvedTheme)}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-all inline-flex items-center gap-1.5 shadow-2xs"
+              className="hidden sm:inline-flex px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-all items-center gap-1.5 shadow-2xs"
             >
               <span>Apps Hub</span>
               <span className="text-[10px] text-slate-400">↗</span>
@@ -257,13 +264,24 @@ export default function ScheduleMeDownloadPage() {
         <div className="w-full flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-mono">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-800 dark:text-slate-200">ScheduleMe</span>
-            <span>·</span>
-            <span>v0.0.1 Rust &amp; Tauri</span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">·</span>
-            <span className="hidden sm:inline text-slate-400 dark:text-slate-500">100dvh Zero-Scroll Workspace</span>
           </div>
 
-          <nav aria-label="Ecosystem Navigation" className="flex items-center gap-4">
+          <nav aria-label="Ecosystem Navigation" className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-4">
+            <span className="inline-flex items-center gap-2.5 sm:gap-3">
+              <AppLegalLink slug="sm" href="/how-to-use" newTab className="hover:text-amber-500 transition-colors">
+                Docs
+              </AppLegalLink>
+              <AppLegalLink slug="sm" href="/terms" newTab className="hover:text-amber-500 transition-colors">
+                Terms
+              </AppLegalLink>
+              <AppLegalLink slug="sm" href="/privacy" newTab className="hover:text-amber-500 transition-colors">
+                Privacy
+              </AppLegalLink>
+              <AppLegalLink slug="sm" href="/aou" newTab className="hover:text-amber-500 transition-colors">
+                AOU
+              </AppLegalLink>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+            </span>
             <a
               href={resolveUrl("https://apps.gauravpatil.site")}
               suppressHydrationWarning

@@ -450,9 +450,21 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
       pathname === "/docs" ||
       pathname === "/uninstalled" ||
       pathname === "/how-to-use" ||
+      pathname === "/terms" ||
+      pathname === "/privacy" ||
+      pathname === "/aou" ||
       pathname.startsWith("/docs/") ||
       pathname.startsWith("/uninstalled/") ||
-      pathname.startsWith("/how-to-use/");
+      pathname.startsWith("/how-to-use/") ||
+      pathname.startsWith("/terms/") ||
+      pathname.startsWith("/privacy/") ||
+      pathname.startsWith("/aou/") ||
+      pathname.startsWith("/sm/docs") ||
+      pathname.startsWith("/sm/uninstalled") ||
+      pathname.startsWith("/sm/how-to-use") ||
+      pathname.startsWith("/sm/terms") ||
+      pathname.startsWith("/sm/privacy") ||
+      pathname.startsWith("/sm/aou");
 
     if (
       pathname !== "/" &&
@@ -520,8 +532,26 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
       pathname.includes("robots.txt") ||
       pathname.includes("sitemap.xml");
 
+    const isGpnLegalOrDocRoute =
+      pathname === "/docs" ||
+      pathname === "/how-to-use" ||
+      pathname === "/terms" ||
+      pathname === "/privacy" ||
+      pathname === "/aou" ||
+      pathname.startsWith("/docs/") ||
+      pathname.startsWith("/how-to-use/") ||
+      pathname.startsWith("/terms/") ||
+      pathname.startsWith("/privacy/") ||
+      pathname.startsWith("/aou/") ||
+      pathname.startsWith("/gpn/docs") ||
+      pathname.startsWith("/gpn/how-to-use") ||
+      pathname.startsWith("/gpn/terms") ||
+      pathname.startsWith("/gpn/privacy") ||
+      pathname.startsWith("/gpn/aou");
+
     if (
       pathname !== "/" &&
+      !isGpnLegalOrDocRoute &&
       !pathname.startsWith("/api") &&
       !pathname.startsWith("/_next") &&
       !isImageOrStatic
@@ -537,6 +567,14 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
         ? pathname
         : `/gpn${pathname}`;
     return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
+      request: { headers: requestHeaders },
+    });
+  }
+
+  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /gpn routes
+  if (pathname.startsWith("/gpn") && isLocalHost && !host.includes(".")) {
+    requestHeaders.set("x-is-gpn-portal", "true");
+    return NextResponse.next({
       request: { headers: requestHeaders },
     });
   }

@@ -426,11 +426,21 @@ export default function DownloadClient({
         <footer id="mobile-footer" className="w-full h-auto py-1 flex items-center justify-between text-[9px] text-zinc-400 dark:text-zinc-500 shrink-0 bg-transparent">
           <div>&copy; {new Date().getFullYear()} Downex</div>
           <div className="flex items-center gap-2">
-            <EcosystemLink href="https://gauravpatil.site/terms" className="hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors">
+            <EcosystemLink
+              href="https://gauravpatil.site/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors"
+            >
               Terms
             </EcosystemLink>
             <span>•</span>
-            <EcosystemLink href="https://gauravpatil.site/privacy" className="hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors">
+            <EcosystemLink
+              href="https://gauravpatil.site/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors"
+            >
               Privacy
             </EcosystemLink>
             <span>•</span>
@@ -479,6 +489,17 @@ export default function DownloadClient({
 
           {/* Cleanly Aligned Desktop Navigation with Vertical Dividers & Inline Theme Toggle */}
           <nav className="flex items-center gap-3.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            <a
+              href="/faq"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+            >
+              FAQ
+            </a>
+
+            <span className="h-3.5 w-[1.5px] bg-zinc-300 dark:bg-zinc-700 rounded-full shrink-0" aria-hidden="true" />
+
             <EcosystemLink
               href="https://gauravpatil.site"
               className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"

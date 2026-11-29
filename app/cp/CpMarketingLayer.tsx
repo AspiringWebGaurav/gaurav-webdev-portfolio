@@ -65,6 +65,14 @@ export default function CpMarketingLayer({
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href="/how-to-use"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+            >
+              Docs
+            </a>
             <ThemeToggle variant="inline" className="w-7 h-7 shrink-0" />
             <button
               onClick={onOpenDownload}
@@ -271,6 +279,28 @@ export default function CpMarketingLayer({
 
           {/* Navigation & Actions */}
           <nav className="flex items-center gap-3.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            <a
+              href="/how-to-use"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors font-semibold text-zinc-800 dark:text-zinc-200"
+            >
+              Docs
+            </a>
+
+            <span className="h-3.5 w-[1.5px] bg-zinc-300 dark:bg-zinc-700 rounded-full shrink-0" aria-hidden="true" />
+
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+            >
+              Terms
+            </a>
+
+            <span className="h-3.5 w-[1.5px] bg-zinc-300 dark:bg-zinc-700 rounded-full shrink-0" aria-hidden="true" />
+
             <EcosystemLink
               href="https://gauravpatil.site"
               target="_blank"
@@ -289,17 +319,6 @@ export default function CpMarketingLayer({
               className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
             >
               GitHub
-            </a>
-
-            <span className="h-3.5 w-[1.5px] bg-zinc-300 dark:bg-zinc-700 rounded-full shrink-0" aria-hidden="true" />
-
-            <a
-              href="/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
-            >
-              Terms
             </a>
 
             <span className="h-3.5 w-[1.5px] bg-zinc-300 dark:bg-zinc-700 rounded-full shrink-0" aria-hidden="true" />

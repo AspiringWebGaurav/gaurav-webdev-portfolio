@@ -140,6 +140,14 @@ export default function CpClient({
               </button>
 
               <div className="flex items-center gap-2">
+                <a
+                  href="/how-to-use"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors"
+                >
+                  Docs
+                </a>
                 <ThemeToggle variant="inline" className="w-8 h-8 shrink-0" />
                 <div
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold select-none"

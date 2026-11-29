@@ -51,11 +51,23 @@ export default function DownexSeoSections({
               Downex is a lightweight, simple download manager for{" "}
               <strong className="text-zinc-900 dark:text-zinc-200">Windows 10 and Windows 11</strong>{" "}
               engineered in Rust and Tauri. Whether you are looking for a{" "}
-              <Link href="/idm-alternative" prefetch={false} className="text-violet-600 dark:text-violet-400 underline underline-offset-4 hover:opacity-80">
+              <Link
+                href="/idm-alternative"
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-violet-600 dark:text-violet-400 underline underline-offset-4 hover:opacity-80"
+              >
                 free IDM alternative
               </Link>
               , an{" "}
-              <Link href="/open-source-download-manager" prefetch={false} className="text-violet-600 dark:text-violet-400 underline underline-offset-4 hover:opacity-80">
+              <Link
+                href="/open-source-download-manager"
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-violet-600 dark:text-violet-400 underline underline-offset-4 hover:opacity-80"
+              >
                 open-source download accelerator
               </Link>
               , or a clean tool that grabs Chrome and Edge links automatically, Downex saturates your full fiber or broadband connection without nag popups, ads, or high RAM usage.
@@ -130,6 +142,8 @@ export default function DownexSeoSections({
             <Link
               href="/idm-alternative"
               prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline shrink-0"
             >
               <span>Read Full IDM Comparison</span>
@@ -230,7 +244,13 @@ export default function DownexSeoSections({
           <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-4 space-y-3">
             <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
               <span>DOWNEX DESKTOP WORKSPACE PREVIEW</span>
-              <Link href="/how-queues-work" prefetch={false} className="text-violet-600 dark:text-violet-400 hover:underline">
+              <Link
+                href="/how-queues-work"
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-violet-600 dark:text-violet-400 hover:underline"
+              >
                 Queue Guide &rarr;
               </Link>
             </div>
@@ -263,6 +283,8 @@ export default function DownexSeoSections({
             <Link
               href="/faq"
               prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline shrink-0"
             >
               <span>View Full FAQ Hub</span>
@@ -318,6 +340,8 @@ export default function DownexSeoSections({
                 key={guide.slug}
                 href={guide.slug}
                 prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 hover:border-violet-500/40 dark:hover:border-violet-500/40 p-3.5 flex items-center justify-between gap-3 transition-all group"
               >
                 <div className="min-w-0">

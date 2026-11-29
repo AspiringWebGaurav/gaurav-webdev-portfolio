@@ -287,6 +287,8 @@ export default function MarketingLayer({
 
             <a
               href="/faq"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
             >
               FAQ
@@ -296,6 +298,8 @@ export default function MarketingLayer({
 
             <EcosystemLink
               href="https://gauravpatil.site"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
             >
               Portfolio
@@ -723,23 +727,42 @@ export default function MarketingLayer({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium">
-            <a href="/idm-alternative" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline">
+            <a
+              href="/idm-alternative"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline"
+            >
               vs IDM
             </a>
-            <a href="/how-queues-work" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline">
+            <a
+              href="/how-queues-work"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline"
+            >
               1-by-1 Queue
             </a>
-            <a href="/faq" className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline">
+            <a
+              href="/faq"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline"
+            >
               FAQ
             </a>
             <a
               href="/terms#terms"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline"
             >
               Terms
             </a>
             <a
               href="/privacy#privacy"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline"
             >
               Privacy
