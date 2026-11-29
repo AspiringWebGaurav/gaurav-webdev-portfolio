@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Download, Copy, Clock, BookOpen } from "lucide-react";
+import { Download, Copy, Clock, BookOpen, ArrowLeftRight } from "lucide-react";
 import { HubShell, type HubCardItem } from "@/components/hub/HubShell";
 
 const PC_APPS: HubCardItem[] = [
@@ -81,6 +81,25 @@ const PC_APPS: HubCardItem[] = [
     features: ["Windows & Web", "Yjs CRDT", "E2EE SQLite"],
     icon: <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />,
   },
+  {
+    id: "send2me",
+    title: "Send2Me",
+    hostLabel: "send2me.apps",
+    fullHost: "send2me.apps.gauravpatil.site",
+    href: "https://send2me.apps.gauravpatil.site",
+    external: true,
+    subtitle: "Direct P2P Transfer & Sync",
+    description:
+      "Direct peer-to-peer file transfers up to 10GB and live folder sync across devices with zero cloud storage.",
+    ctaLabel: "Open Send2Me",
+    tone: "indigo",
+    status: {
+      label: "Live · v0.0.1",
+      state: "live",
+    },
+    features: ["Rust + Tauri", "10GB P2P", "Live Sync"],
+    icon: <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />,
+  },
 ];
 
 export default function AppsHubPage() {
@@ -105,7 +124,7 @@ export default function AppsHubPage() {
       }}
       spotlightFill="#8b5cf6"
       items={PC_APPS}
-      columns={4}
+      columns={5}
       footerLabel="PC Apps & Tools Suite"
       footerLinks={[
         { label: "services", url: "https://services.gauravpatil.site" },

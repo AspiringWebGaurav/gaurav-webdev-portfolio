@@ -8,6 +8,7 @@
  *   - downex.apps.gauravpatil.site (Downex)
  *   - sm.apps.gauravpatil.site (ScheduleMe)
  *   - gpn.apps.gauravpatil.site (GPN Personal Notes)
+ *   - send2me.apps.gauravpatil.site (Send2Me P2P Transfer & Sync)
  * - services.gauravpatil.site (Services Hub)
  *   - resume.services.gauravpatil.site (Verified Resume Portal)
  *   - talk.services.gauravpatil.site (Talk Command Hub)
@@ -104,6 +105,12 @@ export function getSubdomainUrl(
           if (activeTheme) url.searchParams.set("theme", activeTheme);
           return url.toString();
         }
+        if (rawUrl.startsWith("/send2me") || rawUrl.startsWith("/s2m")) {
+          const path = rawUrl.replace(/^\/(send2me|s2m)/, "") || "/";
+          const url = new URL(`http://send2me.apps.localhost${port}${path}`);
+          if (activeTheme) url.searchParams.set("theme", activeTheme);
+          return url.toString();
+        }
       }
       if (rawUrl === "/" || rawUrl === "") {
         const url = new URL("https://gauravpatil.site/");
@@ -152,6 +159,12 @@ export function getSubdomainUrl(
       } else if (host === "gpn.apps.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `gpn.apps.localhost${port}`;
+      } else if (host === "send2me.apps.gauravpatil.site") {
+        url.protocol = "http:";
+        url.host = `send2me.apps.localhost${port}`;
+      } else if (host === "s2m.apps.gauravpatil.site") {
+        url.protocol = "http:";
+        url.host = `s2m.apps.localhost${port}`;
       } else if (host === "gauravpatil.site" || host === "www.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `localhost${port}`;

@@ -23,6 +23,7 @@ export type SubdomainKey =
   | "cp"
   | "sm"
   | "gpn"
+  | "send2me"
   | "resume"
   | "contact"
   | "talk"
@@ -36,6 +37,7 @@ export const SUBDOMAIN_ORIGINS: Record<SubdomainKey, string> = {
   cp: "https://cp.apps.gauravpatil.site",
   sm: "https://sm.apps.gauravpatil.site",
   gpn: "https://gpn.apps.gauravpatil.site",
+  send2me: "https://send2me.apps.gauravpatil.site",
   resume: "https://resume.services.gauravpatil.site",
   contact: "https://contact.services.gauravpatil.site",
   talk: "https://talk.services.gauravpatil.site",
@@ -73,6 +75,16 @@ export function resolvePortfolioSubdomainKey(rawHost: string): SubdomainKey {
     host.startsWith("gpn.localhost")
   ) {
     return "gpn";
+  }
+  if (
+    host === "send2me.apps.gauravpatil.site" ||
+    host === "s2m.apps.gauravpatil.site" ||
+    host.startsWith("send2me.apps.localhost") ||
+    host.startsWith("s2m.apps.localhost") ||
+    host.startsWith("send2me.localhost") ||
+    host.startsWith("s2m.localhost")
+  ) {
+    return "send2me";
   }
   if (
     host === "apps.gauravpatil.site" ||
@@ -215,6 +227,7 @@ function buildWindowsSuiteSummaryBlock(): string {
     `- [CP Engine (Copy. Paste. Faster.)](${SUBDOMAIN_ORIGINS.cp}): Hardware-accelerated Win32 & Rust unbuffered file copy/move accelerator engineered for NVMe SSDs and large folder transfers on Windows 10/11 (Docs: ${SUBDOMAIN_ORIGINS.cp}/how-to-use, Terms: ${SUBDOMAIN_ORIGINS.cp}/terms, Privacy: ${SUBDOMAIN_ORIGINS.cp}/privacy, AOU: ${SUBDOMAIN_ORIGINS.cp}/aou).`,
     `- [ScheduleMe](${SUBDOMAIN_ORIGINS.sm}): Ultra-lightweight Windows power-action scheduler built in Rust + Tauri for automated shutdown, restart, and sleep timers with zero background CPU overhead (Docs: ${SUBDOMAIN_ORIGINS.sm}/docs).`,
     `- [GPN Notes Desktop & Web](${SUBDOMAIN_ORIGINS.gpn}): Real-time client-encrypted local-first workspace backed by Next.js and Yjs CRDT synchronization.`,
+    `- [Send2Me Desktop & Web](${SUBDOMAIN_ORIGINS.send2me}): Direct P2P file transfer up to 10GB and live folder sync built in Rust, Tauri, and WebRTC (Web App: https://send2me.eu.cc, Direct Download: https://gphost.eu.cc/raw/send2me-desktop).`,
   ].join("\n");
 }
 
@@ -295,6 +308,29 @@ GPN Notes is an encrypted, local-first knowledge management and personal notes a
 `;
   }
 
+  if (key === "send2me") {
+    return `# Send2Me — Direct P2P File Transfer & Live Folder Sync
+> Official portal: ${SUBDOMAIN_ORIGINS.send2me}
+> Web P2P App: https://send2me.eu.cc
+> Direct Windows Installer: https://gphost.eu.cc/raw/send2me-desktop
+> Author: Gaurav Patil (${DOWNEX_PORTFOLIO_URL})
+> Full Documentation: ${SUBDOMAIN_ORIGINS.send2me}/llms-full.txt
+
+## Summary
+Send2Me is a direct peer-to-peer file transfer and folder synchronization platform by Gaurav Patil, pairing a zero-storage WebRTC web app (send2me.eu.cc) with a lightweight native Rust + Tauri v2 Windows client featuring Iroh QUIC transport, hardware AES-GCM verification, and silent dynamic OTA updates.
+
+## Pages & Links
+- [Send2Me Windows Portal](${SUBDOMAIN_ORIGINS.send2me}): Official desktop download, SHA-256 verification, and release details.
+- [How to Use & Guide](${SUBDOMAIN_ORIGINS.send2me}/how-to-use)
+- [Documentation](${SUBDOMAIN_ORIGINS.send2me}/docs)
+- [Terms of Use](${SUBDOMAIN_ORIGINS.send2me}/terms)
+- [Privacy Policy](${SUBDOMAIN_ORIGINS.send2me}/privacy)
+- [Acceptance of Use (AOU)](${SUBDOMAIN_ORIGINS.send2me}/aou)
+- [Send2Me Web App](https://send2me.eu.cc)
+- [Apps Suite Hub](${SUBDOMAIN_ORIGINS.apps})
+`;
+  }
+
   if (key === "apps") {
     return `# Gaurav Patil — PC Apps & Desktop Software Suite
 > Canonical URL: ${SUBDOMAIN_ORIGINS.apps}
@@ -345,7 +381,7 @@ ${experience.map((e) => `- **${e.title}** at ${e.company} (${e.period}): ${e.des
 - [Homepage](https://gauravpatil.site): Executive portfolio overview, hero, interactive tech bento, featured systems, experience, approach, and contact.
 - [Projects Directory](https://gauravpatil.site/projects): Full catalogue of production web applications, cloud architectures, and desktop software.
 - [Engineering Blog & Teardowns](https://gauravpatil.site/blog): Accessible deep-dives on WebRTC P2P transit, Cloudflare R2 storage, Redis caching, Rust desktop acceleration, and URL routing.
-- [PC Apps Suite Hub](${SUBDOMAIN_ORIGINS.apps}): Windows desktop tools including Downex, CP Engine, ScheduleMe, and GPN Notes.
+- [PC Apps Suite Hub](${SUBDOMAIN_ORIGINS.apps}): Windows desktop tools including Downex, CP Engine, ScheduleMe, GPN Notes, and Send2Me.
 - [Services Hub](${SUBDOMAIN_ORIGINS.services}): Verified interactive resume (${SUBDOMAIN_ORIGINS.resume}) and Recruiter Contact Portal (${SUBDOMAIN_ORIGINS.contact}).
 
 ${buildDownexSummaryBlock()}
@@ -354,6 +390,7 @@ ${buildDownexSummaryBlock()}
 - [CP Engine](${SUBDOMAIN_ORIGINS.cp}): Fast Windows Explorer file copy/move hardware accelerator.
 - [ScheduleMe](${SUBDOMAIN_ORIGINS.sm}): Lightweight Rust + Tauri Windows power scheduler.
 - [GPN Notes](${SUBDOMAIN_ORIGINS.gpn}): Local-first encrypted notes platform.
+- [Send2Me](${SUBDOMAIN_ORIGINS.send2me}): Direct P2P file transfer & live folder sync (Web App: https://send2me.eu.cc).
 
 ## Production Web Platforms & Case Studies
 ${studies
@@ -462,11 +499,12 @@ ${testimonials
 
 ## 5. Subdomain Ecosystem Architecture
 - **gauravpatil.site** (www.gauravpatil.site redirects 301 to canonical): Main portfolio, technical case studies (/projects), engineering blog (/blog), and public assistant.
-- **apps.gauravpatil.site**: PC & Windows desktop apps launchpad aggregating Downex, CP Engine, ScheduleMe, and GPN Notes.
+- **apps.gauravpatil.site**: PC & Windows desktop apps launchpad aggregating Downex, CP Engine, ScheduleMe, GPN Notes, and Send2Me.
 - **downex.apps.gauravpatil.site**: Dedicated product portal & SEO documentation hub for Downex Simple Free Download Manager.
 - **cp.apps.gauravpatil.site**: Product & technical documentation portal for CP Engine (Windows copy accelerator).
 - **sm.apps.gauravpatil.site**: Product & user guide for ScheduleMe (Rust/Tauri Windows power scheduler).
 - **gpn.apps.gauravpatil.site**: Portal for GPN Notes (encrypted local-first markdown workspace).
+- **send2me.apps.gauravpatil.site**: Portal for Send2Me Windows client paired with https://send2me.eu.cc (direct P2P transfer & folder sync).
 - **services.gauravpatil.site**: Services portal linking verified candidate resume (resume.services.gauravpatil.site) and recruiter contact portal (contact.services.gauravpatil.site). Note: Resume and direct recruiter inquiry forms require lightweight email OTP + Cloudflare Turnstile verification to prevent automated scraping and spam.
 
 ${key !== "downex" ? `${downexFullSection}\n` : ""}
@@ -586,9 +624,25 @@ export function buildPageMarkdown(
   }
 
   if (key === "gpn" || normalizedPath.startsWith("/gpn")) {
+    const subPath = normalizedPath.replace(/^\/gpn/i, "") || "/";
+    const canonical = subPath === "/" ? SUBDOMAIN_ORIGINS.gpn : `${SUBDOMAIN_ORIGINS.gpn}${subPath}`;
     return {
-      canonicalUrl: SUBDOMAIN_ORIGINS.gpn,
+      canonicalUrl: canonical,
       markdown: buildLlmsTxt("gpn.apps.gauravpatil.site", data),
+    };
+  }
+
+  if (
+    key === "send2me" ||
+    normalizedPath.startsWith("/send2me") ||
+    normalizedPath.startsWith("/s2m")
+  ) {
+    const subPath = normalizedPath.replace(/^\/(send2me|s2m)/i, "") || "/";
+    const canonical =
+      subPath === "/" ? SUBDOMAIN_ORIGINS.send2me : `${SUBDOMAIN_ORIGINS.send2me}${subPath}`;
+    return {
+      canonicalUrl: canonical,
+      markdown: buildLlmsTxt("send2me.apps.gauravpatil.site", data),
     };
   }
 

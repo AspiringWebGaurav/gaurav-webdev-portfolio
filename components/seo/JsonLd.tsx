@@ -169,6 +169,25 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
     publisher: { "@id": `${baseUrl}/#person` },
   };
 
+  const send2MeEntity = {
+    "@type": "SoftwareApplication",
+    "@id": "https://send2me.apps.gauravpatil.site/#software",
+    name: "Send2Me",
+    alternateName: ["Send2Me P2P", "Send2Me Desktop"],
+    url: "https://send2me.apps.gauravpatil.site",
+    sameAs: "https://send2me.eu.cc",
+    downloadUrl: "https://gphost.eu.cc/raw/send2me-desktop",
+    softwareVersion: "0.0.1",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows 10, Windows 11, Web",
+    isAccessibleForFree: true,
+    codeRepository: "https://github.com/AspiringWebGaurav/send2me-rust-app",
+    description:
+      "Direct peer-to-peer file transfer up to 10GB and live folder sync built with Rust, Tauri, and WebRTC with zero cloud storage.",
+    author: { "@id": `${baseUrl}/#person` },
+    publisher: { "@id": `${baseUrl}/#person` },
+  };
+
   const projectItemList = {
     "@type": "ItemList",
     "@id": `${baseUrl}/#projects`,
@@ -199,6 +218,7 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
       cpProductEntity,
       scheduleMeEntity,
       gpnNotesEntity,
+      send2MeEntity,
       projectItemList,
       {
         "@type": "WebSite",

@@ -85,7 +85,7 @@ export const DEFAULT_RESUME_DATA: ResumeData = {
       endDate: "Present",
       isCurrent: true,
       highlights: [
-        "Created Sendme.alt: A zero-cloud, peer-to-peer file transfer system (WebRTC + Rust/Tauri) handling large transfers with complete privacy.",
+        "Created Send2Me: A zero-cloud, peer-to-peer file transfer and live folder sync system (WebRTC + Rust/Tauri) handling 10GB transfers with complete privacy.",
         "Architected Switchyy: A zero-downtime maintenance-mode edge orchestration tool for instant deployment transitions.",
         "Published DareToSend: A high-moderation anonymous feedback engine featuring automated AI content sanitization.",
       ],
@@ -107,15 +107,15 @@ export const DEFAULT_RESUME_DATA: ResumeData = {
   projects: [
     {
       id: "proj_send2me",
-      name: "Sendme.alt — Secure P2P File Transfer",
-      description: "Direct peer-to-peer browser & desktop file transfer platform with zero cloud file storage.",
+      name: "Send2Me — Secure P2P File Transfer & Folder Sync",
+      description: "Direct peer-to-peer browser & native Windows file transfer and live folder sync platform with zero cloud file storage.",
       techStack: ["Next.js", "React", "TypeScript", "WebRTC", "Rust", "Tauri", "TailwindCSS"],
       highlights: [
-        "Built end-to-end WebRTC signaling and data channel streaming supporting multi-gigabyte files directly between peers.",
-        "Packaged cross-platform native desktop application with Rust and Tauri maintaining minimal memory footprint (<35MB).",
+        "Built end-to-end WebRTC signaling and data channel streaming supporting up to 10GB transfers directly between peers.",
+        "Packaged native Windows desktop client (v0.0.1) with Rust, Tauri, and Iroh QUIC transport featuring silent OTA self-updates.",
       ],
       liveUrl: "https://send2me.eu.cc/",
-      githubUrl: "https://github.com/AspiringWebGaurav/sendme.alt",
+      githubUrl: "https://github.com/AspiringWebGaurav/send2me-rust-app",
     },
     {
       id: "proj_switchyy",

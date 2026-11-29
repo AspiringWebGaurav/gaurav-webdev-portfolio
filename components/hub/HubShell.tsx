@@ -48,7 +48,7 @@ interface HubShellProps {
   };
   spotlightFill: string;
   items: HubCardItem[];
-  columns: 3 | 4;
+  columns: 3 | 4 | 5;
   footerLabel: string;
   footerLinks: HubFooterLink[];
 }
@@ -151,11 +151,18 @@ export function HubShell({
     mounted ? getSubdomainUrl(rawUrl, resolvedTheme) : rawUrl;
 
   const gridClass =
-    columns === 4
+    columns === 5
+      ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 lg:gap-3.5"
+      : columns === 4
       ? "grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"
       : "grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-5";
 
-  const containerMaxWidth = columns === 4 ? "max-w-[1160px]" : "max-w-[1040px]";
+  const containerMaxWidth =
+    columns === 5
+      ? "max-w-[1380px]"
+      : columns === 4
+      ? "max-w-[1160px]"
+      : "max-w-[1040px]";
 
   return (
     <main
@@ -237,7 +244,11 @@ export function HubShell({
       <div className="relative z-10 flex-1 min-h-0 w-full px-3.5 sm:px-6 lg:px-8 flex flex-col justify-center items-center overflow-hidden">
         <div className={`w-full ${containerMaxWidth} flex flex-col items-center`}>
           {/* Hero Title Block */}
-          <div className="text-center mb-3 sm:mb-6 lg:mb-7 shrink-0 max-w-2xl px-1">
+          <div
+            className={`text-center shrink-0 max-w-2xl px-1 ${
+              columns === 5 ? "mb-2 sm:mb-4 lg:mb-6" : "mb-3 sm:mb-6 lg:mb-7"
+            }`}
+          >
             <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 text-[10.5px] font-mono uppercase tracking-[0.16em] text-zinc-600 dark:text-zinc-400 shadow-2xs mb-2.5">
               <span>{heroEyebrow}</span>
             </div>
@@ -254,10 +265,15 @@ export function HubShell({
             aria-label={sectionLabel}
             className={`w-full grid items-stretch ${gridClass}`}
           >
-            {items.map((item) => {
+            {items.map((item, idx) => {
               const tone = TONE_CLASSES[item.tone];
               const resolvedHref = resolveUrl(item.href);
               const isCompactMobileServices = columns === 3;
+              const isFiveCardSuite = columns === 5;
+              const spanFifthOnTwoCol =
+                isFiveCardSuite && idx === items.length - 1
+                  ? "col-span-2 sm:col-span-1"
+                  : "";
 
               return (
                 <article
@@ -265,8 +281,10 @@ export function HubShell({
                   className={`group relative rounded-2xl border border-zinc-200/85 dark:border-zinc-800/90 ${tone.hoverBorder} bg-white/95 dark:bg-zinc-900/75 backdrop-blur-md ${
                     isCompactMobileServices
                       ? "p-3.5 sm:p-5 lg:p-6"
+                      : isFiveCardSuite
+                      ? "p-2.5 sm:p-3.5 lg:p-4"
                       : "p-3 sm:p-4 lg:p-5"
-                  } flex flex-col justify-between transition-all duration-200 shadow-xs hover:shadow-xl hover:shadow-zinc-950/[0.04] dark:hover:shadow-black/50 hover:-translate-y-0.5`}
+                  } ${spanFifthOnTwoCol} flex flex-col justify-between transition-all duration-200 shadow-xs hover:shadow-xl hover:shadow-zinc-950/[0.04] dark:hover:shadow-black/50 hover:-translate-y-0.5`}
                 >
                   <div>
                     {/* Top Row: Icon Chip + Clean Status / Domain Pill */}
@@ -314,14 +332,16 @@ export function HubShell({
 
                     {/* Single-Row Aligned Feature Tags */}
                     <div
-                      className={`${
-                        isCompactMobileServices ? "hidden sm:flex" : "hidden sm:flex"
-                      } flex-nowrap items-center gap-1.5 mt-3 overflow-hidden`}
+                      className={`hidden sm:flex flex-nowrap items-center ${
+                        isFiveCardSuite ? "gap-1 mt-2.5" : "gap-1.5 mt-3"
+                      } overflow-hidden`}
                     >
                       {item.features.map((feat) => (
                         <span
                           key={feat}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100/90 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border border-zinc-200/70 dark:border-zinc-700/70 whitespace-nowrap truncate"
+                          className={`${
+                            isFiveCardSuite ? "px-1.5 py-0.5 text-[9.5px]" : "px-2 py-0.5 text-[10px]"
+                          } rounded-md font-medium bg-zinc-100/90 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border border-zinc-200/70 dark:border-zinc-700/70 whitespace-nowrap truncate`}
                         >
                           {feat}
                         </span>

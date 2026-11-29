@@ -62,6 +62,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   }
 
+  if (key === "send2me") {
+    return [
+      { url: SUBDOMAIN_ORIGINS.send2me, lastModified: releaseDate, changeFrequency: "weekly", priority: 1.0 },
+      { url: `${SUBDOMAIN_ORIGINS.send2me}/how-to-use`, lastModified: releaseDate, changeFrequency: "weekly", priority: 0.9 },
+      { url: `${SUBDOMAIN_ORIGINS.send2me}/docs`, lastModified: releaseDate, changeFrequency: "weekly", priority: 0.85 },
+      { url: `${SUBDOMAIN_ORIGINS.send2me}/terms`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+      { url: `${SUBDOMAIN_ORIGINS.send2me}/privacy`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+      { url: `${SUBDOMAIN_ORIGINS.send2me}/aou`, lastModified: releaseDate, changeFrequency: "monthly", priority: 0.6 },
+    ];
+  }
+
   if (key !== "root") {
     return [
       {

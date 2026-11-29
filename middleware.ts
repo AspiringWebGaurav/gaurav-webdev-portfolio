@@ -14,6 +14,8 @@ const CP_APP_HOST = "cp.apps.gauravpatil.site";
 const DOWNEX_APP_HOST = "downex.apps.gauravpatil.site";
 const SM_APP_HOST = "sm.apps.gauravpatil.site";
 const GPN_APP_HOST = "gpn.apps.gauravpatil.site";
+const SEND2ME_APP_HOST = "send2me.apps.gauravpatil.site";
+const S2M_APP_HOST = "s2m.apps.gauravpatil.site";
 
 const RESUME_SERVICE_HOST = "resume.services.gauravpatil.site";
 const TALK_SERVICE_HOST = TALK_PORTAL_HOST; // "talk.services.gauravpatil.site"
@@ -583,6 +585,118 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
   if (pathname.startsWith("/gpn")) {
     const cleanPath = pathname.replace(/^\/gpn/, "") || "/";
     return getSubdomainRedirect(GPN_APP_HOST, "gpn.apps.localhost", cleanPath);
+  }
+
+  // -------------------------------------------------------------
+  // 4B. SEND2ME APP PORTAL (send2me.apps.gauravpatil.site & s2m.apps.gauravpatil.site)
+  // -------------------------------------------------------------
+  const isSend2MeAppSubdomain =
+    host === SEND2ME_APP_HOST ||
+    host === S2M_APP_HOST ||
+    ((isLocalHost || !isProd) && (
+      host === "send2me.apps.localhost" ||
+      host === "s2m.apps.localhost" ||
+      host === "send2me.localhost" ||
+      host === "s2m.localhost" ||
+      host.startsWith("send2me.apps.localhost") ||
+      host.startsWith("s2m.apps.localhost") ||
+      host.startsWith("send2me.localhost") ||
+      host.startsWith("s2m.localhost") ||
+      devSubdomain === "send2me" ||
+      devSubdomain === "s2m"
+    ));
+
+  if (isSend2MeAppSubdomain) {
+    if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    }
+
+    if (
+      pathname === "/send2me" ||
+      pathname === "/send2me/" ||
+      pathname === "/s2m" ||
+      pathname === "/s2m/"
+    ) {
+      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+    }
+
+    const isImageOrStatic =
+      pathname.includes("opengraph-image") ||
+      pathname.includes("twitter-image") ||
+      pathname.includes("icon") ||
+      pathname.includes("favicon") ||
+      pathname.includes("robots.txt") ||
+      pathname.includes("sitemap.xml");
+
+    const isSend2MeLegalOrDocRoute =
+      pathname === "/docs" ||
+      pathname === "/how-to-use" ||
+      pathname === "/terms" ||
+      pathname === "/privacy" ||
+      pathname === "/aou" ||
+      pathname === "/aup" ||
+      pathname === "/uninstalled" ||
+      pathname.startsWith("/docs/") ||
+      pathname.startsWith("/how-to-use/") ||
+      pathname.startsWith("/terms/") ||
+      pathname.startsWith("/privacy/") ||
+      pathname.startsWith("/aou/") ||
+      pathname.startsWith("/aup/") ||
+      pathname.startsWith("/uninstalled/") ||
+      pathname.startsWith("/send2me/docs") ||
+      pathname.startsWith("/send2me/how-to-use") ||
+      pathname.startsWith("/send2me/terms") ||
+      pathname.startsWith("/send2me/privacy") ||
+      pathname.startsWith("/send2me/aou") ||
+      pathname.startsWith("/send2me/uninstalled");
+
+    if (
+      pathname !== "/" &&
+      !isSend2MeLegalOrDocRoute &&
+      !pathname.startsWith("/api") &&
+      !pathname.startsWith("/_next") &&
+      !isImageOrStatic
+    ) {
+      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
+    }
+
+    const normalizedAupPath =
+      pathname === "/aup" || pathname.startsWith("/aup/")
+        ? pathname.replace(/^\/aup/, "/aou")
+        : pathname;
+
+    requestHeaders.set("x-is-send2me-portal", "true");
+    const targetPath =
+      normalizedAupPath === "/"
+        ? "/send2me"
+        : normalizedAupPath.startsWith("/send2me")
+        ? normalizedAupPath
+        : normalizedAupPath.startsWith("/s2m")
+        ? normalizedAupPath.replace(/^\/s2m/, "/send2me")
+        : `/send2me${normalizedAupPath}`;
+    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
+      request: { headers: requestHeaders },
+    });
+  }
+
+  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /send2me and /s2m routes
+  if ((pathname.startsWith("/send2me") || pathname.startsWith("/s2m")) && isLocalHost && !host.includes(".")) {
+    requestHeaders.set("x-is-send2me-portal", "true");
+    if (pathname.startsWith("/s2m")) {
+      const target = pathname.replace(/^\/s2m/, "/send2me");
+      return NextResponse.rewrite(new URL(`${target}${search}`, request.url), {
+        request: { headers: requestHeaders },
+      });
+    }
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+  }
+
+  // Redirect root domain /send2me or /s2m to pure subdomain
+  if (pathname.startsWith("/send2me") || pathname.startsWith("/s2m")) {
+    const cleanPath = pathname.replace(/^\/(send2me|s2m)/, "") || "/";
+    return getSubdomainRedirect(SEND2ME_APP_HOST, "send2me.apps.localhost", cleanPath);
   }
 
   // -------------------------------------------------------------

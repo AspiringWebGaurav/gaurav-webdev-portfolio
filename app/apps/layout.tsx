@@ -15,10 +15,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://apps.gauravpatil.site"),
   title: {
-    absolute: "Gaurav Patil — PC Apps & Windows Software Suite (Downex, CP Engine, ScheduleMe)",
+    absolute: "Gaurav Patil — PC Apps & Windows Software Suite (Downex, CP Engine, ScheduleMe, GPN Notes, Send2Me)",
   },
   description:
-    "Unified PC Apps and Desktop Engineering suite by Gaurav Patil. Featuring Downex (Simple Free Download Manager & IDM Alternative), CP Engine, ScheduleMe, and GPN Notes.",
+    "Unified PC Apps and Desktop Engineering suite by Gaurav Patil. Featuring Downex (Simple Free Download Manager & IDM Alternative), CP Engine, ScheduleMe, GPN Notes, and Send2Me.",
   keywords: [
     "Downex",
     "Downex — Simple Free Download Manager",
@@ -28,6 +28,8 @@ export const metadata: Metadata = {
     "CP Engine",
     "ScheduleMe",
     "GPN Notes",
+    "Send2Me",
+    "Send2Me P2P file transfer",
   ],
   alternates: {
     canonical: "https://apps.gauravpatil.site",
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Apps Suite | Gaurav Patil — PC & Native Software Hub",
     description:
-      "Unified PC Apps and Desktop Engineering suite featuring Downex, CP Engine, ScheduleMe, and GPN Notes.",
+      "Unified PC Apps and Desktop Engineering suite featuring Downex, CP Engine, ScheduleMe, GPN Notes, and Send2Me.",
     url: "https://apps.gauravpatil.site",
     siteName: "Gaurav Patil Apps",
     locale: "en_US",
@@ -51,9 +53,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Apps Suite | Gaurav Patil — Downex, CP Engine & ScheduleMe",
+    title: "Apps Suite | Gaurav Patil — Downex, CP Engine, ScheduleMe, GPN Notes & Send2Me",
     description:
-      "Windows native software hub by Gaurav Patil featuring Downex — Simple Free Download Manager.",
+      "Windows native software hub by Gaurav Patil featuring Downex, CP Engine, ScheduleMe, GPN Notes, and Send2Me.",
     images: ["https://gauravpatil.site/og-image.png"],
   },
   robots: {
@@ -71,7 +73,7 @@ const appsHubJsonLd = {
       url: "https://apps.gauravpatil.site",
       name: "Gaurav Patil — PC Apps & Windows Software Suite",
       description:
-        "Unified PC Apps and Desktop Engineering suite by Gaurav Patil featuring Downex, CP Engine, ScheduleMe, and GPN Notes.",
+        "Unified PC Apps and Desktop Engineering suite by Gaurav Patil featuring Downex, CP Engine, ScheduleMe, GPN Notes, and Send2Me.",
       author: {
         "@type": "Person",
         "@id": "https://gauravpatil.site/#person",
@@ -104,6 +106,12 @@ const appsHubJsonLd = {
             position: 4,
             name: "GPN Notes — Encrypted Local-First Workspace",
             url: "https://gpn.apps.gauravpatil.site",
+          },
+          {
+            "@type": "ListItem",
+            position: 5,
+            name: "Send2Me — Direct P2P File Transfer & Folder Sync",
+            url: "https://send2me.apps.gauravpatil.site",
           },
         ],
       },

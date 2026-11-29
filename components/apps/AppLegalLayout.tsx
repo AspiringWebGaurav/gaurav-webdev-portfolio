@@ -18,8 +18,10 @@ export interface AppLegalExternalLink {
   isMailto?: boolean;
 }
 
+export type AppLegalSlug = "sm" | "gpn" | "send2me";
+
 export interface AppLegalPreset {
-  slug: "sm" | "gpn";
+  slug: AppLegalSlug;
   portal: string;
   brandName: string;
   footerSummary: string;
@@ -27,7 +29,7 @@ export interface AppLegalPreset {
   externalLinks: AppLegalExternalLink[];
 }
 
-const APP_PRESETS: Record<"sm" | "gpn", AppLegalPreset> = {
+const APP_PRESETS: Record<AppLegalSlug, AppLegalPreset> = {
   sm: {
     slug: "sm",
     portal: "sm",
@@ -59,9 +61,25 @@ const APP_PRESETS: Record<"sm" | "gpn", AppLegalPreset> = {
       { label: "Contact", href: "mailto:hello@gauravpatil.site", isMailto: true },
     ],
   },
+  send2me: {
+    slug: "send2me",
+    portal: "send2me",
+    brandName: "Send2Me",
+    footerSummary: "Direct P2P File Transfer & Live Folder Sync",
+    navItems: [
+      { label: "How to Use", href: "/how-to-use", matchPaths: ["/how-to-use", "/docs"] },
+      { label: "Terms", href: "/terms", matchPaths: ["/terms"] },
+      { label: "Privacy", href: "/privacy", matchPaths: ["/privacy"] },
+      { label: "AOU", href: "/aou", matchPaths: ["/aou"] },
+    ],
+    externalLinks: [
+      { label: "Web App", href: "https://send2me.eu.cc" },
+      { label: "Contact", href: "mailto:hello@gauravpatil.site", isMailto: true },
+    ],
+  },
 };
 
-export function resolveAppLegalHref(pathname: string, slug: "sm" | "gpn", href: string): string {
+export function resolveAppLegalHref(pathname: string, slug: AppLegalSlug, href: string): string {
   const isPathPrefixed = pathname === `/${slug}` || pathname.startsWith(`/${slug}/`);
   if (!isPathPrefixed) return href;
   return href === "/" ? `/${slug}` : `/${slug}${href}`;
@@ -74,7 +92,7 @@ export function AppLegalLink({
   children,
   className = "text-zinc-950 dark:text-zinc-50 underline underline-offset-4 hover:text-emerald-600 dark:hover:text-emerald-400",
 }: {
-  slug: "sm" | "gpn";
+  slug: AppLegalSlug;
   href: string;
   newTab?: boolean;
   children: React.ReactNode;
@@ -96,7 +114,7 @@ export function AppLegalLink({
 }
 
 interface AppLegalLayoutProps {
-  app: "sm" | "gpn";
+  app: AppLegalSlug;
   title: string;
   lastUpdated: string;
   children: React.ReactNode;

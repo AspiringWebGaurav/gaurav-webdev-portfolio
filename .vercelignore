@@ -1,0 +1,12 @@
+tests/
+test-results/
+playwright-report/
+scratch/
+all-base-app/
+*.log
+run-local.bat
+.env*.local
+.vscode/
+.git/
+AGENTS.md
+GEMINI.md

@@ -18,19 +18,19 @@ interface ProjectItem {
 const projects: ProjectItem[] = [
   {
     id: "send2me",
-    title: "Sendme.alt",
-    tagline: "Peer-to-Peer Large File Transfer Engine",
+    title: "Send2Me",
+    tagline: "Peer-to-Peer Large File Transfer & Sync Engine",
     description:
-      "Direct browser-to-browser P2P file transfers up to 10GB with zero cloud storage, end-to-end data encryption, and desktop apps built in Rust and Tauri.",
+      "Direct browser-to-browser P2P file transfers up to 10GB and live desktop folder sync with zero cloud storage, end-to-end encryption, and native Rust/Tauri Windows apps.",
     architectureHighlights: [
-      "WebRTC DataChannel mesh eliminates cloud hosting costs and guarantees privacy.",
-      "Native desktop client built in Rust & Tauri with tiny memory footprint (<35MB).",
+      "WebRTC DataChannel + Iroh QUIC mesh eliminates cloud hosting costs and guarantees privacy.",
+      "Native Windows v0.0.1 client built in Rust & Tauri with silent OTA updates and S2M tray integration.",
       "Chunked binary streaming with SHA-256 integrity verification prevents corruption.",
     ],
-    tech: ["WebRTC", "Rust", "Tauri", "React", "Next.js", "Firebase RTDB"],
+    tech: ["WebRTC", "Rust", "Tauri", "Iroh QUIC", "Next.js", "Firebase RTDB"],
     liveUrl: "https://send2me.eu.cc/",
-    githubUrl: "https://github.com/AspiringWebGaurav/sendme.alt",
-    status: "Live & Open Source",
+    githubUrl: "https://github.com/AspiringWebGaurav/send2me-rust-app",
+    status: "Live · v0.0.1",
   },
   {
     id: "switchyy",

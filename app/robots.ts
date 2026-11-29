@@ -92,11 +92,33 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   if (key === "sm") {
     return {
       rules: buildRulesForPaths(
-        ["/", "/docs", "/llms.txt", "/llms-full.txt", "/.well-known/llms.txt"],
+        ["/", "/docs", "/how-to-use", "/terms", "/privacy", "/aou", "/llms.txt", "/llms-full.txt", "/.well-known/llms.txt"],
         ["/admin", "/api", "/uninstalled"]
       ),
       sitemap: `${SUBDOMAIN_ORIGINS.sm}/sitemap.xml`,
       host: SUBDOMAIN_ORIGINS.sm,
+    };
+  }
+
+  if (key === "gpn") {
+    return {
+      rules: buildRulesForPaths(
+        ["/", "/docs", "/how-to-use", "/terms", "/privacy", "/aou", "/llms.txt", "/llms-full.txt", "/.well-known/llms.txt"],
+        ["/admin", "/api", "/uninstalled"]
+      ),
+      sitemap: `${SUBDOMAIN_ORIGINS.gpn}/sitemap.xml`,
+      host: SUBDOMAIN_ORIGINS.gpn,
+    };
+  }
+
+  if (key === "send2me") {
+    return {
+      rules: buildRulesForPaths(
+        ["/", "/docs", "/how-to-use", "/terms", "/privacy", "/aou", "/llms.txt", "/llms-full.txt", "/.well-known/llms.txt"],
+        ["/admin", "/api", "/uninstalled"]
+      ),
+      sitemap: `${SUBDOMAIN_ORIGINS.send2me}/sitemap.xml`,
+      host: SUBDOMAIN_ORIGINS.send2me,
     };
   }
 
