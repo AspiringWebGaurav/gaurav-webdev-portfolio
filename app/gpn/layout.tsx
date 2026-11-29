@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import React from "react";
 
-export const revalidate = 86400;
+export const revalidate = false;
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -75,12 +75,14 @@ const gpnJsonLd = {
       },
     },
     {
-      "@type": "WebApplication",
+      "@type": "SoftwareApplication",
       "@id": "https://gpn.apps.gauravpatil.site/#webapp",
       name: "GPN Notes",
       url: "https://gpn.apps.gauravpatil.site",
+      downloadUrl: "https://gphost.eu.cc/raw/gpn-desktop",
+      softwareVersion: "0.0.1",
       applicationCategory: "ProductivityApplication",
-      operatingSystem: "Windows, Web",
+      operatingSystem: "Windows 10, Windows 11, Web",
       isAccessibleForFree: true,
       offers: {
         "@type": "Offer",

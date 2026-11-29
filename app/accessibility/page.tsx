@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { AccessibilityContent } from "@/components/legal/AccessibilityContent";
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export const metadata: Metadata = {
   title: "Accessibility Standards & Targets",

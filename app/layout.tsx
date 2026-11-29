@@ -9,8 +9,6 @@ import { PortfolioPreloader } from "@/components/ui/PortfolioPreloader";
 import { seoRepository } from "@/lib/dal/repositories/cms/seo.repository";
 import { SEED_SEO } from "@/lib/dal/repositories/seed-data";
 
-export const revalidate = 86400;
-
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],

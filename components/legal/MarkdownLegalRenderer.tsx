@@ -166,6 +166,7 @@ export function MarkdownLegalRenderer({ content, className = "" }: MarkdownLegal
           <Link
             key={match.index}
             href={url}
+            prefetch={false}
             className="text-[#7C3AED] dark:text-purple hover:underline font-medium inline-flex items-center gap-0.5"
           >
             {label}

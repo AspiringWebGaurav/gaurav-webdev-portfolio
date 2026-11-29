@@ -63,7 +63,8 @@ function resolveBlogArticle(slug: string) {
   return null;
 }
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export async function generateStaticParams() {
   return Object.keys(PROJECT_CASE_STUDIES).map((slug) => ({
@@ -145,6 +146,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           </p>
           <Link
             href="/blog"
+            prefetch={false}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-950 hover:bg-black text-white dark:bg-purple dark:text-black dark:hover:bg-purple/90 font-semibold text-sm transition-all shadow-md active:scale-95"
           >
             <FaArrowLeft className="w-3.5 h-3.5" />
@@ -244,11 +246,11 @@ export default async function BlogPostPage({ params }: PageProps) {
       <div className="max-w-4xl w-full pt-20 sm:pt-28 pb-20 relative z-10">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-sm text-slate-500 dark:text-[#C1C2D3] flex-wrap">
-          <Link href="/" className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
+          <Link href="/" prefetch={false} className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
             Home
           </Link>
           <span className="text-slate-300 dark:text-white/40">/</span>
-          <Link href="/blog" className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
+          <Link href="/blog" prefetch={false} className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
             Blog
           </Link>
           <span className="text-slate-300 dark:text-white/40">/</span>
@@ -476,6 +478,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         <div className="flex items-center justify-between pt-8 border-t border-slate-200/80 dark:border-white/[0.08] flex-wrap gap-4">
           <Link
             href="/blog"
+            prefetch={false}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white font-medium shadow-sm transition-all text-sm"
           >
             <FaArrowLeft className="w-3.5 h-3.5" />
@@ -484,6 +487,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
           <Link
             href={`/projects/${article.slug}`}
+            prefetch={false}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-black text-white dark:bg-purple dark:text-black dark:hover:bg-purple/90 font-semibold transition-all text-sm shadow-md"
           >
             <span>View in Project Hub</span>

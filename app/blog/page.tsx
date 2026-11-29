@@ -8,7 +8,8 @@ import { FloatingNav } from "@/components/ui/FloatingNav";
 import { EcosystemLink } from "@/components/ui/EcosystemLink";
 import { SEED_NAVIGATION } from "@/lib/dal/repositories/seed-data";
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export const metadata: Metadata = {
   title: "Engineering Blog & Technical Articles | Gaurav Patil",
@@ -124,7 +125,7 @@ export default function BlogHubPage() {
       <div className="max-w-7xl w-full pt-24 sm:pt-28 pb-20 relative z-10">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-sm text-slate-500 dark:text-[#C1C2D3]">
-          <Link href="/" className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
+          <Link href="/" prefetch={false} className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
             Home
           </Link>
           <span className="text-slate-300 dark:text-white/40">/</span>
@@ -196,7 +197,7 @@ export default function BlogHubPage() {
                     </div>
 
                     <h2 id="featured-article-title" className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-[#7C3AED] dark:group-hover:text-purple transition-colors duration-200">
-                      <Link href={`/blog/${featuredArticle.slug}`}>
+                      <Link href={`/blog/${featuredArticle.slug}`} prefetch={false}>
                         {featuredArticle.title}
                       </Link>
                     </h2>
@@ -220,6 +221,7 @@ export default function BlogHubPage() {
                   <div className="flex items-center gap-3 flex-wrap pt-4 border-t border-slate-200/80 dark:border-white/[0.08]">
                     <Link
                       href={`/blog/${featuredArticle.slug}`}
+                      prefetch={false}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-black text-white dark:bg-purple dark:text-black dark:hover:bg-purple/90 font-semibold text-xs sm:text-sm transition-all shadow-md shadow-slate-900/10 dark:shadow-purple/20"
                     >
                       <span>Read Deep Dive</span>
@@ -302,7 +304,7 @@ export default function BlogHubPage() {
                   </div>
 
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-[#7C3AED] dark:group-hover:text-purple transition-colors duration-200 mb-2 line-clamp-2">
-                    <Link href={`/blog/${article.slug}`}>
+                    <Link href={`/blog/${article.slug}`} prefetch={false}>
                       {article.title}
                     </Link>
                   </h3>
@@ -327,6 +329,7 @@ export default function BlogHubPage() {
                   <div className="flex items-center justify-between pt-3 border-t border-slate-200/80 dark:border-white/[0.06]">
                     <Link
                       href={`/blog/${article.slug}`}
+                      prefetch={false}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7C3AED] dark:text-purple group-hover:translate-x-1 transition-transform duration-200"
                     >
                       <span>Read Deep Dive</span>

@@ -30,6 +30,7 @@ export default function ScheduleMeDocsPage() {
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2.5 group"
             title="ScheduleMe"
           >
@@ -50,6 +51,7 @@ export default function ScheduleMeDocsPage() {
           <div className="flex items-center gap-3 text-xs font-medium">
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />

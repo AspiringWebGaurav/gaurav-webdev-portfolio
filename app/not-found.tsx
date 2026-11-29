@@ -25,6 +25,7 @@ export default function NotFound() {
         <div className="flex flex-wrap items-center justify-center gap-4">
           <Link
             href="/projects"
+            prefetch={false}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-950 hover:bg-black text-white dark:bg-purple dark:text-black dark:hover:bg-purple/90 font-semibold transition-all text-sm shadow-md active:scale-95"
           >
             <FaFolderOpen className="w-3.5 h-3.5" />
@@ -32,6 +33,7 @@ export default function NotFound() {
           </Link>
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white font-medium transition-all text-sm shadow-sm active:scale-95"
           >
             <span>Return Home</span>

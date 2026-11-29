@@ -137,6 +137,7 @@ function PrivacyContentInner({ initialData, initialFocus }: PrivacyPolicyContent
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8 sm:mb-10">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-sm text-[#7C3AED] dark:text-purple hover:text-slate-950 dark:hover:text-white transition-colors duration-200 group"
           >
             <FaArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
@@ -738,6 +739,7 @@ function PrivacyContentInner({ initialData, initialFocus }: PrivacyPolicyContent
                 </span>
                 <Link
                   href="/terms?focus=whatsapp#whatsapp-terms"
+                  prefetch={false}
                   className="text-[#25D366] hover:underline font-semibold flex items-center gap-1"
                 >
                   <span>View WhatsApp Terms of Service</span> &rarr;

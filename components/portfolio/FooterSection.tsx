@@ -293,6 +293,7 @@ export const FooterSection = ({
           <span className="text-slate-300 dark:text-neutral-600">·</span>
           <Link
             href={footer.termsUrl || "/terms"}
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
@@ -302,6 +303,7 @@ export const FooterSection = ({
           <span className="text-slate-300 dark:text-neutral-600">·</span>
           <Link
             href={footer.privacyUrl || "/privacy"}
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
@@ -311,6 +313,7 @@ export const FooterSection = ({
           <span className="text-slate-300 dark:text-neutral-600">·</span>
           <Link
             href="/chat"
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
@@ -320,6 +323,7 @@ export const FooterSection = ({
           <span className="text-slate-300 dark:text-neutral-600">·</span>
           <Link
             href="/security"
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
@@ -329,6 +333,7 @@ export const FooterSection = ({
           <span className="text-slate-300 dark:text-neutral-600">·</span>
           <Link
             href="/accessibility"
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"

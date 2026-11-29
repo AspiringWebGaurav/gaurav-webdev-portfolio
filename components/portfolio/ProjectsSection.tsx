@@ -130,6 +130,7 @@ export const ProjectsSection = ({ projects = SEED_PROJECTS, limit = 6 }: Project
                       {caseStudyUrl ? (
                         <Link
                           href={caseStudyUrl}
+                          prefetch={false}
                           className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors line-clamp-2"
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -250,6 +251,7 @@ export const ProjectsSection = ({ projects = SEED_PROJECTS, limit = 6 }: Project
       <div className="mt-8 sm:mt-10 flex flex-col items-center justify-center gap-2.5 px-4">
         <Link
           href="/projects"
+          prefetch={false}
           className="relative inline-flex items-center justify-center overflow-hidden rounded-xl p-[1.5px] border border-slate-300 dark:border-white/[0.18] hover:border-purple/60 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-[0_0_20px_rgba(203,172,249,0.15)] hover:shadow-[0_4px_24px_rgba(124,58,237,0.15)] max-w-full"
         >
           {/* 360-Degree Continuous Luminous Conic Beam */}

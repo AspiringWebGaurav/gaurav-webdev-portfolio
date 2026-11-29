@@ -152,12 +152,14 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
   };
 
   const gpnNotesEntity = {
-    "@type": "WebApplication",
+    "@type": "SoftwareApplication",
     "@id": "https://gpn.apps.gauravpatil.site/#webapp",
     name: "GPN Notes",
     url: "https://gpn.apps.gauravpatil.site",
+    downloadUrl: "https://gphost.eu.cc/raw/gpn-desktop",
+    softwareVersion: "0.0.1",
     applicationCategory: "ProductivityApplication",
-    operatingSystem: "Windows, Web",
+    operatingSystem: "Windows 10, Windows 11, Web",
     isAccessibleForFree: true,
     description:
       "Private, encrypted, local-first personal notes workspace built with Next.js and Yjs CRDT synchronization.",

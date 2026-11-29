@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { SecurityPolicyContent } from "@/components/legal/SecurityPolicyContent";
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export const metadata: Metadata = {
   title: "Security Architecture & Trust",

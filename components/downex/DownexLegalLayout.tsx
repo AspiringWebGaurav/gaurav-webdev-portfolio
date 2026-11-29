@@ -99,6 +99,7 @@ export default function DownexLegalLayout({
           <div className="flex items-center gap-4">
             <Link
               href="/"
+              prefetch={false}
               className="font-extrabold text-[15px] tracking-tight text-zinc-950 dark:text-zinc-50 hover:opacity-80 transition-opacity"
             >
               downex
@@ -108,6 +109,7 @@ export default function DownexLegalLayout({
 
             <Link
               href="/"
+              prefetch={false}
               className="hidden sm:inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors"
             >
               <ArrowLeft className="w-3 h-3" />
@@ -122,6 +124,7 @@ export default function DownexLegalLayout({
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className={`px-3 py-1.5 rounded-xs transition-colors ${
                     item.active
                       ? "text-zinc-950 dark:text-zinc-50 font-semibold"
@@ -155,6 +158,7 @@ export default function DownexLegalLayout({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => setMobileMenuOpen(false)}
                 className={`block px-2 py-1.5 text-sm ${
                   item.active
@@ -167,6 +171,7 @@ export default function DownexLegalLayout({
             ))}
             <Link
               href="/"
+              prefetch={false}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-2 py-1.5 text-xs text-zinc-500 pt-2 border-t border-zinc-100 dark:border-zinc-900"
             >
@@ -206,19 +211,19 @@ export default function DownexLegalLayout({
             <span>Independent High-Speed Download Acceleration</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <Link href="/idm-alternative" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+            <Link href="/idm-alternative" prefetch={false} className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
               Free IDM Alternative
             </Link>
-            <Link href="/open-source-download-manager" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+            <Link href="/open-source-download-manager" prefetch={false} className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
               Open Source
             </Link>
-            <Link href="/faq" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+            <Link href="/faq" prefetch={false} className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
               FAQ
             </Link>
-            <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" suppressHydrationWarning>
+            <Link href="/terms" prefetch={false} className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" suppressHydrationWarning>
               Terms
             </Link>
-            <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" suppressHydrationWarning>
+            <Link href="/privacy" prefetch={false} className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" suppressHydrationWarning>
               Policies
             </Link>
             <a

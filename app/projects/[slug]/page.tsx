@@ -49,7 +49,8 @@ function resolveCaseStudy(slug: string) {
   return null;
 }
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export async function generateStaticParams() {
   return Object.keys(PROJECT_CASE_STUDIES).map((slug) => ({
@@ -207,6 +208,7 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/projects"
+              prefetch={false}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-950 hover:bg-black text-white dark:bg-purple dark:text-black dark:hover:bg-purple/90 font-semibold transition-all text-sm shadow-md active:scale-95"
             >
               <span>Explore All Projects</span>
@@ -214,6 +216,7 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
             </Link>
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white font-medium transition-all text-sm shadow-sm active:scale-95"
             >
               <span>Return to Portfolio</span>
@@ -312,11 +315,11 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
       <div className="max-w-4xl w-full pt-16 sm:pt-24 pb-20 relative z-10">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-sm text-slate-500 dark:text-[#C1C2D3] flex-wrap">
-          <Link href="/" className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
+          <Link href="/" prefetch={false} className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
             Home
           </Link>
           <span className="text-slate-300 dark:text-white/40">/</span>
-          <Link href="/projects" className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
+          <Link href="/projects" prefetch={false} className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200">
             Projects
           </Link>
           <span className="text-slate-300 dark:text-white/40">/</span>
@@ -566,12 +569,14 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
         <div className="flex items-center justify-between pt-8 border-t border-slate-200/80 dark:border-white/[0.08] flex-wrap gap-4">
           <Link
             href="/projects"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
           >
             ← Back to All Projects
           </Link>
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-sm text-[#7C3AED] hover:text-[#6D28D9] dark:text-purple dark:hover:text-white transition-colors"
           >
             Go to Homepage →

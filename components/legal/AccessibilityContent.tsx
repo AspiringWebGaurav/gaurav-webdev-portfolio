@@ -24,6 +24,7 @@ export const AccessibilityContent: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8 sm:mb-10">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-sm text-purple-600 dark:text-purple hover:text-slate-950 dark:hover:text-white transition-colors duration-200 group"
           >
             <FaArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
@@ -247,6 +248,7 @@ export const AccessibilityContent: React.FC = () => {
                   </a>
                   <Link
                     href="/"
+                    prefetch={false}
                     className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-white bg-white hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-slate-200 dark:border-white/[0.1] rounded-xl transition-all active:scale-95 shadow-sm"
                   >
                     <span>Return to Portfolio</span>

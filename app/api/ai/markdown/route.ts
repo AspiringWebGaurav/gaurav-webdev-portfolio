@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(markdown, {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
       Link: `<${canonicalUrl}>; rel="canonical", </llms.txt>; rel="alternate"; type="text/plain", </llms-full.txt>; rel="alternate"; type="text/plain"`,
       "X-Robots-Tag": "noindex, follow",
     },

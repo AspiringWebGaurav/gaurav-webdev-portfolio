@@ -75,10 +75,10 @@ const PC_APPS: HubCardItem[] = [
     ctaLabel: "Open GPN Notes",
     tone: "cyan",
     status: {
-      label: "Web Live",
+      label: "Live · v0.0.1",
       state: "live",
     },
-    features: ["Web & Desktop", "Yjs CRDT", "E2EE SQLite"],
+    features: ["Windows & Web", "Yjs CRDT", "E2EE SQLite"],
     icon: <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />,
   },
 ];

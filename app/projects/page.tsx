@@ -147,6 +147,7 @@ export default async function ProjectsHubPage() {
         <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-sm text-slate-500 dark:text-[#C1C2D3]">
           <Link
             href="/"
+            prefetch={false}
             className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
           >
             Home
@@ -214,7 +215,7 @@ export default async function ProjectsHubPage() {
                   {/* Project Title & Description with Flexible Two-Line Bounds */}
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 leading-snug min-h-[3.25rem] sm:min-h-[3.75rem] flex items-center group-hover:text-[#7C3AED] dark:group-hover:text-purple transition-colors">
                     {caseStudyUrl ? (
-                      <Link href={caseStudyUrl} className="line-clamp-2">{project.title}</Link>
+                      <Link href={caseStudyUrl} prefetch={false} className="line-clamp-2">{project.title}</Link>
                     ) : (
                       <span className="line-clamp-2">{project.title}</span>
                     )}
@@ -255,6 +256,7 @@ export default async function ProjectsHubPage() {
                     {caseStudyUrl && (
                       <Link
                         href={caseStudyUrl}
+                        prefetch={false}
                         className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#7C3AED] dark:text-purple hover:text-slate-950 dark:hover:text-white transition-colors"
                       >
                         Deep Technical Case Study
@@ -322,6 +324,7 @@ export default async function ProjectsHubPage() {
         <div className="mt-16 text-center">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-slate-200 dark:border-white/[0.1] text-sm text-slate-800 dark:text-white shadow-sm transition-colors"
           >
             ← Back to Homepage

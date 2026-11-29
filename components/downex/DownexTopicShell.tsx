@@ -91,6 +91,7 @@ export default function DownexTopicShell({
             </a>
             <Link
               href="/#download"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all"
             >
               <span>Installer &amp; Extension</span>
@@ -111,6 +112,7 @@ export default function DownexTopicShell({
               <Link
                 key={guide.slug}
                 href={guide.slug}
+                prefetch={false}
                 className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 hover:border-violet-500/40 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition-colors"
               >
                 <span className="truncate">{guide.shortTitle}</span>

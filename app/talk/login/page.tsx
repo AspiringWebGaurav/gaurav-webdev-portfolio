@@ -21,6 +21,7 @@ export default function TalkLoginPage() {
       <header className="w-full h-14 px-4 sm:px-8 flex items-center justify-between z-20 relative shrink-0">
         <Link
           href="/"
+          prefetch={false}
           className="text-lg font-bold tracking-tight text-slate-900 dark:text-white hover:opacity-80 transition-opacity"
         >
           talk<span className="text-[#7C3AED]">.</span>

@@ -388,6 +388,7 @@ export const FloatingNav = ({
             <Link
               key={`nav-link-${idx}-${navItem.name}`}
               href={targetHref}
+              prefetch={false}
               target={isExternal ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
               suppressHydrationWarning

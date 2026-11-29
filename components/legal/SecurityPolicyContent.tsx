@@ -24,6 +24,7 @@ export const SecurityPolicyContent: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8 sm:mb-10">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-sm text-[#7C3AED] dark:text-purple hover:text-slate-950 dark:hover:text-white transition-colors duration-200 group"
           >
             <FaArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
@@ -258,6 +259,7 @@ export const SecurityPolicyContent: React.FC = () => {
                 <div className="pt-2">
                   <Link
                     href="/"
+                    prefetch={false}
                     className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#7C3AED] dark:text-purple hover:text-slate-950 dark:hover:text-white transition-colors"
                   >
                     <span>Return to Portfolio</span>

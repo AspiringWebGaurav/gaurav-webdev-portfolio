@@ -25,6 +25,7 @@ export const ChatLearnMoreContent: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8 sm:mb-10">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-sm text-purple-600 dark:text-purple hover:text-slate-950 dark:hover:text-white transition-colors duration-200 group"
           >
             <FaArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
@@ -59,6 +60,7 @@ export const ChatLearnMoreContent: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3.5 mt-6">
             <Link
               href="/?chat=open"
+              prefetch={false}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-slate-950 hover:bg-black dark:text-black dark:bg-purple dark:hover:bg-[#b895f5] rounded-xl transition-all shadow-md active:scale-95"
             >
               <FaComments className="w-4 h-4" />
@@ -66,6 +68,7 @@ export const ChatLearnMoreContent: React.FC = () => {
             </Link>
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-neutral-300 hover:text-slate-950 dark:hover:text-white bg-white hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.1] rounded-xl transition-all shadow-sm"
             >
               <FaArrowLeft className="w-3.5 h-3.5" />
@@ -287,7 +290,7 @@ export const ChatLearnMoreContent: React.FC = () => {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple mt-1.5 shrink-0" />
-                    <span><strong>Separate Contact Workflow:</strong> Inquiries via the contact modal remain a distinct submission workflow governed by the <Link href="/privacy" className="text-purple-600 dark:text-purple hover:underline font-medium">Privacy Policy</Link>.</span>
+                    <span><strong>Separate Contact Workflow:</strong> Inquiries via the contact modal remain a distinct submission workflow governed by the <Link href="/privacy" prefetch={false} className="text-purple-600 dark:text-purple hover:underline font-medium">Privacy Policy</Link>.</span>
                   </li>
                 </ul>
               </div>
@@ -426,6 +429,7 @@ export const ChatLearnMoreContent: React.FC = () => {
                   </a>
                   <Link
                     href="/#contact"
+                    prefetch={false}
                     className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-white bg-white hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-slate-200 dark:border-white/[0.1] rounded-xl transition-all active:scale-95 shadow-sm"
                   >
                     <span>Open Contact Form</span>
