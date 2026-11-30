@@ -63,12 +63,6 @@ const servicesHubJsonLd = {
           {
             "@type": "ListItem",
             position: 2,
-            name: "Talk Command Hub",
-            url: "https://talk.services.gauravpatil.site",
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
             name: "Recruiter & Executive Contact Gateway",
             url: "https://contact.services.gauravpatil.site",
           },

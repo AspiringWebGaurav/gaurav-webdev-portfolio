@@ -35,29 +35,33 @@ export async function GET(request: NextRequest) {
     const referer = request.headers.get("referer") || "";
     let returnTo = paramReturnTo || "";
 
-    const isLegacyDownexDomain =
-      host === "downex.gauravpatil.site" ||
-      referer.includes("downex.gauravpatil.site") ||
-      returnTo.includes("downex.gauravpatil.site");
+    const isSend2MeOrigin =
+      host.includes("s2m.") ||
+      host.includes("send2me.") ||
+      referer.includes("s2m.") ||
+      referer.includes("send2me.");
 
     if (!returnTo) {
       if (referer.includes("downex") || host.includes("downex")) {
         returnTo = isLocalHost
           ? "http://downex.localhost:3000/admin"
-          : isLegacyDownexDomain
-          ? "https://downex.gauravpatil.site/admin"
           : "https://downex.apps.gauravpatil.site/admin";
+      } else if (isSend2MeOrigin) {
+        returnTo = isLocalHost
+          ? "http://s2m.localhost:3000/admin"
+          : "https://s2m.apps.gauravpatil.site/admin";
       } else {
         returnTo = isLocalHost ? "/admin" : "https://gauravpatil.site/admin";
       }
     } else if (!returnTo.startsWith("http")) {
       if (!isLocalHost && (host.includes("downex") || returnTo.includes("downex"))) {
-        const canonicalDownexHost = isLegacyDownexDomain
-          ? "https://downex.gauravpatil.site"
-          : "https://downex.apps.gauravpatil.site";
-        returnTo = `${canonicalDownexHost}${returnTo.startsWith("/") ? returnTo : `/${returnTo}`}`;
+        returnTo = `https://downex.apps.gauravpatil.site${returnTo.startsWith("/") ? returnTo : `/${returnTo}`}`;
       } else if (isLocalHost && (host.includes("downex") || returnTo.includes("downex"))) {
         returnTo = `http://downex.localhost:3000${returnTo.startsWith("/") ? returnTo : `/${returnTo}`}`;
+      } else if (!isLocalHost && (isSend2MeOrigin || returnTo.includes("send2me") || returnTo.includes("s2m"))) {
+        returnTo = `https://s2m.apps.gauravpatil.site${returnTo.startsWith("/") ? returnTo : `/${returnTo}`}`;
+      } else if (isLocalHost && (isSend2MeOrigin || returnTo.includes("send2me") || returnTo.includes("s2m"))) {
+        returnTo = `http://s2m.localhost:3000${returnTo.startsWith("/") ? returnTo : `/${returnTo}`}`;
       } else {
         const protocol = isLocalHost ? "http" : "https";
         returnTo = `${protocol}://${rawHost}${returnTo.startsWith("/") ? returnTo : `/${returnTo}`}`;
@@ -65,8 +69,15 @@ export async function GET(request: NextRequest) {
     }
 
     const paramTarget = request.nextUrl.searchParams.get("target");
-    const isDownexTarget = paramTarget === "downex" || returnTo.includes("downex") || host.includes("downex") || referer.includes("downex");
-    const target = isDownexTarget ? "downex" : "portfolio";
+    const isSend2MeTarget =
+      paramTarget === "send2me" ||
+      returnTo.includes("send2me") ||
+      returnTo.includes("s2m.") ||
+      isSend2MeOrigin;
+    const isDownexTarget =
+      !isSend2MeTarget &&
+      (paramTarget === "downex" || returnTo.includes("downex") || host.includes("downex") || referer.includes("downex"));
+    const target = isSend2MeTarget ? "send2me" : isDownexTarget ? "downex" : "portfolio";
 
     // Generate PKCE code verifier and code challenge (RFC 7636)
     const codeVerifier = crypto.randomBytes(32).toString("base64url");
@@ -125,6 +136,8 @@ export async function GET(request: NextRequest) {
     // Proactively clear only the relevant session cookie based on target
     if (target === "downex") {
       response.cookies.delete("downex_admin_session");
+    } else if (target === "send2me") {
+      response.cookies.delete("send2me_admin_session");
     } else {
       response.cookies.delete("admin_session");
       response.cookies.delete("admin_otp_challenge");

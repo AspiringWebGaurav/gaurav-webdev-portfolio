@@ -14,102 +14,253 @@ const CP_APP_HOST = "cp.apps.gauravpatil.site";
 const DOWNEX_APP_HOST = "downex.apps.gauravpatil.site";
 const SM_APP_HOST = "sm.apps.gauravpatil.site";
 const GPN_APP_HOST = "gpn.apps.gauravpatil.site";
-const SEND2ME_APP_HOST = "send2me.apps.gauravpatil.site";
 const S2M_APP_HOST = "s2m.apps.gauravpatil.site";
 
 const RESUME_SERVICE_HOST = "resume.services.gauravpatil.site";
 const TALK_SERVICE_HOST = TALK_PORTAL_HOST; // "talk.services.gauravpatil.site"
 const CONTACT_SERVICE_HOST = "contact.services.gauravpatil.site";
 
-// Legacy Subdomain Hosts
-const LEGACY_DOWNEX_HOST = "downex.gauravpatil.site";
-const LEGACY_SELF_HOST = "self.gauravpatil.site";
-const LEGACY_RESUME_HOST = "resume.gauravpatil.site";
-const LEGACY_TALK_HOST = "talk.gauravpatil.site";
-const LEGACY_CONTACT_HOST = "contact.gauravpatil.site";
+// Legacy Subdomain Hosts (301 permanent redirects)
+const LEGACY_HOST_REDIRECTS: Record<string, string> = {
+  "self.gauravpatil.site": APPS_HUB_HOST,
+  "resume.gauravpatil.site": RESUME_SERVICE_HOST,
+  "talk.gauravpatil.site": TALK_SERVICE_HOST,
+  "contact.gauravpatil.site": CONTACT_SERVICE_HOST,
+};
 
-async function handleRouting(request: NextRequest, requestHeaders: Headers): Promise<NextResponse> {
-  const { pathname, search } = request.nextUrl;
-  const rawHost = request.headers.get("host") || "";
-  const host = rawHost.toLowerCase().split(":")[0];
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  const devSubdomain = request.headers.get("x-dev-subdomain") || "";
+type PortalId =
+  | "apps"
+  | "services"
+  | "cp"
+  | "downex"
+  | "sm"
+  | "gpn"
+  | "send2me"
+  | "resume"
+  | "talk"
+  | "contact";
 
-  const isLocalHost =
+// O(1) exact host map for production portals
+const PROD_PORTAL_MAP: Record<string, PortalId> = {
+  [APPS_HUB_HOST]: "apps",
+  [SERVICES_HUB_HOST]: "services",
+  [CP_APP_HOST]: "cp",
+  [DOWNEX_APP_HOST]: "downex",
+  "downex.gauravpatil.site": "downex",
+  [SM_APP_HOST]: "sm",
+  [GPN_APP_HOST]: "gpn",
+  "send2me.apps.gauravpatil.site": "send2me",
+  [S2M_APP_HOST]: "send2me",
+  [RESUME_SERVICE_HOST]: "resume",
+  [TALK_SERVICE_HOST]: "talk",
+  [CONTACT_SERVICE_HOST]: "contact",
+};
+
+const DEV_SUBDOMAIN_MAP: Record<string, PortalId> = {
+  apps: "apps",
+  services: "services",
+  cp: "cp",
+  downex: "downex",
+  sm: "sm",
+  gpn: "gpn",
+  send2me: "send2me",
+  s2m: "send2me",
+  resume: "resume",
+  talk: "talk",
+  contact: "contact",
+};
+
+const AI_PASSTHROUGH_PATHS = new Set([
+  "/llms.txt",
+  "/llms-full.txt",
+  "/.well-known/llms.txt",
+  "/robots.txt",
+  "/sitemap.xml",
+]);
+
+const CP_LEGAL_SLUGS = new Set(["/terms", "/privacy", "/how-to-use", "/aou", "/acceptable-use", "/uninstalled"]);
+const SM_GPN_LEGAL_SLUGS = new Set(["/docs", "/uninstalled", "/how-to-use", "/terms", "/privacy", "/aou"]);
+const SEND2ME_LEGAL_SLUGS = new Set(["/docs", "/how-to-use", "/terms", "/privacy", "/aou", "/aup", "/uninstalled"]);
+const DOWNEX_ALLOWED_EXACT = new Set([
+  "/terms",
+  "/privacy",
+  "/policies",
+  "/uninstalled",
+  "/how-queues-work",
+  "/queues",
+  "/idm-alternative",
+  "/simple-download-manager",
+  "/open-source-download-manager",
+  "/browser-extension",
+  "/faq",
+]);
+
+const DOWNEX_REWRITE_SLUGS: Array<[string, string]> = [
+  ["/how-queues-work", "/downex/how-queues-work"],
+  ["/queues", "/downex/how-queues-work"],
+  ["/idm-alternative", "/downex/idm-alternative"],
+  ["/simple-download-manager", "/downex/simple-download-manager"],
+  ["/open-source-download-manager", "/downex/open-source-download-manager"],
+  ["/browser-extension", "/downex/browser-extension"],
+  ["/faq", "/downex/faq"],
+];
+
+function isLocalIpOrHostname(host: string): boolean {
+  return (
     host.includes("localhost") ||
     host.startsWith("127.0.0.1") ||
     host.startsWith("192.168.") ||
     host.startsWith("10.") ||
-    host.startsWith("172.");
-  const isVercelPreview = host.endsWith(".vercel.app");
-  const isProd = process.env.NODE_ENV !== "development" && !isLocalHost && !isVercelPreview;
+    host.startsWith("172.")
+  );
+}
 
-  // 1. Production Canonical Normalizer: Consolidated www -> non-www and http -> https
-  if (isProd && host) {
-    const isWww = rawHost.startsWith("www.");
-    const isHttp = forwardedProto === "http" || request.nextUrl.protocol === "http:";
+function nextWithHeaders(request: NextRequest, entries: Array<[string, string]>): NextResponse {
+  const headers = new Headers(request.headers);
+  for (let i = 0; i < entries.length; i++) {
+    headers.set(entries[i][0], entries[i][1]);
+  }
+  return NextResponse.next({ request: { headers } });
+}
 
-    if (isWww || isHttp) {
-      const canonicalHost = rawHost.replace(/^www\./i, "");
-      const canonicalUrl = `https://${canonicalHost}${pathname}${search}`;
-      return NextResponse.redirect(new URL(canonicalUrl), 301);
+function rewriteWithHeaders(
+  request: NextRequest,
+  target: string,
+  entries: Array<[string, string]>
+): NextResponse {
+  const headers = new Headers(request.headers);
+  for (let i = 0; i < entries.length; i++) {
+    headers.set(entries[i][0], entries[i][1]);
+  }
+  return NextResponse.rewrite(new URL(target, request.url), { request: { headers } });
+}
+
+function notFoundSubdomainResponse(request: NextRequest): NextResponse {
+  const res = NextResponse.rewrite(new URL("/__subdomain_not_found__", request.url), { status: 404 });
+  res.headers.set("x-robots-tag", "noindex, nofollow");
+  res.headers.set("cache-control", "public, max-age=300, s-maxage=3600");
+  return res;
+}
+
+function resolvePortal(host: string, allowDevSubdomains: boolean, devSubdomain: string): PortalId | null {
+  const exact = PROD_PORTAL_MAP[host];
+  if (exact) return exact;
+
+  if (host.endsWith("downex.apps.gauravpatil.site") || host.endsWith("downex.gauravpatil.site")) {
+    return "downex";
+  }
+
+  if (!allowDevSubdomains) return null;
+
+  if (devSubdomain && DEV_SUBDOMAIN_MAP[devSubdomain]) {
+    return DEV_SUBDOMAIN_MAP[devSubdomain];
+  }
+
+  const dotIdx = host.indexOf(".");
+  if (dotIdx !== -1 && (host.includes(".localhost") || host.endsWith(".localhost"))) {
+    const firstLabel = host.slice(0, dotIdx);
+    if (DEV_SUBDOMAIN_MAP[firstLabel]) {
+      return DEV_SUBDOMAIN_MAP[firstLabel];
+    }
+    if (host.includes("downex.localhost")) {
+      return "downex";
     }
   }
 
-  // 2. Legacy Outdated Subdomain 301 Migrations -> Clubbed Subdomains
-  if (isProd) {
-    if (host === LEGACY_SELF_HOST) {
-      return NextResponse.redirect(new URL(`https://${APPS_HUB_HOST}${pathname}${search}`), 301);
-    }
-    if (host === LEGACY_RESUME_HOST) {
-      return NextResponse.redirect(new URL(`https://${RESUME_SERVICE_HOST}${pathname}${search}`), 301);
-    }
-    if (host === LEGACY_TALK_HOST) {
-      return NextResponse.redirect(new URL(`https://${TALK_SERVICE_HOST}${pathname}${search}`), 301);
-    }
-    if (host === LEGACY_CONTACT_HOST) {
-      return NextResponse.redirect(new URL(`https://${CONTACT_SERVICE_HOST}${pathname}${search}`), 301);
-    }
-  }
+  return null;
+}
 
-  // AI Crawler & Markdown Discovery Pass-Through / Negotiation across all public hosts
+function isStaticOrAssetPath(pathname: string, extraPrefix?: string, includePdf = false): boolean {
   if (
-    pathname === "/llms.txt" ||
-    pathname === "/llms-full.txt" ||
-    pathname === "/.well-known/llms.txt" ||
+    pathname.includes("opengraph-image") ||
+    pathname.includes("twitter-image") ||
+    pathname.includes("icon") ||
+    pathname.includes("favicon") ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
-    pathname.startsWith("/api/ai/")
+    pathname.includes("robots.txt") ||
+    pathname.includes("sitemap.xml")
   ) {
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    return true;
   }
+  if (extraPrefix && pathname.startsWith(extraPrefix)) return true;
+  if (includePdf && (pathname.includes("resume-og.png") || pathname.includes(".pdf"))) return true;
+  return false;
+}
 
-  const acceptHeader = (request.headers.get("accept") || "").toLowerCase();
-  const isPrivateOrTalkRoute =
-    host === TALK_SERVICE_HOST ||
-    host === LEGACY_TALK_HOST ||
-    host.startsWith("talk.") ||
-    devSubdomain === "talk" ||
+function matchesAnyPrefix(pathname: string, prefixes: Set<string>): boolean {
+  if (prefixes.has(pathname)) return true;
+  for (const prefix of prefixes) {
+    if (pathname.startsWith(`${prefix}/`)) return true;
+  }
+  return false;
+}
+
+function isPrivateOrTalkPath(pathname: string, portal: PortalId | null): boolean {
+  if (portal === "talk") return true;
+  return (
     pathname.startsWith("/admin") ||
     pathname.startsWith("/downex/admin") ||
+    pathname.startsWith("/send2me/admin") ||
+    pathname.startsWith("/s2m/admin") ||
     pathname.startsWith("/talk") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/wa") ||
-    pathname.startsWith("/chat/room");
+    pathname.startsWith("/chat/room")
+  );
+}
 
-  if (!isPrivateOrTalkRoute && (pathname.endsWith(".md") || acceptHeader.includes("text/markdown"))) {
-    requestHeaders.set("x-ai-path", pathname);
-    requestHeaders.set("x-ai-host", rawHost);
+async function handleRouting(
+  request: NextRequest,
+  host: string,
+  rawHost: string,
+  isLocalHost: boolean,
+  isProd: boolean
+): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+
+  // 1. Production Canonical Normalizer: www -> non-www and http -> https
+  if (isProd && host) {
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    const isWww = host.startsWith("www.");
+    const isHttp = forwardedProto === "http" || request.nextUrl.protocol === "http:";
+
+    if (isWww || isHttp) {
+      const canonicalHost = rawHost.replace(/^www\./i, "");
+      return NextResponse.redirect(new URL(`https://${canonicalHost}${pathname}${search}`), 301);
+    }
+
+    const legacyTargetHost = LEGACY_HOST_REDIRECTS[host];
+    if (legacyTargetHost) {
+      return NextResponse.redirect(new URL(`https://${legacyTargetHost}${pathname}${search}`), 301);
+    }
+  }
+
+  // 2. AI Crawler & Markdown Discovery Pass-Through / Negotiation
+  if (AI_PASSTHROUGH_PATHS.has(pathname) || pathname.startsWith("/api/ai/")) {
+    return NextResponse.next();
+  }
+
+  const devSubdomain = request.headers.get("x-dev-subdomain") || "";
+  const portal = resolvePortal(host, isLocalHost || !isProd, devSubdomain);
+
+  const rawAccept = request.headers.get("accept");
+  const wantsMarkdown =
+    pathname.endsWith(".md") ||
+    (rawAccept !== null &&
+      (rawAccept.includes("text/markdown") || rawAccept.toLowerCase().includes("text/markdown")));
+
+  if (wantsMarkdown && !isPrivateOrTalkPath(pathname, portal)) {
     const mdUrl = new URL("/api/ai/markdown", request.url);
     mdUrl.searchParams.set("path", pathname);
     mdUrl.searchParams.set("host", rawHost);
-    return NextResponse.rewrite(mdUrl, {
-      request: { headers: requestHeaders },
-    });
+    return rewriteWithHeaders(request, mdUrl.toString(), [
+      ["x-ai-path", pathname],
+      ["x-ai-host", rawHost],
+    ]);
   }
 
-  // Subdomain redirect resolver (enforces pure subdomains in both dev and prod)
   const getSubdomainRedirect = (
     prodHost: string,
     localSubdomain: string,
@@ -119,718 +270,236 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
     if (isProd) {
       return NextResponse.redirect(new URL(`https://${prodHost}${cleanPath}${search}`), isPermanent ? 301 : 302);
     }
-    const localPort = rawHost.includes(":") ? `:${rawHost.split(":")[1]}` : ":3000";
+    const colonIdx = rawHost.indexOf(":");
+    const localPort = colonIdx !== -1 ? rawHost.slice(colonIdx) : ":3000";
     return NextResponse.redirect(new URL(`http://${localSubdomain}${localPort}${cleanPath}${search}`), 307);
   };
 
-  // -------------------------------------------------------------
-  // A. APPS HUB (apps.gauravpatil.site & apps.localhost:3000)
-  // -------------------------------------------------------------
-  const isAppsHubSubdomain =
-    host === APPS_HUB_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "apps.localhost" ||
-      host.startsWith("apps.localhost") ||
-      devSubdomain === "apps"
-    ));
-
-  if (isAppsHubSubdomain) {
-    if (pathname === "/apps" || pathname === "/apps/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
-    }
-    requestHeaders.set("x-is-apps-hub", "true");
-    const targetPath = pathname === "/" ? "/apps" : pathname.startsWith("/apps") ? pathname : `/apps${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /apps to pure subdomain (apps.localhost:3000 in dev, apps.gauravpatil.site in prod)
-  if (pathname.startsWith("/apps")) {
-    const cleanPath = pathname.replace(/^\/apps/, "") || "/";
-    return getSubdomainRedirect(APPS_HUB_HOST, "apps.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // B. SERVICES HUB (services.gauravpatil.site & services.localhost:3000)
-  // -------------------------------------------------------------
-  const isServicesHubSubdomain =
-    host === SERVICES_HUB_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "services.localhost" ||
-      host.startsWith("services.localhost") ||
-      devSubdomain === "services"
-    ));
-
-  if (isServicesHubSubdomain) {
-    if (pathname === "/services" || pathname === "/services/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
-    }
-    requestHeaders.set("x-is-services-hub", "true");
-    const targetPath = pathname === "/" ? "/services" : pathname.startsWith("/services") ? pathname : `/services${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /services to pure subdomain (services.localhost:3000 in dev, services.gauravpatil.site in prod)
-  if (pathname.startsWith("/services")) {
-    const cleanPath = pathname.replace(/^\/services/, "") || "/";
-    return getSubdomainRedirect(SERVICES_HUB_HOST, "services.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 1. CP APP PORTAL (cp.apps.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isCpAppSubdomain =
-    host === CP_APP_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "cp.apps.localhost" ||
-      host === "cp.localhost" ||
-      host.startsWith("cp.apps.localhost") ||
-      host.startsWith("cp.localhost") ||
-      devSubdomain === "cp"
-    ));
-
-  if (isCpAppSubdomain) {
-    if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
+  // 3. Dedicated Portal Subdomain Rewrites (only entered when host matches a portal)
+  if (portal !== null) {
+    if (portal === "apps") {
+      if (pathname === "/apps" || pathname === "/apps/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const targetPath = pathname === "/" ? "/apps" : pathname.startsWith("/apps") ? pathname : `/apps${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-apps-hub", "true"]]);
     }
 
-    if (pathname === "/cp" || pathname === "/cp/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+    if (portal === "services") {
+      if (pathname === "/services" || pathname === "/services/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const targetPath =
+        pathname === "/" ? "/services" : pathname.startsWith("/services") ? pathname : `/services${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-services-hub", "true"]]);
     }
 
-    const isImageOrStatic =
-      pathname.includes("opengraph-image") ||
-      pathname.includes("twitter-image") ||
-      pathname.includes("icon") ||
-      pathname.includes("favicon") ||
-      pathname.includes("robots.txt") ||
-      pathname.includes("sitemap.xml") ||
-      pathname.startsWith("/brand");
-
-    const isCpLegalOrDocRoute =
-      pathname === "/terms" ||
-      pathname === "/privacy" ||
-      pathname === "/how-to-use" ||
-      pathname === "/aou" ||
-      pathname === "/acceptable-use" ||
-      pathname === "/uninstalled" ||
-      pathname.startsWith("/terms/") ||
-      pathname.startsWith("/privacy/") ||
-      pathname.startsWith("/how-to-use/") ||
-      pathname.startsWith("/aou/") ||
-      pathname.startsWith("/acceptable-use/") ||
-      pathname.startsWith("/uninstalled/");
-
-    if (
-      pathname !== "/" &&
-      !isCpLegalOrDocRoute &&
-      !pathname.startsWith("/api") &&
-      !pathname.startsWith("/_next") &&
-      !isImageOrStatic
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
+    if (portal === "cp") {
+      if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return NextResponse.next();
+      if (pathname === "/cp" || pathname === "/cp/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const allowed = matchesAnyPrefix(pathname, CP_LEGAL_SLUGS) || isStaticOrAssetPath(pathname, "/brand");
+      if (pathname !== "/" && !allowed) {
+        return notFoundSubdomainResponse(request);
+      }
+      const targetPath = pathname === "/" ? "/cp" : pathname.startsWith("/cp") ? pathname : `/cp${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-cp-portal", "true"]]);
     }
 
-    requestHeaders.set("x-is-cp-portal", "true");
-    const targetPath =
-      pathname === "/"
-        ? "/cp"
-        : pathname.startsWith("/cp")
-        ? pathname
-        : `/cp${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
+    if (portal === "downex") {
+      if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return NextResponse.next();
+      if (pathname === "/download" || pathname === "/download/" || pathname === "/downex" || pathname === "/downex/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const isStatic =
+        isStaticOrAssetPath(pathname, "/brand") || pathname.startsWith("/docs");
+      const isDownexAdmin =
+        pathname === "/admin" ||
+        pathname.startsWith("/admin/") ||
+        pathname === "/downex/admin" ||
+        pathname.startsWith("/downex/admin/");
+      const isDownexDoc =
+        matchesAnyPrefix(pathname, DOWNEX_ALLOWED_EXACT) ||
+        pathname.startsWith("/downex/terms") ||
+        pathname.startsWith("/downex/privacy") ||
+        pathname.startsWith("/downex/policies") ||
+        pathname.startsWith("/downex/uninstalled") ||
+        pathname.startsWith("/downex/how-queues-work") ||
+        pathname.startsWith("/downex/idm-alternative") ||
+        pathname.startsWith("/downex/simple-download-manager") ||
+        pathname.startsWith("/downex/open-source-download-manager") ||
+        pathname.startsWith("/downex/browser-extension") ||
+        pathname.startsWith("/downex/faq");
 
-  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /cp routes
-  if (pathname.startsWith("/cp") && isLocalHost && !host.includes(".")) {
-    requestHeaders.set("x-is-cp-portal", "true");
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
-  }
+      if (pathname !== "/" && !isDownexDoc && !isDownexAdmin && !isStatic) {
+        return notFoundSubdomainResponse(request);
+      }
 
-  // Redirect root domain /cp to pure subdomain (cp.apps.localhost in dev, cp.apps.gauravpatil.site in prod)
-  if (pathname.startsWith("/cp")) {
-    const cleanPath = pathname.replace(/^\/cp/, "") || "/";
-    return getSubdomainRedirect(CP_APP_HOST, "cp.apps.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 2. DOWNEX APP PORTAL (downex.apps.gauravpatil.site & downex.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isDownexAppSubdomain =
-    host === DOWNEX_APP_HOST ||
-    host === LEGACY_DOWNEX_HOST ||
-    host === "downex.gauravpatil.site" ||
-    host.endsWith("downex.apps.gauravpatil.site") ||
-    host.endsWith("downex.gauravpatil.site") ||
-    ((isLocalHost || !isProd) && (
-      host === "downex.apps.localhost" ||
-      host === "downex.localhost" ||
-      host.startsWith("downex.apps.localhost") ||
-      host.startsWith("downex.localhost") ||
-      host.includes("downex.localhost") ||
-      devSubdomain === "downex"
-    ));
-
-  if (isDownexAppSubdomain) {
-    if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    }
-
-    if (
-      pathname === "/download" ||
-      pathname === "/download/" ||
-      pathname === "/downex" ||
-      pathname === "/downex/"
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
-    }
-
-    const isImageOrStatic =
-      pathname.includes("opengraph-image") ||
-      pathname.includes("twitter-image") ||
-      pathname.includes("icon") ||
-      pathname.includes("favicon") ||
-      pathname.includes("robots.txt") ||
-      pathname.includes("sitemap.xml") ||
-      pathname.startsWith("/brand") ||
-      pathname.startsWith("/docs");
-
-    const isDownexLegalOrDocRoute =
-      pathname === "/terms" ||
-      pathname === "/privacy" ||
-      pathname === "/policies" ||
-      pathname === "/uninstalled" ||
-      pathname === "/how-queues-work" ||
-      pathname === "/queues" ||
-      pathname === "/idm-alternative" ||
-      pathname === "/simple-download-manager" ||
-      pathname === "/open-source-download-manager" ||
-      pathname === "/browser-extension" ||
-      pathname === "/faq" ||
-      pathname.startsWith("/terms/") ||
-      pathname.startsWith("/privacy/") ||
-      pathname.startsWith("/policies/") ||
-      pathname.startsWith("/uninstalled/") ||
-      pathname.startsWith("/how-queues-work/") ||
-      pathname.startsWith("/queues/") ||
-      pathname.startsWith("/idm-alternative/") ||
-      pathname.startsWith("/simple-download-manager/") ||
-      pathname.startsWith("/open-source-download-manager/") ||
-      pathname.startsWith("/browser-extension/") ||
-      pathname.startsWith("/faq/") ||
-      pathname.startsWith("/downex/terms") ||
-      pathname.startsWith("/downex/privacy") ||
-      pathname.startsWith("/downex/policies") ||
-      pathname.startsWith("/downex/uninstalled") ||
-      pathname.startsWith("/downex/how-queues-work") ||
-      pathname.startsWith("/downex/idm-alternative") ||
-      pathname.startsWith("/downex/simple-download-manager") ||
-      pathname.startsWith("/downex/open-source-download-manager") ||
-      pathname.startsWith("/downex/browser-extension") ||
-      pathname.startsWith("/downex/faq");
-
-    const isDownexAdminRoute =
-      pathname === "/admin" ||
-      pathname.startsWith("/admin/") ||
-      pathname === "/downex/admin" ||
-      pathname.startsWith("/downex/admin/");
-
-    if (
-      pathname !== "/" &&
-      !isDownexLegalOrDocRoute &&
-      !isDownexAdminRoute &&
-      !pathname.startsWith("/api") &&
-      !pathname.startsWith("/_next") &&
-      !isImageOrStatic
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
-    }
-
-    requestHeaders.set("x-is-download-portal", "true");
-    const targetPath =
-      pathname === "/"
-        ? "/download"
-        : isDownexAdminRoute
-        ? pathname.startsWith("/downex/admin")
+      let targetPath: string;
+      if (pathname === "/") {
+        targetPath = "/download";
+      } else if (isDownexAdmin) {
+        targetPath = pathname.startsWith("/downex/admin")
           ? pathname
-          : pathname.replace(/^\/admin/, "/downex/admin")
-        : pathname.startsWith("/downex/terms") ||
-          pathname.startsWith("/downex/privacy") ||
-          pathname.startsWith("/downex/policies") ||
-          pathname.startsWith("/downex/uninstalled") ||
-          pathname.startsWith("/downex/how-queues-work") ||
-          pathname.startsWith("/downex/idm-alternative") ||
-          pathname.startsWith("/downex/simple-download-manager") ||
-          pathname.startsWith("/downex/open-source-download-manager") ||
-          pathname.startsWith("/downex/browser-extension") ||
-          pathname.startsWith("/downex/faq")
-        ? pathname
-        : pathname === "/terms" || pathname.startsWith("/terms/")
-        ? pathname.replace(/^\/terms/, "/downex/terms")
-        : pathname === "/privacy" || pathname.startsWith("/privacy/") || pathname === "/policies" || pathname.startsWith("/policies/")
-        ? pathname.replace(/^\/(privacy|policies)/, "/downex/privacy")
-        : pathname === "/uninstalled"
-        ? "/downex/uninstalled"
-        : pathname.startsWith("/uninstalled/")
-        ? pathname.replace(/^\/uninstalled/, "/downex/uninstalled")
-        : pathname === "/how-queues-work" || pathname.startsWith("/how-queues-work/") || pathname === "/queues" || pathname.startsWith("/queues/")
-        ? "/downex/how-queues-work"
-        : pathname === "/idm-alternative" || pathname.startsWith("/idm-alternative/")
-        ? "/downex/idm-alternative"
-        : pathname === "/simple-download-manager" || pathname.startsWith("/simple-download-manager/")
-        ? "/downex/simple-download-manager"
-        : pathname === "/open-source-download-manager" || pathname.startsWith("/open-source-download-manager/")
-        ? "/downex/open-source-download-manager"
-        : pathname === "/browser-extension" || pathname.startsWith("/browser-extension/")
-        ? "/downex/browser-extension"
-        : pathname === "/faq" || pathname.startsWith("/faq/")
-        ? "/downex/faq"
-        : isImageOrStatic
-        ? pathname
-        : pathname.startsWith("/download")
-        ? pathname
-        : pathname.startsWith("/downex")
-        ? pathname.replace(/^\/downex/, "/download")
-        : `/download${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
+          : pathname.replace(/^\/admin/, "/downex/admin");
+      } else if (
+        pathname.startsWith("/downex/terms") ||
+        pathname.startsWith("/downex/privacy") ||
+        pathname.startsWith("/downex/policies") ||
+        pathname.startsWith("/downex/uninstalled") ||
+        pathname.startsWith("/downex/how-queues-work") ||
+        pathname.startsWith("/downex/idm-alternative") ||
+        pathname.startsWith("/downex/simple-download-manager") ||
+        pathname.startsWith("/downex/open-source-download-manager") ||
+        pathname.startsWith("/downex/browser-extension") ||
+        pathname.startsWith("/downex/faq")
+      ) {
+        targetPath = pathname;
+      } else if (pathname === "/terms" || pathname.startsWith("/terms/")) {
+        targetPath = pathname.replace(/^\/terms/, "/downex/terms");
+      } else if (
+        pathname === "/privacy" ||
+        pathname.startsWith("/privacy/") ||
+        pathname === "/policies" ||
+        pathname.startsWith("/policies/")
+      ) {
+        targetPath = pathname.replace(/^\/(privacy|policies)/, "/downex/privacy");
+      } else if (pathname === "/uninstalled") {
+        targetPath = "/downex/uninstalled";
+      } else if (pathname.startsWith("/uninstalled/")) {
+        targetPath = pathname.replace(/^\/uninstalled/, "/downex/uninstalled");
+      } else {
+        const matchedSlug = DOWNEX_REWRITE_SLUGS.find(
+          ([src]) => pathname === src || pathname.startsWith(`${src}/`)
+        );
+        if (matchedSlug) {
+          targetPath = matchedSlug[1];
+        } else if (isStatic || pathname.startsWith("/download")) {
+          targetPath = pathname;
+        } else if (pathname.startsWith("/downex")) {
+          targetPath = pathname.replace(/^\/downex/, "/download");
+        } else {
+          targetPath = `/download${pathname}`;
+        }
+      }
 
-  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /downex and /download routes
-  if ((pathname.startsWith("/downex") || pathname.startsWith("/download")) && isLocalHost && !host.includes(".")) {
-    requestHeaders.set("x-is-download-portal", "true");
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /download or /downex to pure subdomain (downex.apps.localhost in dev, downex.apps.gauravpatil.site in prod)
-  if (pathname.startsWith("/download") || pathname.startsWith("/downex")) {
-    const cleanPath = pathname.replace(/^\/(download|downex)/, "") || "/";
-    return getSubdomainRedirect(DOWNEX_APP_HOST, "downex.apps.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 3. SCHEDULEME APP PORTAL (sm.apps.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isSmAppSubdomain =
-    host === SM_APP_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "sm.apps.localhost" ||
-      host === "sm.localhost" ||
-      host.startsWith("sm.apps.localhost") ||
-      host.startsWith("sm.localhost") ||
-      devSubdomain === "sm"
-    ));
-
-  if (isSmAppSubdomain) {
-    if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-download-portal", "true"]]);
     }
 
-    if (pathname === "/sm" || pathname === "/sm/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+    if (portal === "sm" || portal === "gpn") {
+      if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return NextResponse.next();
+      const base = `/${portal}`;
+      if (pathname === base || pathname === `${base}/`) {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const allowed =
+        matchesAnyPrefix(pathname, SM_GPN_LEGAL_SLUGS) ||
+        pathname.startsWith(`${base}/docs`) ||
+        pathname.startsWith(`${base}/how-to-use`) ||
+        pathname.startsWith(`${base}/terms`) ||
+        pathname.startsWith(`${base}/privacy`) ||
+        pathname.startsWith(`${base}/aou`) ||
+        (portal === "sm" && pathname.startsWith("/sm/uninstalled")) ||
+        isStaticOrAssetPath(pathname);
+
+      if (pathname !== "/" && !allowed) {
+        return notFoundSubdomainResponse(request);
+      }
+
+      const targetPath = pathname === "/" ? base : pathname.startsWith(base) ? pathname : `${base}${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [[`x-is-${portal}-portal`, "true"]]);
     }
 
-    const isImageOrStatic =
-      pathname.includes("opengraph-image") ||
-      pathname.includes("twitter-image") ||
-      pathname.includes("icon") ||
-      pathname.includes("favicon") ||
-      pathname.includes("robots.txt") ||
-      pathname.includes("sitemap.xml");
+    if (portal === "send2me") {
+      if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return NextResponse.next();
+      if (pathname === "/send2me" || pathname === "/send2me/" || pathname === "/s2m" || pathname === "/s2m/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const isAdmin =
+        pathname === "/admin" ||
+        pathname.startsWith("/admin/") ||
+        pathname === "/send2me/admin" ||
+        pathname.startsWith("/send2me/admin/") ||
+        pathname === "/s2m/admin" ||
+        pathname.startsWith("/s2m/admin/");
+      const isDoc =
+        matchesAnyPrefix(pathname, SEND2ME_LEGAL_SLUGS) ||
+        pathname.startsWith("/send2me/docs") ||
+        pathname.startsWith("/send2me/how-to-use") ||
+        pathname.startsWith("/send2me/terms") ||
+        pathname.startsWith("/send2me/privacy") ||
+        pathname.startsWith("/send2me/aou") ||
+        pathname.startsWith("/send2me/uninstalled");
 
-    const isSmLegalOrDocRoute =
-      pathname === "/docs" ||
-      pathname === "/uninstalled" ||
-      pathname === "/how-to-use" ||
-      pathname === "/terms" ||
-      pathname === "/privacy" ||
-      pathname === "/aou" ||
-      pathname.startsWith("/docs/") ||
-      pathname.startsWith("/uninstalled/") ||
-      pathname.startsWith("/how-to-use/") ||
-      pathname.startsWith("/terms/") ||
-      pathname.startsWith("/privacy/") ||
-      pathname.startsWith("/aou/") ||
-      pathname.startsWith("/sm/docs") ||
-      pathname.startsWith("/sm/uninstalled") ||
-      pathname.startsWith("/sm/how-to-use") ||
-      pathname.startsWith("/sm/terms") ||
-      pathname.startsWith("/sm/privacy") ||
-      pathname.startsWith("/sm/aou");
+      if (pathname !== "/" && !isDoc && !isAdmin && !isStaticOrAssetPath(pathname)) {
+        return notFoundSubdomainResponse(request);
+      }
 
-    if (
-      pathname !== "/" &&
-      !isSmLegalOrDocRoute &&
-      !pathname.startsWith("/api") &&
-      !pathname.startsWith("/_next") &&
-      !isImageOrStatic
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
+      const norm =
+        pathname === "/aup" || pathname.startsWith("/aup/")
+          ? pathname.replace(/^\/aup/, "/aou")
+          : pathname;
+
+      const targetPath =
+        norm === "/"
+          ? "/send2me"
+          : isAdmin
+          ? norm.startsWith("/send2me/admin")
+            ? norm
+            : norm.startsWith("/s2m/admin")
+            ? norm.replace(/^\/s2m\/admin/, "/send2me/admin")
+            : norm.replace(/^\/admin/, "/send2me/admin")
+          : norm.startsWith("/send2me")
+          ? norm
+          : norm.startsWith("/s2m")
+          ? norm.replace(/^\/s2m/, "/send2me")
+          : `/send2me${norm}`;
+
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-send2me-portal", "true"]]);
     }
 
-    requestHeaders.set("x-is-sm-portal", "true");
-    const targetPath =
-      pathname === "/"
-        ? "/sm"
-        : pathname.startsWith("/sm")
-        ? pathname
-        : `/sm${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /sm routes
-  if (pathname.startsWith("/sm") && isLocalHost && !host.includes(".")) {
-    requestHeaders.set("x-is-sm-portal", "true");
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /sm to pure subdomain (sm.apps.localhost in dev, sm.apps.gauravpatil.site in prod)
-  if (pathname.startsWith("/sm")) {
-    const cleanPath = pathname.replace(/^\/sm/, "") || "/";
-    return getSubdomainRedirect(SM_APP_HOST, "sm.apps.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 4. GPN NOTES APP PORTAL (gpn.apps.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isGpnAppSubdomain =
-    host === GPN_APP_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "gpn.apps.localhost" ||
-      host === "gpn.localhost" ||
-      host.startsWith("gpn.apps.localhost") ||
-      host.startsWith("gpn.localhost") ||
-      devSubdomain === "gpn"
-    ));
-
-  if (isGpnAppSubdomain) {
-    if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
+    if (portal === "resume") {
+      if (pathname === "/resume" || pathname === "/resume/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      if (pathname !== "/" && !pathname.startsWith("/api") && !pathname.startsWith("/_next") && !isStaticOrAssetPath(pathname, undefined, true)) {
+        return notFoundSubdomainResponse(request);
+      }
+      const targetPath = pathname === "/" ? "/resume" : pathname.startsWith("/resume") ? pathname : `/resume${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-resume-portal", "true"]]);
     }
 
-    if (pathname === "/gpn" || pathname === "/gpn/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+    if (portal === "talk") {
+      if (pathname === "/talk" || pathname === "/talk/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      if (pathname === "/talk/login" || pathname === "/talk/login/") {
+        return NextResponse.redirect(new URL(`/login${search}`, request.url), 301);
+      }
+      const talkToken = request.cookies.get(TALK_COOKIE_NAME)?.value;
+      const isTalkAuth = talkToken ? await verifyTalkSession(talkToken) : null;
+      const isLogin = pathname === "/login";
+
+      if (!isTalkAuth && !isLogin && !pathname.startsWith("/api") && !pathname.startsWith("/_next")) {
+        return NextResponse.redirect(new URL(`/login${search}`, request.url));
+      }
+      if (isTalkAuth && isLogin) {
+        return NextResponse.redirect(new URL(`/${search}`, request.url));
+      }
+
+      const targetPath =
+        pathname === "/"
+          ? "/talk"
+          : isLogin
+          ? "/talk/login"
+          : pathname.startsWith("/talk")
+          ? pathname
+          : `/talk${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-talk-portal", "true"]]);
     }
 
-    const isImageOrStatic =
-      pathname.includes("opengraph-image") ||
-      pathname.includes("twitter-image") ||
-      pathname.includes("icon") ||
-      pathname.includes("favicon") ||
-      pathname.includes("robots.txt") ||
-      pathname.includes("sitemap.xml");
-
-    const isGpnLegalOrDocRoute =
-      pathname === "/docs" ||
-      pathname === "/how-to-use" ||
-      pathname === "/terms" ||
-      pathname === "/privacy" ||
-      pathname === "/aou" ||
-      pathname.startsWith("/docs/") ||
-      pathname.startsWith("/how-to-use/") ||
-      pathname.startsWith("/terms/") ||
-      pathname.startsWith("/privacy/") ||
-      pathname.startsWith("/aou/") ||
-      pathname.startsWith("/gpn/docs") ||
-      pathname.startsWith("/gpn/how-to-use") ||
-      pathname.startsWith("/gpn/terms") ||
-      pathname.startsWith("/gpn/privacy") ||
-      pathname.startsWith("/gpn/aou");
-
-    if (
-      pathname !== "/" &&
-      !isGpnLegalOrDocRoute &&
-      !pathname.startsWith("/api") &&
-      !pathname.startsWith("/_next") &&
-      !isImageOrStatic
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
-    }
-
-    requestHeaders.set("x-is-gpn-portal", "true");
-    const targetPath =
-      pathname === "/"
-        ? "/gpn"
-        : pathname.startsWith("/gpn")
-        ? pathname
-        : `/gpn${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /gpn routes
-  if (pathname.startsWith("/gpn") && isLocalHost && !host.includes(".")) {
-    requestHeaders.set("x-is-gpn-portal", "true");
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /gpn to pure subdomain (gpn.apps.localhost in dev, gpn.apps.gauravpatil.site in prod)
-  if (pathname.startsWith("/gpn")) {
-    const cleanPath = pathname.replace(/^\/gpn/, "") || "/";
-    return getSubdomainRedirect(GPN_APP_HOST, "gpn.apps.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 4B. SEND2ME APP PORTAL (send2me.apps.gauravpatil.site & s2m.apps.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isSend2MeAppSubdomain =
-    host === SEND2ME_APP_HOST ||
-    host === S2M_APP_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "send2me.apps.localhost" ||
-      host === "s2m.apps.localhost" ||
-      host === "send2me.localhost" ||
-      host === "s2m.localhost" ||
-      host.startsWith("send2me.apps.localhost") ||
-      host.startsWith("s2m.apps.localhost") ||
-      host.startsWith("send2me.localhost") ||
-      host.startsWith("s2m.localhost") ||
-      devSubdomain === "send2me" ||
-      devSubdomain === "s2m"
-    ));
-
-  if (isSend2MeAppSubdomain) {
-    if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    }
-
-    if (
-      pathname === "/send2me" ||
-      pathname === "/send2me/" ||
-      pathname === "/s2m" ||
-      pathname === "/s2m/"
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
-    }
-
-    const isImageOrStatic =
-      pathname.includes("opengraph-image") ||
-      pathname.includes("twitter-image") ||
-      pathname.includes("icon") ||
-      pathname.includes("favicon") ||
-      pathname.includes("robots.txt") ||
-      pathname.includes("sitemap.xml");
-
-    const isSend2MeLegalOrDocRoute =
-      pathname === "/docs" ||
-      pathname === "/how-to-use" ||
-      pathname === "/terms" ||
-      pathname === "/privacy" ||
-      pathname === "/aou" ||
-      pathname === "/aup" ||
-      pathname === "/uninstalled" ||
-      pathname.startsWith("/docs/") ||
-      pathname.startsWith("/how-to-use/") ||
-      pathname.startsWith("/terms/") ||
-      pathname.startsWith("/privacy/") ||
-      pathname.startsWith("/aou/") ||
-      pathname.startsWith("/aup/") ||
-      pathname.startsWith("/uninstalled/") ||
-      pathname.startsWith("/send2me/docs") ||
-      pathname.startsWith("/send2me/how-to-use") ||
-      pathname.startsWith("/send2me/terms") ||
-      pathname.startsWith("/send2me/privacy") ||
-      pathname.startsWith("/send2me/aou") ||
-      pathname.startsWith("/send2me/uninstalled");
-
-    if (
-      pathname !== "/" &&
-      !isSend2MeLegalOrDocRoute &&
-      !pathname.startsWith("/api") &&
-      !pathname.startsWith("/_next") &&
-      !isImageOrStatic
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
-    }
-
-    const normalizedAupPath =
-      pathname === "/aup" || pathname.startsWith("/aup/")
-        ? pathname.replace(/^\/aup/, "/aou")
-        : pathname;
-
-    requestHeaders.set("x-is-send2me-portal", "true");
-    const targetPath =
-      normalizedAupPath === "/"
-        ? "/send2me"
-        : normalizedAupPath.startsWith("/send2me")
-        ? normalizedAupPath
-        : normalizedAupPath.startsWith("/s2m")
-        ? normalizedAupPath.replace(/^\/s2m/, "/send2me")
-        : `/send2me${normalizedAupPath}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // In dev on bare localhost (e.g. localhost:3000), allow direct access to /send2me and /s2m routes
-  if ((pathname.startsWith("/send2me") || pathname.startsWith("/s2m")) && isLocalHost && !host.includes(".")) {
-    requestHeaders.set("x-is-send2me-portal", "true");
-    if (pathname.startsWith("/s2m")) {
-      const target = pathname.replace(/^\/s2m/, "/send2me");
-      return NextResponse.rewrite(new URL(`${target}${search}`, request.url), {
-        request: { headers: requestHeaders },
-      });
-    }
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /send2me or /s2m to pure subdomain
-  if (pathname.startsWith("/send2me") || pathname.startsWith("/s2m")) {
-    const cleanPath = pathname.replace(/^\/(send2me|s2m)/, "") || "/";
-    return getSubdomainRedirect(S2M_APP_HOST, "s2m.apps.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 5. RESUME SERVICE PORTAL (resume.services.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isResumeServiceSubdomain =
-    host === RESUME_SERVICE_HOST ||
-    host === LEGACY_RESUME_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "resume.services.localhost" ||
-      host === "resume.localhost" ||
-      host.startsWith("resume.services.localhost") ||
-      host.startsWith("resume.localhost") ||
-      devSubdomain === "resume"
-    ));
-
-  if (isResumeServiceSubdomain) {
-    if (pathname === "/resume" || pathname === "/resume/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
-    }
-
-    const isImageOrStatic =
-      pathname.includes("opengraph-image") ||
-      pathname.includes("twitter-image") ||
-      pathname.includes("icon") ||
-      pathname.includes("favicon") ||
-      pathname.includes("robots.txt") ||
-      pathname.includes("sitemap.xml") ||
-      pathname.includes("resume-og.png") ||
-      pathname.includes(".pdf");
-
-    if (
-      pathname !== "/" &&
-      !pathname.startsWith("/api") &&
-      !pathname.startsWith("/_next") &&
-      !isImageOrStatic
-    ) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 302);
-    }
-
-    requestHeaders.set("x-is-resume-portal", "true");
-    const targetPath =
-      pathname === "/"
-        ? "/resume"
-        : pathname.startsWith("/resume")
-        ? pathname
-        : `/resume${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /resume to pure subdomain (resume.services.localhost in dev, resume.services.gauravpatil.site in prod)
-  const isResumeAsset = pathname.includes("opengraph-image") || pathname.includes("twitter-image");
-  if (pathname.startsWith("/resume") && !isResumeAsset) {
-    const cleanPath = pathname.replace(/^\/resume/, "") || "/";
-    return getSubdomainRedirect(RESUME_SERVICE_HOST, "resume.services.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 6. TALK SERVICE PORTAL (talk.services.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isTalkServiceSubdomain =
-    host === TALK_SERVICE_HOST ||
-    host === LEGACY_TALK_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "talk.services.localhost" ||
-      host === "talk.localhost" ||
-      host.startsWith("talk.services.localhost") ||
-      host.startsWith("talk.localhost") ||
-      devSubdomain === "talk"
-    ));
-
-  if (isTalkServiceSubdomain) {
-    if (pathname === "/talk" || pathname === "/talk/") {
-      return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
-    }
-
-    if (pathname === "/talk/login" || pathname === "/talk/login/") {
-      return NextResponse.redirect(new URL(`/login${search}`, request.url), 301);
-    }
-
-    requestHeaders.set("x-is-talk-portal", "true");
-
-    const talkToken = request.cookies.get(TALK_COOKIE_NAME)?.value;
-    const isTalkAuth = talkToken ? await verifyTalkSession(talkToken) : null;
-    const isLogin = pathname === "/login";
-
-    if (!isTalkAuth && !isLogin && !pathname.startsWith("/api") && !pathname.startsWith("/_next")) {
-      return NextResponse.redirect(new URL(`/login${search}`, request.url));
-    }
-
-    if (isTalkAuth && isLogin) {
-      return NextResponse.redirect(new URL(`/${search}`, request.url));
-    }
-
-    const targetPath =
-      pathname === "/"
-        ? "/talk"
-        : pathname === "/login"
-        ? "/talk/login"
-        : pathname.startsWith("/talk")
-        ? pathname
-        : `/talk${pathname}`;
-
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
-  }
-
-  // Redirect root domain /talk to pure subdomain (talk.services.localhost in dev, talk.services.gauravpatil.site in prod)
-  if (pathname === "/talk/login" || pathname === "/talk/login/") {
-    return getSubdomainRedirect(TALK_SERVICE_HOST, "talk.services.localhost", "/login");
-  }
-  if (pathname.startsWith("/talk")) {
-    const cleanPath = pathname.replace(/^\/talk/, "") || "/";
-    return getSubdomainRedirect(TALK_SERVICE_HOST, "talk.services.localhost", cleanPath);
-  }
-
-  // -------------------------------------------------------------
-  // 7. RECRUITER CONTACT SERVICE PORTAL (contact.services.gauravpatil.site)
-  // -------------------------------------------------------------
-  const isContactServiceSubdomain =
-    host === CONTACT_SERVICE_HOST ||
-    host === LEGACY_CONTACT_HOST ||
-    ((isLocalHost || !isProd) && (
-      host === "contact.services.localhost" ||
-      host === "contact.localhost" ||
-      host.startsWith("contact.services.localhost") ||
-      host.startsWith("contact.localhost") ||
-      devSubdomain === "contact"
-    ));
-
-  if (isContactServiceSubdomain) {
+    // portal === "contact"
     if (
       pathname === "/contact-portal" ||
       pathname === "/contact-portal/" ||
@@ -839,28 +508,86 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
     ) {
       return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
     }
-
-    requestHeaders.set("x-is-contact-portal", "true");
     const targetPath = pathname.startsWith("/contact-portal")
       ? pathname
       : pathname === "/"
       ? "/contact-portal"
       : `/contact-portal${pathname}`;
-    return NextResponse.rewrite(new URL(`${targetPath}${search}`, request.url), {
-      request: { headers: requestHeaders },
-    });
+    return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-contact-portal", "true"]]);
   }
 
-  // Redirect root domain /contact-portal to pure subdomain (contact.services.localhost in dev, contact.services.gauravpatil.site in prod)
-  if (pathname.startsWith("/contact-portal")) {
-    const cleanPath = pathname.replace(/^\/contact-portal/, "") || "/";
-    return getSubdomainRedirect(CONTACT_SERVICE_HOST, "contact.services.localhost", cleanPath);
+  // 4. Root-Domain Prefix Redirects & Local Bare-Localhost Fallbacks
+  // Fast exit for normal portfolio routes (/, /projects/*, /blog/*, /privacy, /terms, etc.)
+  const firstSegEnd = pathname.indexOf("/", 1);
+  const rootPrefix = firstSegEnd === -1 ? pathname : pathname.slice(0, firstSegEnd);
+  const isBareLocal = isLocalHost && !host.includes(".");
+
+  if (rootPrefix === "/apps") {
+    return getSubdomainRedirect(APPS_HUB_HOST, "apps.localhost", pathname.replace(/^\/apps/, "") || "/");
+  }
+  if (rootPrefix === "/services") {
+    return getSubdomainRedirect(SERVICES_HUB_HOST, "services.localhost", pathname.replace(/^\/services/, "") || "/");
+  }
+  if (rootPrefix === "/cp") {
+    if (isBareLocal) return nextWithHeaders(request, [["x-is-cp-portal", "true"]]);
+    return getSubdomainRedirect(CP_APP_HOST, "cp.apps.localhost", pathname.replace(/^\/cp/, "") || "/");
+  }
+  if (rootPrefix === "/download" || rootPrefix === "/downex") {
+    if (isBareLocal) return nextWithHeaders(request, [["x-is-download-portal", "true"]]);
+    return getSubdomainRedirect(
+      DOWNEX_APP_HOST,
+      "downex.apps.localhost",
+      pathname.replace(/^\/(download|downex)/, "") || "/"
+    );
+  }
+  if (rootPrefix === "/sm") {
+    if (isBareLocal) return nextWithHeaders(request, [["x-is-sm-portal", "true"]]);
+    return getSubdomainRedirect(SM_APP_HOST, "sm.apps.localhost", pathname.replace(/^\/sm/, "") || "/");
+  }
+  if (rootPrefix === "/gpn") {
+    if (isBareLocal) return nextWithHeaders(request, [["x-is-gpn-portal", "true"]]);
+    return getSubdomainRedirect(GPN_APP_HOST, "gpn.apps.localhost", pathname.replace(/^\/gpn/, "") || "/");
+  }
+  if (rootPrefix === "/send2me" || rootPrefix === "/s2m") {
+    if (isBareLocal) {
+      if (rootPrefix === "/s2m") {
+        return rewriteWithHeaders(request, `${pathname.replace(/^\/s2m/, "/send2me")}${search}`, [
+          ["x-is-send2me-portal", "true"],
+        ]);
+      }
+      return nextWithHeaders(request, [["x-is-send2me-portal", "true"]]);
+    }
+    return getSubdomainRedirect(
+      S2M_APP_HOST,
+      "s2m.apps.localhost",
+      pathname.replace(/^\/(send2me|s2m)/, "") || "/"
+    );
+  }
+  if (rootPrefix === "/resume") {
+    if (!(pathname.includes("opengraph-image") || pathname.includes("twitter-image"))) {
+      return getSubdomainRedirect(
+        RESUME_SERVICE_HOST,
+        "resume.services.localhost",
+        pathname.replace(/^\/resume/, "") || "/"
+      );
+    }
+  }
+  if (rootPrefix === "/talk") {
+    if (pathname === "/talk/login" || pathname === "/talk/login/") {
+      return getSubdomainRedirect(TALK_SERVICE_HOST, "talk.services.localhost", "/login");
+    }
+    return getSubdomainRedirect(TALK_SERVICE_HOST, "talk.services.localhost", pathname.replace(/^\/talk/, "") || "/");
+  }
+  if (rootPrefix === "/contact-portal") {
+    return getSubdomainRedirect(
+      CONTACT_SERVICE_HOST,
+      "contact.services.localhost",
+      pathname.replace(/^\/contact-portal/, "") || "/"
+    );
   }
 
-  // -------------------------------------------------------------
-  // 8. Dynamic Admin Gatekeeper Routing (/admin/*)
-  // -------------------------------------------------------------
-  if (pathname.startsWith("/admin")) {
+  // 5. Dynamic Admin Gatekeeper Routing (/admin/*)
+  if (rootPrefix === "/admin") {
     const sessionCookie = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
     const verifiedSession = sessionCookie ? await verifyAdminSession(sessionCookie) : null;
     const isAuthenticated = verifiedSession !== null;
@@ -881,41 +608,29 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
     }
 
     if (isOtpRoute) {
-      if (otpChallengeCookie) {
-        return NextResponse.next({
-          request: { headers: requestHeaders },
-        });
-      } else {
-        return NextResponse.redirect(new URL("/admin/login", request.url));
-      }
+      return otpChallengeCookie
+        ? NextResponse.next()
+        : NextResponse.redirect(new URL("/admin/login", request.url));
     }
 
     if (isAuthenticated && pathname === "/admin/login") {
-      const isExplicitSignOut = request.nextUrl.searchParams.get("signedOut") === "true";
-      if (isExplicitSignOut) {
-        const response = NextResponse.next({
-          request: { headers: requestHeaders },
-        });
+      if (request.nextUrl.searchParams.get("signedOut") === "true") {
+        const response = NextResponse.next();
         response.cookies.delete(ADMIN_COOKIE_NAME);
         return response;
       }
       return NextResponse.redirect(new URL("/admin", request.url));
     }
 
-    if (!isAuthenticated && !isPublicAdminRoute) {
-      if (pathname !== "/admin") {
-        const loginUrl = new URL("/admin/login", request.url);
-        const response = NextResponse.redirect(loginUrl);
-        if (sessionCookie) {
-          response.cookies.delete(ADMIN_COOKIE_NAME);
-        }
-        return response;
+    if (!isAuthenticated && !isPublicAdminRoute && pathname !== "/admin") {
+      const response = NextResponse.redirect(new URL("/admin/login", request.url));
+      if (sessionCookie) {
+        response.cookies.delete(ADMIN_COOKIE_NAME);
       }
+      return response;
     }
 
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
+    return NextResponse.next();
   }
 
   return NextResponse.next();
@@ -924,27 +639,23 @@ async function handleRouting(request: NextRequest, requestHeaders: Headers): Pro
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Bypass Vercel Edge internals, Web Analytics and Speed Insights beacon endpoints
-  if (pathname.startsWith("/_vercel")) {
+  if (pathname.startsWith("/_vercel") || pathname.startsWith("/_next")) {
     return NextResponse.next();
   }
 
-  const requestHeaders = new Headers(request.headers);
-  const response = await handleRouting(request, requestHeaders);
+  const rawHost = request.headers.get("host") || "";
+  const colonIdx = rawHost.indexOf(":");
+  const host = (colonIdx === -1 ? rawHost : rawHost.slice(0, colonIdx)).toLowerCase();
+  const isLocalHost = isLocalIpOrHostname(host);
+  const isSecure = process.env.NODE_ENV !== "development" && !isLocalHost;
+  const isProd = isSecure && !host.endsWith(".vercel.app");
 
-  // Only emit Set-Cookie on explicit ?theme= query handoff so Edge CDN caches public HTML pages cleanly
+  const response = await handleRouting(request, host, rawHost, isLocalHost, isProd);
+
+  // Only emit Set-Cookie on explicit ?theme= query handoff so Edge CDN caches public HTML cleanly
   const themeQuery = request.nextUrl.searchParams.get("theme");
   if (themeQuery === "light" || themeQuery === "dark") {
-    const host = (request.headers.get("host") || "").toLowerCase().split(":")[0];
-    const isLocalHost =
-      host.includes("localhost") ||
-      host.startsWith("127.0.0.1") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("10.") ||
-      host.startsWith("172.");
     const domain = getSharedCookieDomain(host);
-    const isSecure = process.env.NODE_ENV === "production" && !isLocalHost;
-
     response.cookies.set(THEME_COOKIE_NAME, themeQuery, {
       path: "/",
       domain: domain || undefined,

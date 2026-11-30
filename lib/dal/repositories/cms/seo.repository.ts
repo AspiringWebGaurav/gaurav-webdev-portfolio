@@ -1,8 +1,21 @@
+import { unstable_cache } from "next/cache";
 import { BaseRepository } from "../base.repository";
 import { firestoreDataSource } from "@/lib/dal/datasource/firestore";
 import type { SeoDocument } from "@/types/portfolio";
 import type { RepositoryResult } from "../types";
 import { SEED_SEO } from "../seed-data";
+
+const getCachedSeoDocument = unstable_cache(
+  async (): Promise<SeoDocument> => {
+    const doc = await firestoreDataSource.getDocument<SeoDocument>("portfolio_seo", "seo_main");
+    return doc || SEED_SEO;
+  },
+  ["portfolio-seo-main-v1"],
+  {
+    tags: ["portfolio-cms", "portfolio-seo"],
+    revalidate: 86400,
+  }
+);
 
 export class SeoRepository extends BaseRepository {
   private collectionName = "portfolio_seo";
@@ -23,13 +36,7 @@ export class SeoRepository extends BaseRepository {
       };
     }
 
-    const result = await this.executeQuery("getSeo", async () => {
-      const doc = await firestoreDataSource.getDocument<SeoDocument>(this.collectionName, this.docId);
-      if (!doc) {
-        return SEED_SEO;
-      }
-      return doc;
-    });
+    const result = await this.executeQuery("getSeo", () => getCachedSeoDocument());
 
     if (result.success && result.data) {
       this.cachedSeo = {
@@ -46,7 +53,8 @@ export class SeoRepository extends BaseRepository {
   ): Promise<RepositoryResult<SeoDocument>> {
     this.cachedSeo = null; // Invalidate cache immediately on update
     return this.executeMutation("updateSeo", async () => {
-      const current = (await this.getSeo()).data || SEED_SEO;
+      const current =
+        (await firestoreDataSource.getDocument<SeoDocument>(this.collectionName, this.docId)) || SEED_SEO;
       if (
         data.expectedVersion !== undefined &&
         current.version !== undefined &&

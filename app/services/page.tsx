@@ -25,6 +25,7 @@ const SERVICES_LIST: HubCardItem[] = [
     hostLabel: "talk.services",
     fullHost: "talk.services.gauravpatil.site",
     href: "https://talk.services.gauravpatil.site",
+    noFollow: true,
     subtitle: "Secure Communication & Vault",
     description:
       "Private real-time workspace protected by HMAC-SHA256 OTP authentication, persistent notes, and encrypted file storage.",

@@ -1,0 +1,400 @@
+import type { Database } from "firebase-admin/database";
+import { filterActiveNotices, normalizeNotices } from "@/lib/downex/notices";
+import { normalizeAppMachinesMap, type EcosystemAppKey } from "./app-admin";
+
+const STREAM_ROTATE_MS = 52_000;
+const KEEPALIVE_INTERVAL_MS = 28_000;
+const PRESENCE_STALE_MS = 120_000;
+
+interface SharedChannel {
+  lastSerialized: string | null;
+  subscribers: Set<(serialized: string) => void>;
+  detach: () => void;
+}
+
+// Multiplex identical RTDB listeners across concurrent SSE connections in a warm Fluid container
+const sharedChannels = new Map<string, SharedChannel>();
+
+function subscribeSharedRtdbPath(
+  db: Database,
+  channelKey: string,
+  rtdbPath: string,
+  serialize: (rawVal: unknown) => string,
+  onData: (serialized: string) => void
+): () => void {
+  let channel = sharedChannels.get(channelKey);
+
+  if (!channel) {
+    const subscribers = new Set<(serialized: string) => void>();
+    const ref = db.ref(rtdbPath);
+    const createdChannel: SharedChannel = {
+      lastSerialized: null,
+      subscribers,
+      detach: () => {},
+    };
+
+    const listener = ref.on("value", (snapshot) => {
+      try {
+        const raw = snapshot.exists() ? snapshot.val() : null;
+        const nextSerialized = serialize(raw);
+        if (nextSerialized === createdChannel.lastSerialized) return;
+        createdChannel.lastSerialized = nextSerialized;
+        for (const cb of createdChannel.subscribers) {
+          cb(nextSerialized);
+        }
+      } catch {
+        // Ignore transient snapshot parse error
+      }
+    });
+
+    createdChannel.detach = () => {
+      try {
+        ref.off("value", listener);
+      } catch {}
+    };
+
+    sharedChannels.set(channelKey, createdChannel);
+    channel = createdChannel;
+  }
+
+  channel.subscribers.add(onData);
+  if (channel.lastSerialized !== null) {
+    onData(channel.lastSerialized);
+  }
+
+  return () => {
+    const current = sharedChannels.get(channelKey);
+    if (!current) return;
+    current.subscribers.delete(onData);
+    if (current.subscribers.size === 0) {
+      sharedChannels.delete(channelKey);
+      current.detach();
+    }
+  };
+}
+
+const textEncoder = new TextEncoder();
+
+export interface ClientSseOptions {
+  hwid: string;
+  rtdbBase: string;
+  clientIp: string;
+  corsHeaders?: Record<string, string>;
+  includeMachineStatusEvent?: boolean;
+  onSignalAbort: AbortSignal;
+}
+
+export function createAppClientSseResponse(
+  db: Database | null,
+  options: ClientSseOptions
+): Response {
+  const { hwid, rtdbBase, clientIp, corsHeaders, includeMachineStatusEvent = false, onSignalAbort } = options;
+  let cleanup: (isRotation?: boolean) => void = () => {};
+
+  const stream = new ReadableStream({
+    start(controller) {
+      let isClosed = false;
+
+      const sendRaw = (chunk: string): boolean => {
+        if (isClosed) return false;
+        try {
+          controller.enqueue(textEncoder.encode(chunk));
+          return true;
+        } catch {
+          cleanup(false);
+          return false;
+        }
+      };
+
+      sendRaw(
+        `retry: 10000\nevent: connected\ndata: ${JSON.stringify({
+          status: "connected",
+          hwid,
+          timestamp: Date.now(),
+        })}\n\n`
+      );
+
+      if (!db) {
+        sendRaw(`event: error\ndata: ${JSON.stringify({ error: "Database unavailable" })}\n\n`);
+        return;
+      }
+
+      const directivePath = `${rtdbBase}/directives/${hwid}`;
+      const machinePath = `${rtdbBase}/machines/${hwid}`;
+      const noticesPath = `${rtdbBase}/notices`;
+
+      const directiveRef = db.ref(directivePath);
+      const machineRef = db.ref(machinePath);
+
+      // Only write presence update when disconnected, missing baseline fields, IP changed, or stale (>2m)
+      machineRef
+        .once("value")
+        .then((snap) => {
+          if (isClosed) return;
+          const now = Date.now();
+          const existing = (snap.val() || {}) as Record<string, unknown>;
+          const existingLastSeen = Number(existing.last_seen || 0);
+          const resolvedIp =
+            clientIp && clientIp !== "unknown"
+              ? clientIp
+              : (existing.last_ip as string | undefined) || "unknown";
+          const alreadyFresh =
+            existing.hwid === hwid &&
+            typeof existing.version === "string" &&
+            existing.version.length > 0 &&
+            typeof existing.os === "string" &&
+            existing.os.length > 0 &&
+            typeof existing.first_seen === "number" &&
+            existing.first_seen > 0 &&
+            existing.is_connected === true &&
+            existing.last_ip === resolvedIp &&
+            now - existingLastSeen < PRESENCE_STALE_MS;
+
+          if (alreadyFresh) return;
+
+          return machineRef.update({
+            hwid,
+            version: typeof existing.version === "string" && existing.version ? existing.version : "0.0.1",
+            os: typeof existing.os === "string" && existing.os ? existing.os : "Windows 11 x64",
+            first_seen:
+              typeof existing.first_seen === "number" && existing.first_seen > 0
+                ? existing.first_seen
+                : now,
+            last_seen: now,
+            last_ip: resolvedIp,
+            is_banned: existing.is_banned === true,
+            is_connected: true,
+          });
+        })
+        .catch(() => {});
+
+      let lastDirectiveJson = "";
+      const directiveListener = directiveRef.on("value", (snapshot) => {
+        if (isClosed || !snapshot.exists()) return;
+        const jsonVal = JSON.stringify(snapshot.val());
+        if (jsonVal === lastDirectiveJson) return;
+        lastDirectiveJson = jsonVal;
+        sendRaw(`event: directive\ndata: ${jsonVal}\n\n`);
+      });
+
+      let lastStatusJson = "";
+      const machineListener = includeMachineStatusEvent
+        ? machineRef.on("value", (snapshot) => {
+            if (isClosed || !snapshot.exists()) return;
+            const val = (snapshot.val() || {}) as Record<string, unknown>;
+            const statusPayload = JSON.stringify({
+              hwid,
+              is_banned: val.is_banned === true,
+              reason: typeof val.ban_reason === "string" ? val.ban_reason : undefined,
+            });
+            if (statusPayload === lastStatusJson) return;
+            lastStatusJson = statusPayload;
+            sendRaw(`event: status\ndata: ${statusPayload}\n\n`);
+          })
+        : null;
+
+      let isInitialNoticesPush = true;
+      let lastClientNoticesSig = "";
+      const unsubscribeNotices = subscribeSharedRtdbPath(
+        db,
+        `client-notices:${noticesPath}`,
+        noticesPath,
+        (rawVal) => {
+          const notices = filterActiveNotices(normalizeNotices((rawVal || {}) as Record<string, unknown>));
+          return JSON.stringify(notices);
+        },
+        (serializedNotices) => {
+          if (isClosed) return;
+          if (!isInitialNoticesPush && serializedNotices === lastClientNoticesSig) return;
+          lastClientNoticesSig = serializedNotices;
+          const payload = `{"notices":${serializedNotices},"is_initial":${isInitialNoticesPush},"timestamp":${Date.now()}}`;
+          isInitialNoticesPush = false;
+          sendRaw(`event: notices\ndata: ${payload}\n\n`);
+        }
+      );
+
+      const keepaliveInterval = setInterval(() => {
+        if (isClosed) return;
+        sendRaw(": keepalive\n\n");
+      }, KEEPALIVE_INTERVAL_MS);
+
+      const rotateTimer = setTimeout(() => {
+        cleanup(true);
+      }, STREAM_ROTATE_MS);
+
+      cleanup = (isRotation = false) => {
+        if (isClosed) return;
+        isClosed = true;
+        clearInterval(keepaliveInterval);
+        clearTimeout(rotateTimer);
+        onSignalAbort.removeEventListener("abort", handleAbort);
+        try {
+          directiveRef.off("value", directiveListener);
+        } catch {}
+        if (machineListener) {
+          try {
+            machineRef.off("value", machineListener);
+          } catch {}
+        }
+        unsubscribeNotices();
+
+        if (!isRotation) {
+          // Real client exit: update connection status accurately
+          machineRef
+            .update({
+              hwid,
+              is_connected: false,
+              last_seen: Date.now(),
+            })
+            .catch(() => {});
+        } else {
+          // Proactive server rotation before Vercel maxDuration: close cleanly without flapping is_connected
+          try {
+            controller.enqueue(textEncoder.encode("retry: 10000\n\n"));
+          } catch {}
+        }
+
+        try {
+          controller.close();
+        } catch {}
+      };
+
+      const handleAbort = () => cleanup(false);
+      onSignalAbort.addEventListener("abort", handleAbort, { once: true });
+      if (onSignalAbort.aborted) {
+        cleanup(false);
+      }
+    },
+    cancel() {
+      cleanup(false);
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      ...(corsHeaders || {}),
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+
+export function createAppAdminSseResponse(
+  db: Database | null,
+  options: {
+    appKey: EcosystemAppKey;
+    rtdbBase: string;
+    onSignalAbort: AbortSignal;
+  }
+): Response {
+  const { appKey, rtdbBase, onSignalAbort } = options;
+  let cleanup: (isRotation?: boolean) => void = () => {};
+
+  const stream = new ReadableStream({
+    start(controller) {
+      let isClosed = false;
+
+      const sendRaw = (chunk: string): boolean => {
+        if (isClosed) return false;
+        try {
+          controller.enqueue(textEncoder.encode(chunk));
+          return true;
+        } catch {
+          cleanup(false);
+          return false;
+        }
+      };
+
+      sendRaw(
+        `retry: 5000\nevent: connected\ndata: ${JSON.stringify({
+          status: "connected",
+          timestamp: Date.now(),
+        })}\n\n`
+      );
+
+      if (!db) {
+        sendRaw(`event: error\ndata: ${JSON.stringify({ error: "Database unavailable" })}\n\n`);
+        return;
+      }
+
+      const machinesPath = `${rtdbBase}/machines`;
+      const noticesPath = `${rtdbBase}/notices`;
+
+      let lastMachinesSig = "";
+      const unsubMachines = subscribeSharedRtdbPath(
+        db,
+        `admin-machines:${appKey}:${machinesPath}`,
+        machinesPath,
+        (rawVal) => {
+          const map = (rawVal || {}) as Record<string, Record<string, unknown>>;
+          const machines = normalizeAppMachinesMap(appKey, map);
+          return JSON.stringify({ count: machines.length, machines });
+        },
+        (serialized) => {
+          if (isClosed || serialized === lastMachinesSig) return;
+          lastMachinesSig = serialized;
+          sendRaw(`event: machines\ndata: ${serialized}\n\n`);
+        }
+      );
+
+      let lastNoticesSig = "";
+      const unsubNotices = subscribeSharedRtdbPath(
+        db,
+        `admin-notices:${noticesPath}`,
+        noticesPath,
+        (rawVal) => {
+          const rawMap = (rawVal || {}) as Record<string, unknown>;
+          const notices = normalizeNotices(rawMap);
+          return JSON.stringify({ count: notices.length, notices });
+        },
+        (serialized) => {
+          if (isClosed || serialized === lastNoticesSig) return;
+          lastNoticesSig = serialized;
+          sendRaw(`event: notices\ndata: ${serialized}\n\n`);
+        }
+      );
+
+      const keepaliveInterval = setInterval(() => {
+        if (isClosed) return;
+        sendRaw(": keepalive\n\n");
+      }, KEEPALIVE_INTERVAL_MS);
+
+      const rotateTimer = setTimeout(() => {
+        cleanup(true);
+      }, STREAM_ROTATE_MS);
+
+      cleanup = () => {
+        if (isClosed) return;
+        isClosed = true;
+        clearInterval(keepaliveInterval);
+        clearTimeout(rotateTimer);
+        onSignalAbort.removeEventListener("abort", handleAbort);
+        unsubMachines();
+        unsubNotices();
+        try {
+          controller.close();
+        } catch {}
+      };
+
+      const handleAbort = () => cleanup(false);
+      onSignalAbort.addEventListener("abort", handleAbort, { once: true });
+      if (onSignalAbort.aborted) {
+        cleanup(false);
+      }
+    },
+    cancel() {
+      cleanup(false);
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}

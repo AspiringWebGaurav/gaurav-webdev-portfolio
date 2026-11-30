@@ -92,6 +92,7 @@ export function ThemeProvider({
   const versionRef = useRef(0);
   const lastTimestampRef = useRef(Date.now());
   const broadcastRef = useRef<BroadcastChannel | null>(null);
+  const lastThemeApiSyncRef = useRef(0);
 
   // Initialize state from URL param, pre-paint handoff attribute, shared cookie, or established DOM class
   const [theme, setThemeState] = useState<Theme>(() => {
@@ -131,6 +132,39 @@ export function ThemeProvider({
     d.classList.add(newTheme);
     d.style.colorScheme = newTheme;
   }, []);
+
+  const isLocalhostIsolatedOrigin = useCallback(() => {
+    if (typeof window === "undefined" || getSharedCookieDomain()) return false;
+    const h = window.location.hostname;
+    return h === "localhost" || h.endsWith(".localhost");
+  }, []);
+
+  const syncThemeFromLocalhostApi = useCallback(
+    (force = false) => {
+      if (!isLocalhostIsolatedOrigin()) return;
+      const now = Date.now();
+      if (!force && now - lastThemeApiSyncRef.current < 5000) return;
+      lastThemeApiSyncRef.current = now;
+      const reqTs = lastTimestampRef.current;
+      fetch("/api/theme", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (lastTimestampRef.current > reqTs) return;
+          if (data?.success && (data.theme === "light" || data.theme === "dark")) {
+            writeThemeCookieSync(data.theme);
+            setThemeState((current) => {
+              if (current !== data.theme) {
+                applyThemeToDOM(data.theme);
+                return data.theme;
+              }
+              return current;
+            });
+          }
+        })
+        .catch(() => {});
+    },
+    [applyThemeToDOM, isLocalhostIsolatedOrigin]
+  );
 
   const setTheme = useCallback((next: Theme | string) => {
     if (isFixedLightPortalEnvironment()) return;
@@ -243,24 +277,9 @@ export function ThemeProvider({
     }
     setThemeState((prev) => (prev !== domTheme ? domTheme : prev));
 
-    // On isolated origins (e.g. *.localhost where cookies cannot cross subdomains) or when
-    // no cookie is present yet, reconcile immediately on mount from authoritative /api/theme.
-    const isIsolatedOrigin = !getSharedCookieDomain();
-    if (isIsolatedOrigin || !cookieTheme) {
-      const mountStartTs = lastTimestampRef.current;
-      fetch("/api/theme", { cache: "no-store" })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (lastTimestampRef.current > mountStartTs) return;
-          if (data?.success && (data.theme === "light" || data.theme === "dark")) {
-            writeThemeCookieSync(data.theme);
-            applyThemeToDOM(data.theme);
-            setThemeState((current) => (current !== data.theme ? data.theme : current));
-          }
-        })
-        .catch(() => {});
-    }
-  }, [applyThemeToDOM]);
+    // Only query /api/theme across isolated *.localhost subdomains when needed.
+    syncThemeFromLocalhostApi(true);
+  }, [applyThemeToDOM, syncThemeFromLocalhostApi]);
 
   // Multi-Channel Sync: BroadcastChannel + Storage Events + Focus/Visibility/PageShow Reconciliation
   useEffect(() => {
@@ -301,10 +320,9 @@ export function ThemeProvider({
     // 3. Cross-Subdomain Open Tab & bfcache Reconciliation
     const reconcileFromSharedCookie = () => {
       if (isFixedLightPortalEnvironment()) return;
-      const isIsolatedOrigin = !getSharedCookieDomain();
       const cookieTheme = readThemeCookieSync();
 
-      if (!isIsolatedOrigin && cookieTheme && (cookieTheme === "light" || cookieTheme === "dark")) {
+      if (cookieTheme && (cookieTheme === "light" || cookieTheme === "dark")) {
         setThemeState((current) => {
           if (current !== cookieTheme) {
             applyThemeToDOM(cookieTheme);
@@ -312,25 +330,8 @@ export function ThemeProvider({
           }
           return current;
         });
-      } else {
-        // Isolated localhost subdomains or missing cookie: query single backend
-        const reqTs = lastTimestampRef.current;
-        fetch("/api/theme", { cache: "no-store" })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (lastTimestampRef.current > reqTs) return;
-            if (data?.success && (data.theme === "light" || data.theme === "dark")) {
-              writeThemeCookieSync(data.theme);
-              setThemeState((current) => {
-                if (current !== data.theme) {
-                  applyThemeToDOM(data.theme);
-                  return data.theme;
-                }
-                return current;
-              });
-            }
-          })
-          .catch(() => {});
+      } else if (isLocalhostIsolatedOrigin()) {
+        syncThemeFromLocalhostApi(false);
       }
     };
 
@@ -353,7 +354,7 @@ export function ThemeProvider({
       window.removeEventListener("pageshow", reconcileFromSharedCookie);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [applyThemeToDOM]);
+  }, [applyThemeToDOM, isLocalhostIsolatedOrigin, syncThemeFromLocalhostApi]);
 
   const value = useMemo<UseThemeProps>(
     () => ({

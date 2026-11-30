@@ -605,6 +605,7 @@ export async function updateSeoAction(formData: unknown): Promise<ActionResult> 
     if (!result.success || !result.data) throw new Error(result.error || "Failed to update SEO");
 
     revalidateTag("portfolio-cms");
+    revalidateTag("portfolio-seo");
     revalidatePath("/");
     await emitCmsChangeSignal("seo", result.data.version);
     return { success: true, data: result.data };
@@ -663,6 +664,7 @@ export async function seedAllCollectionsAction(): Promise<ActionResult> {
     await assertSuperadminSession();
     await publicPortfolioRepository.seedAllIfEmpty();
     revalidateTag("portfolio-cms");
+    revalidateTag("portfolio-seo");
     revalidatePath("/");
     await emitCmsChangeSignal("all");
     return { success: true };

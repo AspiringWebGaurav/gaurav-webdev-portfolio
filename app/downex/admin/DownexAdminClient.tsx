@@ -43,6 +43,7 @@ import {
   type MarqueeNoticeTone,
 } from "@/lib/downex/notices";
 import { sortMachinesByInstallOrder } from "@/lib/downex/machines";
+import type { AppAdminUiConfig } from "@/lib/ecosystem/admin-ui-config";
 
 export interface Machine {
   hwid: string;
@@ -59,12 +60,6 @@ export interface Machine {
   downloads_completed?: number;
   total_bytes?: number;
 }
-
-const STORAGE_SESSION_KEY = "downex_admin_session_data";
-const STORAGE_TOKEN_KEY = "downex_admin_session_token";
-const STORAGE_LAST_ACTIVE_KEY = "downex_last_active";
-const SIDEBAR_COLLAPSED_KEY = "downex_admin_sidebar_collapsed";
-const STORAGE_UI_STATE_KEY = "downex_admin_ui_state";
 
 interface CustomModeOption {
   label: string;
@@ -248,7 +243,35 @@ interface DownexAdminClientProps {
   initialMachines?: Machine[];
   initialNotices?: MarqueeNotice[];
   initialTab?: "HOME" | "CLIENTS" | "NOTICES";
+  config?: AppAdminUiConfig;
 }
+
+const DEFAULT_DOWNEX_UI_CONFIG: AppAdminUiConfig = {
+  appKey: "downex",
+  brandName: "Downex",
+  brandSlug: "downex",
+  brandSubtitle: "download manager",
+  adminBadge: "Downex Admin",
+  logoSrc: "/brand/downex-logo.png",
+  cookieName: "downex_admin_session",
+  storagePrefix: "downex",
+  oauthTarget: "downex",
+  apiBase: {
+    session: "/api/admin/downex/session",
+    machines: "/api/admin/downex/machines",
+    stream: "/api/admin/downex/stream",
+    directive: "/api/admin/downex/directive",
+    notices: "/api/admin/downex/notices",
+    otpSend: "/api/downex/auth/otp/send",
+    otpVerify: "/api/downex/auth/otp/verify",
+  },
+  noticeDeliveredMessage: "Live notice sent to all Downex apps.",
+  previewPlaceholderText:
+    "Next update expected in 2 days — faster downloads & UI polish",
+  noticeInputPlaceholder:
+    "Write notice (e.g. Next update expected in 2 days — faster downloads)",
+  templates: READY_MARQUEE_TEMPLATES,
+};
 
 const NOTICE_DURATION_PRESETS: Array<{ label: string; ms: number | null }> = [
   { label: "30m", ms: 30 * 60 * 1000 },
@@ -266,7 +289,15 @@ export default function DownexAdminClient({
   initialMachines = [],
   initialNotices = [],
   initialTab = "HOME",
+  config,
 }: DownexAdminClientProps) {
+  const ui = config ?? DEFAULT_DOWNEX_UI_CONFIG;
+  const marqueeTemplates = ui.templates ?? READY_MARQUEE_TEMPLATES;
+  const STORAGE_SESSION_KEY = `${ui.storagePrefix}_admin_session_data`;
+  const STORAGE_TOKEN_KEY = `${ui.storagePrefix}_admin_session_token`;
+  const STORAGE_LAST_ACTIVE_KEY = `${ui.storagePrefix}_last_active`;
+  const SIDEBAR_COLLAPSED_KEY = `${ui.storagePrefix}_admin_sidebar_collapsed`;
+  const STORAGE_UI_STATE_KEY = `${ui.storagePrefix}_admin_ui_state`;
   const [session, setSession] = useState<AdminSession | null>(initialSession);
   const [token, setToken] = useState<string | null>(null);
   const [isHydrating, setIsHydrating] = useState<boolean>(!initialSession);
@@ -615,7 +646,7 @@ export default function DownexAdminClient({
       headers["Authorization"] = `Bearer ${storedToken}`;
     }
 
-    fetch("/api/admin/downex/session", { headers })
+    fetch(ui.apiBase.session, { headers })
       .then((res) => {
         if (res.ok) return res.json();
         throw new Error("Unauthorized");
@@ -651,7 +682,7 @@ export default function DownexAdminClient({
       if (activeToken) {
         headers["Authorization"] = `Bearer ${activeToken}`;
       }
-      const res = await fetch(`/api/admin/downex/machines?t=${Date.now()}`, {
+      const res = await fetch(`${ui.apiBase.machines}?t=${Date.now()}`, {
         headers,
         cache: "no-store",
       });
@@ -675,54 +706,100 @@ export default function DownexAdminClient({
     }
   }, [session, token]);
 
-  // Live SSE Stream
+  // Live SSE Stream (automatically pauses when browser tab stays hidden > 8s to preserve Vercel Fluid CPU)
   useEffect(() => {
     if (!session) return;
 
     let es: EventSource | null = null;
-    try {
-      const activeToken =
-        token || (typeof window !== "undefined" ? localStorage.getItem(STORAGE_TOKEN_KEY) : "");
-      const streamUrl = activeToken
-        ? `/api/admin/downex/stream?token=${encodeURIComponent(activeToken)}`
-        : "/api/admin/downex/stream";
-      es = new EventSource(streamUrl);
+    let hidePauseTimer: ReturnType<typeof setTimeout> | null = null;
+    let isDisposed = false;
 
-      es.addEventListener("connected", () => {
-        setIsLiveStream(true);
-      });
-
-      es.addEventListener("machines", (e: MessageEvent) => {
+    const closeStream = () => {
+      if (es) {
         try {
-          const payload = JSON.parse(e.data);
-          if (payload && Array.isArray(payload.machines)) {
-            setMachines(sortMachinesByInstallOrder(payload.machines));
-            setIsLiveStream(true);
-          }
+          es.close();
         } catch {}
-      });
+        es = null;
+      }
+    };
 
-      es.addEventListener("notices", (e: MessageEvent) => {
-        try {
-          const payload = JSON.parse(e.data);
-          if (payload && Array.isArray(payload.notices)) {
-            setNotices(
-              [...payload.notices].sort(
-                (a, b) => (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id))
-              )
-            );
-            setIsLiveStream(true);
-          }
-        } catch {}
-      });
+    const connectStream = () => {
+      if (isDisposed || es) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        const activeToken =
+          token || (typeof window !== "undefined" ? localStorage.getItem(STORAGE_TOKEN_KEY) : "");
+        const streamUrl = activeToken
+          ? `${ui.apiBase.stream}?token=${encodeURIComponent(activeToken)}`
+          : ui.apiBase.stream;
+        const source = new EventSource(streamUrl);
+        es = source;
 
-      es.onerror = () => {
-        setIsLiveStream(false);
-      };
-    } catch {}
+        source.addEventListener("connected", () => {
+          setIsLiveStream(true);
+        });
+
+        source.addEventListener("machines", (e: MessageEvent) => {
+          try {
+            const payload = JSON.parse(e.data);
+            if (payload && Array.isArray(payload.machines)) {
+              setMachines(sortMachinesByInstallOrder(payload.machines));
+              setIsLiveStream(true);
+            }
+          } catch {}
+        });
+
+        source.addEventListener("notices", (e: MessageEvent) => {
+          try {
+            const payload = JSON.parse(e.data);
+            if (payload && Array.isArray(payload.notices)) {
+              setNotices(
+                [...payload.notices].sort(
+                  (a, b) =>
+                    (a.createdAt || 0) - (b.createdAt || 0) ||
+                    String(a.id).localeCompare(String(b.id))
+                )
+              );
+              setIsLiveStream(true);
+            }
+          } catch {}
+        });
+
+        source.onerror = () => {
+          setIsLiveStream(false);
+        };
+      } catch {}
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        if (hidePauseTimer) clearTimeout(hidePauseTimer);
+        hidePauseTimer = setTimeout(() => {
+          hidePauseTimer = null;
+          closeStream();
+          setIsLiveStream(false);
+        }, 8000);
+      } else {
+        if (hidePauseTimer) {
+          clearTimeout(hidePauseTimer);
+          hidePauseTimer = null;
+        }
+        connectStream();
+      }
+    };
+
+    connectStream();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibility);
+    }
 
     return () => {
-      if (es) es.close();
+      isDisposed = true;
+      if (hidePauseTimer) clearTimeout(hidePauseTimer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibility);
+      }
+      closeStream();
     };
   }, [session, token]);
 
@@ -843,7 +920,7 @@ export default function DownexAdminClient({
     setAuthSuccess(null);
 
     try {
-      const res = await fetch("/api/downex/auth/otp/send", {
+      const res = await fetch(ui.apiBase.otpSend, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: targetEmail }),
@@ -881,7 +958,7 @@ export default function DownexAdminClient({
     setAuthError(null);
 
     try {
-      const res = await fetch("/api/downex/auth/otp/verify", {
+      const res = await fetch(ui.apiBase.otpVerify, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ challengeId: authChallengeId, otp: otpCode }),
@@ -924,7 +1001,7 @@ export default function DownexAdminClient({
 
   const handleGoogleLogin = () => {
     const returnUrl = typeof window !== "undefined" ? window.location.href : "/admin";
-    window.location.href = `/api/admin/auth/google?target=downex&returnTo=${encodeURIComponent(returnUrl)}`;
+    window.location.href = `/api/admin/auth/google?target=${encodeURIComponent(ui.oauthTarget)}&returnTo=${encodeURIComponent(returnUrl)}`;
   };
 
   const handleSignOut = async () => {
@@ -938,14 +1015,14 @@ export default function DownexAdminClient({
         localStorage.removeItem(STORAGE_LAST_ACTIVE_KEY);
       }
       await Promise.all([
-        fetch("/api/admin/downex/session", { method: "DELETE" }).catch(() => {}),
+        fetch(ui.apiBase.session, { method: "DELETE" }).catch(() => {}),
         new Promise((resolve) => setTimeout(resolve, 350)),
       ]);
-      document.cookie = "downex_admin_session=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+      document.cookie = `${ui.cookieName}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;`;
       document.cookie = "admin_session=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
       if (typeof window !== "undefined" && window.location.hostname.endsWith(".gauravpatil.site")) {
         document.cookie =
-          "downex_admin_session=; domain=.gauravpatil.site; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+          `${ui.cookieName}=; domain=.gauravpatil.site; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;`;
         document.cookie =
           "admin_session=; domain=.gauravpatil.site; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
       }
@@ -969,7 +1046,7 @@ export default function DownexAdminClient({
       if (activeToken) {
         headers["Authorization"] = `Bearer ${activeToken}`;
       }
-      const res = await fetch("/api/admin/downex/directive", {
+      const res = await fetch(ui.apiBase.directive, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -1237,7 +1314,7 @@ export default function DownexAdminClient({
         return;
       }
 
-      const res = await fetch("/api/admin/downex/notices", {
+      const res = await fetch(ui.apiBase.notices, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -1259,7 +1336,7 @@ export default function DownexAdminClient({
           )
         );
         setNoticeText("");
-        setActionFeedback({ text: "Live notice sent to all Downex apps.", type: "success" });
+        setActionFeedback({ text: ui.noticeDeliveredMessage, type: "success" });
       } else {
         setActionFeedback({ text: data.error || "Could not send notice.", type: "error" });
       }
@@ -1280,7 +1357,7 @@ export default function DownexAdminClient({
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (activeToken) headers["Authorization"] = `Bearer ${activeToken}`;
 
-      const res = await fetch("/api/admin/downex/notices", {
+      const res = await fetch(ui.apiBase.notices, {
         method: "PATCH",
         headers,
         body: JSON.stringify({ id: notice.id, active: !notice.active }),
@@ -1303,7 +1380,7 @@ export default function DownexAdminClient({
       const headers: Record<string, string> = {};
       if (activeToken) headers["Authorization"] = `Bearer ${activeToken}`;
 
-      const res = await fetch(`/api/admin/downex/notices?id=${encodeURIComponent(id)}`, {
+      const res = await fetch(`${ui.apiBase.notices}?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers,
       });
@@ -1359,12 +1436,12 @@ export default function DownexAdminClient({
           </button>
         )}
         <img
-          src="/brand/downex-logo.png"
-          alt="Downex"
+          src={ui.logoSrc}
+          alt={ui.brandName}
           className="w-[18px] h-[18px] shrink-0 object-contain pointer-events-none"
         />
         <span className="font-extrabold text-[13.5px] tracking-tight text-zinc-900 pointer-events-none leading-none">
-          downex
+          {ui.brandSlug}
         </span>
         <span className="text-[9.5px] font-bold text-emerald-600 tracking-[0.14em] uppercase font-mono-tabular pointer-events-none leading-none">
           admin
@@ -1413,7 +1490,7 @@ export default function DownexAdminClient({
         </main>
 
         <footer className="h-9 px-6 flex items-center justify-center border-t border-zinc-200/80 text-[10px] font-mono-tabular text-zinc-400">
-          Downex Admin &bull; 2026
+          {ui.adminBadge} &bull; 2026
         </footer>
       </div>
     );
@@ -1435,11 +1512,11 @@ export default function DownexAdminClient({
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="font-mono-tabular text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500">
-                  {authStage === "LOGIN" ? "Downex Admin" : "Verification"}
+                  {authStage === "LOGIN" ? ui.adminBadge : "Verification"}
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold font-sans text-zinc-900 tracking-[-0.03em]">
-                {authStage === "LOGIN" ? "Sign in to Downex Admin." : "Enter Code."}
+                {authStage === "LOGIN" ? `Sign in to ${ui.adminBadge}.` : "Enter Code."}
               </h1>
               <p className="text-xs text-zinc-600 font-sans leading-relaxed">
                 {authStage === "LOGIN"
@@ -1527,7 +1604,7 @@ export default function DownexAdminClient({
                   </button>
 
                   <p className="text-[11px] text-zinc-500 text-center pt-1 leading-relaxed">
-                    By signing in you agree to Downex{" "}
+                    By signing in you agree to {ui.brandName}{" "}
                     <a
                       href="/terms"
                       target="_blank"
@@ -1642,7 +1719,7 @@ export default function DownexAdminClient({
         </main>
 
         <footer className="h-9 px-6 flex items-center justify-center border-t border-zinc-200/80 text-[10.5px] font-mono-tabular text-zinc-400 bg-white">
-          Downex Admin &bull; 2026
+          {ui.adminBadge} &bull; 2026
         </footer>
       </div>
     );
@@ -2301,7 +2378,7 @@ export default function DownexAdminClient({
             const previewStyle = MODE_COLOR_STYLES[previewMeta.color];
             const previewRawText = activePreviewNotice
               ? activePreviewNotice.text
-              : noticeText.trim() || "Next update expected in 2 days — faster downloads & UI polish";
+              : noticeText.trim() || ui.previewPlaceholderText;
             const previewDisplayText =
               stripDuplicateNoticePrefix(
                 previewRawText,
@@ -2366,14 +2443,14 @@ export default function DownexAdminClient({
                 >
                   <div className="flex items-center gap-2 shrink-0 select-none">
                     <span className="font-extrabold text-[13px] tracking-tight leading-none">
-                      downex
+                      {ui.brandSlug}
                     </span>
                     <span
                       className={`text-[9px] font-bold tracking-[0.14em] uppercase font-mono-tabular leading-none ${
                         previewDark ? "text-emerald-400" : "text-emerald-600"
                       }`}
                     >
-                      download manager
+                      {ui.brandSubtitle}
                     </span>
                   </div>
 
@@ -2436,7 +2513,7 @@ export default function DownexAdminClient({
                     maxLength={240}
                     value={noticeText}
                     onChange={(e) => setNoticeText(e.target.value)}
-                    placeholder="Write notice (e.g. Next update expected in 2 days — faster downloads)"
+                    placeholder={ui.noticeInputPlaceholder}
                     className="flex-1 min-w-[240px] h-8 px-3 text-xs font-sans rounded-md bg-zinc-50 border border-zinc-200 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors placeholder:text-zinc-400"
                   />
 
@@ -2655,7 +2732,7 @@ export default function DownexAdminClient({
                   <span className="text-zinc-400 uppercase tracking-wider font-semibold mr-0.5">
                     Templates:
                   </span>
-                  {READY_MARQUEE_TEMPLATES.map((tpl) => {
+                  {marqueeTemplates.map((tpl) => {
                     const tplStyle =
                       MODE_COLOR_STYLES[
                         BUILTIN_MARQUEE_MODES.find((m) => m.tone === tpl.tone)?.color || "zinc"

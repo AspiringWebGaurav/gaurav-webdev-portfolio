@@ -43,6 +43,7 @@ export default function ResumePage() {
         sessionStorage.removeItem("resume_tab_token");
         sessionStorage.removeItem("resume_tab_lifecycle_state");
         sessionStorage.removeItem("resume_tab_unloaded_at");
+        localStorage.removeItem("resume_cookie_hint");
       } catch {}
     }
 
@@ -180,13 +181,26 @@ export default function ResumePage() {
 
         if (!hasValidTabSession || !tabToken) {
           // Tab was closed or not authenticated in this tab.
-          // Invalidate any lingering cookie in background to ensure zero cross-tab leakage
-          fetch("/api/resume/auth/logout", { method: "POST" }).catch(() => {});
+          // Only invoke server logout cleanup if a resume cookie hint exists in this browser.
+          let hadResumeCookieHint = false;
+          try {
+            hadResumeCookieHint = localStorage.getItem("resume_cookie_hint") === "1";
+            if (hadResumeCookieHint) {
+              localStorage.removeItem("resume_cookie_hint");
+            }
+          } catch {}
+          if (hadResumeCookieHint) {
+            fetch("/api/resume/auth/logout", { method: "POST" }).catch(() => {});
+          }
           if (isMounted) {
             setIsCheckingAuth(false);
           }
           return;
         }
+
+        try {
+          localStorage.setItem("resume_cookie_hint", "1");
+        } catch {}
 
         // 3. Tab session is present (page reload within active session)
         // Verify with server using tab token header

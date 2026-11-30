@@ -1,5 +1,6 @@
 export const ADMIN_COOKIE_NAME = "admin_session";
 export const DOWNEX_ADMIN_COOKIE_NAME = "downex_admin_session";
+export const SEND2ME_ADMIN_COOKIE_NAME = "send2me_admin_session";
 export const ADMIN_OTP_COOKIE_NAME = "admin_otp_challenge";
 export const PRIMARY_ADMIN_EMAIL = "gauravpatil5737@gmail.com";
 export const PRIMARY_ADMIN_NAME = "Gaurav Patil";

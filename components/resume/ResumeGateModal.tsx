@@ -453,6 +453,7 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
         try {
           sessionStorage.setItem("resume_tab_token", data.data.sessionToken);
           sessionStorage.setItem("resume_tab_lifecycle_state", "active");
+          localStorage.setItem("resume_cookie_hint", "1");
         } catch {
           // Fallback if sessionStorage is disabled/restricted
         }

@@ -18,6 +18,7 @@ export interface HubCardItem {
   fullHost: string;
   href: string;
   external?: boolean;
+  noFollow?: boolean;
   subtitle: string;
   description: string;
   ctaLabel: string;
@@ -33,6 +34,7 @@ export interface HubCardItem {
 export interface HubFooterLink {
   label: string;
   url: string;
+  noFollow?: boolean;
 }
 
 interface HubShellProps {
@@ -353,7 +355,11 @@ export function HubShell({
                     <a
                       href={resolvedHref}
                       target={item.external ? "_blank" : undefined}
-                      rel={item.external ? "noopener noreferrer" : undefined}
+                      rel={
+                        [item.noFollow ? "nofollow" : "", item.external ? "noopener noreferrer" : ""]
+                          .filter(Boolean)
+                          .join(" ") || undefined
+                      }
                       suppressHydrationWarning
                       onClick={() => writeThemeCookieSync(resolvedTheme)}
                       className="w-full h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-950 text-[11px] sm:text-xs font-semibold flex items-center justify-between transition-all duration-150 shadow-xs active:scale-[0.98]"
@@ -388,6 +394,7 @@ export function HubShell({
               {idx > 0 && <span className="text-zinc-300 dark:text-zinc-700">&middot;</span>}
               <a
                 href={resolveUrl(link.url)}
+                rel={link.noFollow ? "nofollow" : undefined}
                 suppressHydrationWarning
                 onClick={() => writeThemeCookieSync(resolvedTheme)}
                 className="hover:text-zinc-950 dark:hover:text-white transition-colors"

@@ -12,6 +12,36 @@ const SESSION_SECRET =
   process.env.FIREBASE_ADMIN_PRIVATE_KEY ||
   "gaurav_talk_portal_secure_session_secret_2026";
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+let cachedSignKeyPromise: Promise<CryptoKey> | null = null;
+let cachedVerifyKeyPromise: Promise<CryptoKey> | null = null;
+
+function getTalkHmacKey(usage: "sign" | "verify"): Promise<CryptoKey> {
+  if (usage === "sign") {
+    if (!cachedSignKeyPromise) {
+      cachedSignKeyPromise = crypto.subtle.importKey(
+        "raw",
+        textEncoder.encode(SESSION_SECRET) as unknown as BufferSource,
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+    }
+    return cachedSignKeyPromise;
+  }
+  if (!cachedVerifyKeyPromise) {
+    cachedVerifyKeyPromise = crypto.subtle.importKey(
+      "raw",
+      textEncoder.encode(SESSION_SECRET) as unknown as BufferSource,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+  }
+  return cachedVerifyKeyPromise;
+}
+
 function toB64Url(buf: ArrayBuffer | Uint8Array): string {
   const bytes = new Uint8Array(buf);
   let binary = "";
@@ -56,22 +86,14 @@ export function createTalkSessionPayload(
  * Signs a TalkSession payload using Web Crypto HMAC-SHA256 (Edge and Node.js compatible).
  */
 export async function signTalkSession(session: TalkSession): Promise<string> {
-  const enc = new TextEncoder();
   const payloadJson = JSON.stringify(session);
-  const payloadB64 = toB64Url(enc.encode(payloadJson));
+  const payloadB64 = toB64Url(textEncoder.encode(payloadJson));
 
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(SESSION_SECRET) as unknown as BufferSource,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-
+  const key = await getTalkHmacKey("sign");
   const sigBuf = await crypto.subtle.sign(
     "HMAC",
     key,
-    enc.encode(payloadB64) as unknown as BufferSource
+    textEncoder.encode(payloadB64) as unknown as BufferSource
   );
   const sigB64 = toB64Url(sigBuf);
 
@@ -79,16 +101,18 @@ export async function signTalkSession(session: TalkSession): Promise<string> {
 }
 
 /**
- * Verifies a TalkSession signed token.
+ * Verifies a TalkSession signed token using a module-cached HMAC CryptoKey.
  */
 export async function verifyTalkSession(token?: string | null): Promise<TalkSession | null> {
   if (!token || typeof token !== "string") return null;
 
   let cleanToken = token.trim();
-  try {
-    cleanToken = decodeURIComponent(cleanToken);
-  } catch {
-    // Keep as is
+  if (cleanToken.includes("%")) {
+    try {
+      cleanToken = decodeURIComponent(cleanToken);
+    } catch {
+      // Keep as is
+    }
   }
 
   const dotIndex = cleanToken.lastIndexOf(".");
@@ -100,28 +124,18 @@ export async function verifyTalkSession(token?: string | null): Promise<TalkSess
   if (!payloadB64 || !sigB64) return null;
 
   try {
-    const enc = new TextEncoder();
-    const dec = new TextDecoder();
-
-    const key = await crypto.subtle.importKey(
-      "raw",
-      enc.encode(SESSION_SECRET) as unknown as BufferSource,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["verify"]
-    );
-
+    const key = await getTalkHmacKey("verify");
     const sigBytes = fromB64Url(sigB64);
     const isValid = await crypto.subtle.verify(
       "HMAC",
       key,
       sigBytes as unknown as BufferSource,
-      enc.encode(payloadB64) as unknown as BufferSource
+      textEncoder.encode(payloadB64) as unknown as BufferSource
     );
 
     if (!isValid) return null;
 
-    const payloadJson = dec.decode(fromB64Url(payloadB64));
+    const payloadJson = textDecoder.decode(fromB64Url(payloadB64));
     const session = JSON.parse(payloadJson) as TalkSession;
 
     if (!session || typeof session !== "object") return null;

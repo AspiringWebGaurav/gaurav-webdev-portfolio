@@ -41,18 +41,21 @@ export const FooterSection = ({
     [mounted, resolvedTheme]
   );
 
-  // Helper to open the contact form and push /contact to browser address bar
+  // Helper to open the contact form and update URL hash cleanly without pushing a redirecting /contact path
   const handleOpenContact = useCallback(() => {
     setIsContactOpen(true);
-    if (typeof window !== "undefined" && window.location.pathname !== "/contact") {
-      window.history.pushState({ contactModal: true }, "", "/contact");
+    if (typeof window !== "undefined" && window.location.hash !== "#contact") {
+      window.history.pushState({ contactModal: true }, "", "/#contact");
     }
   }, []);
 
   // Helper to close the contact form and cleanly revert the address bar
   const handleCloseContact = useCallback(() => {
     setIsContactOpen(false);
-    if (typeof window !== "undefined" && window.location.pathname === "/contact") {
+    if (
+      typeof window !== "undefined" &&
+      (window.location.pathname === "/contact" || window.location.hash === "#contact")
+    ) {
       window.history.replaceState(null, "", "/");
     }
   }, []);

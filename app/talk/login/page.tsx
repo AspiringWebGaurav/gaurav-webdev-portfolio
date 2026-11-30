@@ -8,6 +8,9 @@ import { EcosystemLink } from "@/components/ui/EcosystemLink";
 
 export const metadata: Metadata = {
   title: "Sign In",
+  alternates: {
+    canonical: "https://talk.services.gauravpatil.site/login",
+  },
   robots: {
     index: false,
     follow: false,

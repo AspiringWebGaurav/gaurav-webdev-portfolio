@@ -1,5 +1,4 @@
-import { unstable_cache } from "next/cache";
-import { publicPortfolioRepository } from "@/lib/dal/repositories/public-portfolio.repository";
+import { getPortfolioData } from "@/lib/public-data/getPortfolioData";
 import { SEED_PORTFOLIO_PROJECTION } from "@/lib/dal/repositories/seed-data";
 import { PROJECT_CASE_STUDIES, type ProjectCaseStudy } from "@/lib/data/case-studies";
 import {
@@ -131,31 +130,9 @@ export function resolvePortfolioSubdomainKey(rawHost: string): SubdomainKey {
   return "root";
 }
 
-export const getAiPortfolioSnapshot = unstable_cache(
-  async (): Promise<PublicPortfolioProjection> => {
-    try {
-      const res = await publicPortfolioRepository.getPublishedPortfolioData();
-      return res.data || SEED_PORTFOLIO_PROJECTION;
-    } catch {
-      return SEED_PORTFOLIO_PROJECTION;
-    }
-  },
-  ["portfolio-ai-context-v1"],
-  {
-    tags: [
-      "portfolio-cms",
-      "portfolio-hero",
-      "portfolio-cards",
-      "portfolio-projects",
-      "portfolio-testimonials",
-      "portfolio-experience",
-      "portfolio-approach",
-      "portfolio-social",
-      "portfolio-seo",
-    ],
-    revalidate: 86400,
-  }
-);
+export async function getAiPortfolioSnapshot(): Promise<PublicPortfolioProjection> {
+  return getPortfolioData();
+}
 
 function getOrderedTechStack(data: PublicPortfolioProjection): string[] {
   const stackCard = data.cards.find((c) => c.cardType === "tech_stack");

@@ -6,6 +6,8 @@ import { extractClientIp } from "@/lib/admin/services/ip-security.service";
 import { otpService } from "@/lib/admin/services/otp.service";
 import { rtdbDataSource } from "@/lib/admin/datasource/rtdb";
 import { dispatchDownexAdminOtpEmail } from "@/lib/email/downex-otp";
+import { ECOSYSTEM_APPS } from "@/lib/ecosystem/app-admin";
+import { computeAppOtpHmac } from "@/lib/ecosystem/handlers";
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_OTP_COOKIE_NAME,
@@ -54,22 +56,39 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const isDownexTarget =
-    statePayload?.target === "downex" ||
-    statePayload?.returnTo?.includes("downex") ||
-    request.cookies.get("oauth_return_to")?.value?.includes("downex") ||
+  const cookieReturnTo = request.cookies.get("oauth_return_to")?.value;
+  const isSend2MeTarget =
+    statePayload?.target === "send2me" ||
+    statePayload?.returnTo?.includes("send2me") ||
+    statePayload?.returnTo?.includes("s2m.") ||
+    cookieReturnTo?.includes("send2me") ||
+    cookieReturnTo?.includes("s2m.") ||
     false;
+
+  const isDownexTarget =
+    !isSend2MeTarget &&
+    (statePayload?.target === "downex" ||
+      statePayload?.returnTo?.includes("downex") ||
+      cookieReturnTo?.includes("downex") ||
+      false);
+
+  const ecosystemTarget = isSend2MeTarget ? "send2me" : isDownexTarget ? "downex" : null;
+  const isAppTarget = ecosystemTarget !== null;
 
   const returnTo =
     statePayload?.returnTo ||
-    request.cookies.get("oauth_return_to")?.value ||
-    (isDownexTarget
-      ? (isLocalHost ? "http://downex.localhost:3000/admin" : "https://downex.apps.gauravpatil.site/admin")
-      : (isLocalHost ? "/admin" : "https://gauravpatil.site/admin"));
+    cookieReturnTo ||
+    (ecosystemTarget
+      ? isLocalHost
+        ? `http://${ECOSYSTEM_APPS[ecosystemTarget].localHost}/admin`
+        : `https://${ECOSYSTEM_APPS[ecosystemTarget].portalHost}/admin`
+      : isLocalHost
+      ? "/admin"
+      : "https://gauravpatil.site/admin");
 
   // If user cancelled on Google screen or denied access
   if (errorParam || !code) {
-    if (isDownexTarget) {
+    if (isAppTarget) {
       const destUrl = new URL(returnTo.startsWith("http") ? returnTo : `http://localhost:3000${returnTo}`);
       destUrl.searchParams.set("cancelled", "true");
       const resp = NextResponse.redirect(destUrl);
@@ -170,7 +189,7 @@ export async function GET(request: NextRequest) {
 
     // Strict Authorization Check: Only authorized admin identity is permitted
     if (!isAuthorizedAdminEmail(email)) {
-      if (isDownexTarget) {
+      if (isAppTarget) {
         const destUrl = new URL(returnTo.startsWith("http") ? returnTo : `http://localhost:3000${returnTo}`);
         destUrl.searchParams.set("unauthorized", "true");
         const resp = NextResponse.redirect(destUrl);
@@ -189,26 +208,18 @@ export async function GET(request: NextRequest) {
       return response;
     }
 
-    // Downex Admin: Authenticate Google identity, then dispatch dedicated 6-digit OTP challenge
-    if (isDownexTarget) {
+    // Ecosystem App Admin (Downex / Send2Me): Authenticate Google identity, then dispatch dedicated 6-digit OTP challenge
+    if (ecosystemTarget) {
+      const appCfg = ECOSYSTEM_APPS[ecosystemTarget];
       const clientIp = extractClientIp(request.headers);
       const userAgent = request.headers.get("user-agent") || undefined;
 
       const rawOtp = crypto.randomInt(100000, 1000000).toString();
       const salt = crypto.randomBytes(16).toString("hex");
-      const otpHash = crypto
-        .createHmac(
-          "sha256",
-          process.env.ADMIN_OTP_SECRET ||
-          process.env.ADMIN_SESSION_SECRET ||
-          process.env.FIREBASE_ADMIN_PRIVATE_KEY ||
-          "downex_admin_otp_secret_key_2026"
-        )
-        .update(`${rawOtp.trim()}_${salt.trim()}`)
-        .digest("hex");
+      const otpHash = computeAppOtpHmac(rawOtp, salt, ecosystemTarget);
       const now = Date.now();
       const expiresAt = now + 5 * 60 * 1000; // 5 minutes
-      const challengeId = `dwnx_ch_${crypto.randomUUID()}`;
+      const challengeId = `${appCfg.challengePrefix}${crypto.randomUUID()}`;
 
       const challengePayload = {
         challengeId,
@@ -226,17 +237,22 @@ export async function GET(request: NextRequest) {
 
       // Store challenge in Firebase RTDB
       await rtdbDataSource.setValue(
-        `ecosystem/apps/downex/auth_challenges/${challengeId}`,
+        `${appCfg.rtdbBase}/auth_challenges/${challengeId}`,
         challengePayload
       );
 
-      // Dispatch custom Downex verification email
+      // Dispatch branded ecosystem app verification email
       await dispatchDownexAdminOtpEmail({
         email,
         otp: rawOtp,
         clientIp,
         userAgent,
         expiresMinutes: 5,
+        appTitle: appCfg.appTitle,
+        brandSlug: appCfg.brandSlug,
+        panelName: appCfg.panelName,
+        portalHost: appCfg.portalHost,
+        tagPrefix: appCfg.tagPrefix,
       });
 
       // Mask email for UI display (e.g., ga••••@gmail.com)
@@ -292,7 +308,7 @@ export async function GET(request: NextRequest) {
     return response;
   } catch (err: unknown) {
     const error = err as Error;
-    if (isDownexTarget) {
+    if (isAppTarget) {
       const destUrl = new URL(returnTo.startsWith("http") ? returnTo : `http://localhost:3000${returnTo}`);
       destUrl.searchParams.set("error", error.message || "Failed to complete Google authentication.");
       const response = NextResponse.redirect(destUrl);

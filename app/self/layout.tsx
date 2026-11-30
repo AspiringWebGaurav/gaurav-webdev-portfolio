@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: "Gaurav Patil — Projects",
   description: "Direct project launchpad for Gaurav Patil.",
   alternates: {
-    canonical: "https://self.gauravpatil.site/",
+    canonical: "https://gauravpatil.site/self",
   },
   robots: {
     index: true,

@@ -94,8 +94,8 @@ const PC_APPS: HubCardItem[] = [
     ctaLabel: "Open Send2Me",
     tone: "indigo",
     status: {
-      label: "Live · v0.0.1",
-      state: "live",
+      label: "Download Down",
+      state: "maintenance",
     },
     features: ["Rust + Tauri", "10GB P2P", "Live Sync"],
     icon: <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />,
@@ -130,7 +130,7 @@ export default function AppsHubPage() {
         { label: "services", url: "https://services.gauravpatil.site" },
         { label: "resume", url: "https://resume.services.gauravpatil.site" },
         { label: "contact", url: "https://contact.services.gauravpatil.site" },
-        { label: "talk", url: "https://talk.services.gauravpatil.site" },
+        { label: "talk", url: "https://talk.services.gauravpatil.site", noFollow: true },
       ]}
     />
   );

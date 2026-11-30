@@ -79,10 +79,9 @@ class AdminLogger {
   }
 
   public latency(operation: string, durationMs: number, meta?: LogMetadata): void {
+    if (!this.isDevelopment && durationMs <= 1000) return;
     const payload = this.formatLog("info", operation, `Executed in ${durationMs}ms`, meta, durationMs);
-    if (this.isDevelopment || durationMs > 1000) {
-      console.info(`[ADMIN-LATENCY] [${payload.operation}] ${durationMs}ms`, payload.meta || "");
-    }
+    console.info(`[ADMIN-LATENCY] [${payload.operation}] ${durationMs}ms`, payload.meta || "");
   }
 }
 

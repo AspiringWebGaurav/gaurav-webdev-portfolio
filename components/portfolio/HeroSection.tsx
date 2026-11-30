@@ -32,7 +32,7 @@ export const HeroSection = ({ data = SEED_HERO }: HeroSectionProps) => {
   };
 
   const handleScrollToAbout = () => {
-    handleScrollTo("about", "/about");
+    handleScrollTo("about", "/#about");
   };
 
   return (

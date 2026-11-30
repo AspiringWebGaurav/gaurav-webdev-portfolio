@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession, isAuthorizedAdminSession } from "@/lib/admin/session";
+import { getAdminSession } from "@/lib/admin/session";
 import { ADMIN_COOKIE_NAME, ADMIN_OTP_COOKIE_NAME } from "@/lib/admin/constants";
 import { getRequestContext } from "@/lib/api/context";
 
@@ -7,28 +7,25 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const { requestId } = getRequestContext(request);
-  const isAuth = await isAuthorizedAdminSession(request);
-  if (!isAuth) {
+  const session = await getAdminSession(request);
+  if (!session) {
     return NextResponse.json(
       { authenticated: false, expiresAt: null, user: null },
       { status: 401, headers: { "x-request-id": requestId } }
     );
   }
 
-  const session = await getAdminSession(request);
   return NextResponse.json(
     {
       authenticated: true,
-      expiresAt: session?.expiresAt || null,
-      user: session
-        ? {
-            id: session.id,
-            email: session.email,
-            name: session.name,
-            role: session.role,
-            avatar: session.avatar,
-          }
-        : null,
+      expiresAt: session.expiresAt || null,
+      user: {
+        id: session.id,
+        email: session.email,
+        name: session.name,
+        role: session.role,
+        avatar: session.avatar,
+      },
     },
     { status: 200, headers: { "x-request-id": requestId } }
   );
