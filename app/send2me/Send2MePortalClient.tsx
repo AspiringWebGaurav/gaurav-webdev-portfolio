@@ -3,11 +3,11 @@
 import React, { useState, useEffect } from "react";
 import {
   ArrowLeftRight,
+  Download,
   Globe,
   ShieldCheck,
   Zap,
   Lock,
-  PauseCircle,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Spotlight } from "@/components/ui/Spotlight";
@@ -24,7 +24,7 @@ interface Send2MePortalClientProps {
   desktopShareUrl?: string;
 }
 
-export default function Send2MePortalClient(_props: Send2MePortalClientProps) {
+export default function Send2MePortalClient(props: Send2MePortalClientProps) {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -34,6 +34,7 @@ export default function Send2MePortalClient(_props: Send2MePortalClientProps) {
 
   const resolveUrl = (rawUrl: string) =>
     mounted ? getSubdomainUrl(rawUrl, resolvedTheme) : rawUrl;
+  const downloadHref = props.desktopDownloadUrl || "https://gphost.eu.cc/raw/send2me-desktop";
 
   return (
     <main
@@ -67,8 +68,8 @@ export default function Send2MePortalClient(_props: Send2MePortalClientProps) {
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/30">
                   v0.0.1
                 </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                  Download Down
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                  Live &bull; Free
                 </span>
               </div>
               <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-mono mt-0.5 leading-none">
@@ -125,17 +126,16 @@ export default function Send2MePortalClient(_props: Send2MePortalClientProps) {
           Send up to 10GB directly between devices and sync folders in real time using Rust, Tauri, Iroh QUIC, and WebRTC — zero cloud storage and zero signups.
         </p>
 
-        {/* Download Temporarily Down + Web App CTA */}
+        {/* Live Windows Download + Web App CTA */}
         <div className="mt-4 sm:mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full max-w-xl">
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="flex-1 px-4 sm:px-5 py-3 rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 font-bold text-xs sm:text-[13px] flex items-center justify-center gap-2 border border-amber-500/30 cursor-not-allowed whitespace-nowrap"
+          <a
+            href={downloadHref}
+            download="Send2MeSetup.exe"
+            className="flex-1 px-4 sm:px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-[13px] flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 active:scale-95 transition-all whitespace-nowrap"
           >
-            <PauseCircle className="w-4 h-4 shrink-0" />
-            <span>Windows Download Temporarily Down</span>
-          </button>
+            <Download className="w-4 h-4 shrink-0" />
+            <span>Download for Windows (33.16 MB)</span>
+          </a>
 
           <a
             href={WEB_APP_URL}
@@ -150,7 +150,7 @@ export default function Send2MePortalClient(_props: Send2MePortalClientProps) {
 
         {/* Status Note */}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-          <span>PC installer temporarily paused while preparing fresh Windows build</span>
+          <span>Send2MeSetup.exe &bull; Windows 10/11 x64 &bull; SHA-256: fca7e622...674bbc</span>
         </div>
 
         {/* 3 Benefit Cards */}
