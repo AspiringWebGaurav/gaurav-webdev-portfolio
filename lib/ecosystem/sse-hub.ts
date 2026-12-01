@@ -2,18 +2,27 @@ import type { Database } from "firebase-admin/database";
 import { filterActiveNotices, normalizeNotices } from "@/lib/downex/notices";
 import { normalizeAppMachinesMap, type EcosystemAppKey } from "./app-admin";
 
-const STREAM_ROTATE_MS = 52_000;
-const KEEPALIVE_INTERVAL_MS = 28_000;
-const PRESENCE_STALE_MS = 120_000;
+// Hobby Fluid Compute allows up to 300s maxDuration: rotating at 275s avoids
+// unnecessary 52s reconnect storms while keeping connections completely seamless.
+const STREAM_ROTATE_MS = 275_000;
+const KEEPALIVE_INTERVAL_MS = 95_000;
+const PRESENCE_STALE_MS = 600_000;
+const CHANNEL_LINGER_MS = 30_000;
+const CLIENT_RETRY_MS = 15_000;
+const ADMIN_RETRY_MS = 10_000;
 
 interface SharedChannel {
   lastSerialized: string | null;
   subscribers: Set<(serialized: string) => void>;
+  detachTimer: ReturnType<typeof setTimeout> | null;
   detach: () => void;
 }
 
-// Multiplex identical RTDB listeners across concurrent SSE connections in a warm Fluid container
+// Multiplex & retain RTDB listeners briefly across reconnect rotations in a warm Fluid container
 const sharedChannels = new Map<string, SharedChannel>();
+
+// In-memory presence debounce so 275s SSE rotations skip RTDB once/update reads & writes
+const presenceSyncCache = new Map<string, { lastSyncedAt: number; lastIp: string }>();
 
 function subscribeSharedRtdbPath(
   db: Database,
@@ -30,6 +39,7 @@ function subscribeSharedRtdbPath(
     const createdChannel: SharedChannel = {
       lastSerialized: null,
       subscribers,
+      detachTimer: null,
       detach: () => {},
     };
 
@@ -55,6 +65,9 @@ function subscribeSharedRtdbPath(
 
     sharedChannels.set(channelKey, createdChannel);
     channel = createdChannel;
+  } else if (channel.detachTimer !== null) {
+    clearTimeout(channel.detachTimer);
+    channel.detachTimer = null;
   }
 
   channel.subscribers.add(onData);
@@ -66,9 +79,13 @@ function subscribeSharedRtdbPath(
     const current = sharedChannels.get(channelKey);
     if (!current) return;
     current.subscribers.delete(onData);
-    if (current.subscribers.size === 0) {
-      sharedChannels.delete(channelKey);
-      current.detach();
+    if (current.subscribers.size === 0 && current.detachTimer === null) {
+      current.detachTimer = setTimeout(() => {
+        const latest = sharedChannels.get(channelKey);
+        if (!latest || latest.subscribers.size > 0) return;
+        sharedChannels.delete(channelKey);
+        latest.detach();
+      }, CHANNEL_LINGER_MS);
     }
   };
 }
@@ -107,7 +124,7 @@ export function createAppClientSseResponse(
       };
 
       sendRaw(
-        `retry: 10000\nevent: connected\ndata: ${JSON.stringify({
+        `retry: ${CLIENT_RETRY_MS}\nevent: connected\ndata: ${JSON.stringify({
           status: "connected",
           hwid,
           timestamp: Date.now(),
@@ -122,76 +139,100 @@ export function createAppClientSseResponse(
       const directivePath = `${rtdbBase}/directives/${hwid}`;
       const machinePath = `${rtdbBase}/machines/${hwid}`;
       const noticesPath = `${rtdbBase}/notices`;
-
-      const directiveRef = db.ref(directivePath);
       const machineRef = db.ref(machinePath);
+      const presenceKey = `${rtdbBase}:${hwid}`;
 
-      // Only write presence update when disconnected, missing baseline fields, IP changed, or stale (>2m)
-      machineRef
-        .once("value")
-        .then((snap) => {
-          if (isClosed) return;
-          const now = Date.now();
-          const existing = (snap.val() || {}) as Record<string, unknown>;
-          const existingLastSeen = Number(existing.last_seen || 0);
-          const resolvedIp =
-            clientIp && clientIp !== "unknown"
-              ? clientIp
-              : (existing.last_ip as string | undefined) || "unknown";
-          const alreadyFresh =
-            existing.hwid === hwid &&
-            typeof existing.version === "string" &&
-            existing.version.length > 0 &&
-            typeof existing.os === "string" &&
-            existing.os.length > 0 &&
-            typeof existing.first_seen === "number" &&
-            existing.first_seen > 0 &&
-            existing.is_connected === true &&
-            existing.last_ip === resolvedIp &&
-            now - existingLastSeen < PRESENCE_STALE_MS;
+      const nowConnect = Date.now();
+      const cachedPresence = presenceSyncCache.get(presenceKey);
+      const needsPresenceCheck =
+        !cachedPresence ||
+        nowConnect - cachedPresence.lastSyncedAt >= PRESENCE_STALE_MS ||
+        (clientIp && clientIp !== "unknown" && cachedPresence.lastIp !== clientIp);
 
-          if (alreadyFresh) return;
+      if (needsPresenceCheck) {
+        machineRef
+          .once("value")
+          .then((snap) => {
+            if (isClosed) return;
+            const now = Date.now();
+            const existing = (snap.val() || {}) as Record<string, unknown>;
+            const existingLastSeen = Number(existing.last_seen || 0);
+            const resolvedIp =
+              clientIp && clientIp !== "unknown"
+                ? clientIp
+                : (existing.last_ip as string | undefined) || "unknown";
 
-          return machineRef.update({
-            hwid,
-            version: typeof existing.version === "string" && existing.version ? existing.version : "0.0.1",
-            os: typeof existing.os === "string" && existing.os ? existing.os : "Windows 11 x64",
-            first_seen:
-              typeof existing.first_seen === "number" && existing.first_seen > 0
-                ? existing.first_seen
-                : now,
-            last_seen: now,
-            last_ip: resolvedIp,
-            is_banned: existing.is_banned === true,
-            is_connected: true,
-          });
-        })
-        .catch(() => {});
+            presenceSyncCache.set(presenceKey, {
+              lastSyncedAt: now,
+              lastIp: resolvedIp,
+            });
+
+            const alreadyFresh =
+              existing.hwid === hwid &&
+              typeof existing.version === "string" &&
+              existing.version.length > 0 &&
+              typeof existing.os === "string" &&
+              existing.os.length > 0 &&
+              typeof existing.first_seen === "number" &&
+              existing.first_seen > 0 &&
+              existing.is_connected === true &&
+              existing.last_ip === resolvedIp &&
+              now - existingLastSeen < PRESENCE_STALE_MS;
+
+            if (alreadyFresh) return;
+
+            return machineRef.update({
+              hwid,
+              version: typeof existing.version === "string" && existing.version ? existing.version : "0.0.1",
+              os: typeof existing.os === "string" && existing.os ? existing.os : "Windows 11 x64",
+              first_seen:
+                typeof existing.first_seen === "number" && existing.first_seen > 0
+                  ? existing.first_seen
+                  : now,
+              last_seen: now,
+              last_ip: resolvedIp,
+              is_banned: existing.is_banned === true,
+              is_connected: true,
+            });
+          })
+          .catch(() => {});
+      }
 
       let lastDirectiveJson = "";
-      const directiveListener = directiveRef.on("value", (snapshot) => {
-        if (isClosed || !snapshot.exists()) return;
-        const jsonVal = JSON.stringify(snapshot.val());
-        if (jsonVal === lastDirectiveJson) return;
-        lastDirectiveJson = jsonVal;
-        sendRaw(`event: directive\ndata: ${jsonVal}\n\n`);
-      });
+      const unsubDirective = subscribeSharedRtdbPath(
+        db,
+        `client-directive:${directivePath}`,
+        directivePath,
+        (rawVal) => (rawVal && typeof rawVal === "object" ? JSON.stringify(rawVal) : ""),
+        (jsonVal) => {
+          if (isClosed || !jsonVal || jsonVal === lastDirectiveJson) return;
+          lastDirectiveJson = jsonVal;
+          sendRaw(`event: directive\ndata: ${jsonVal}\n\n`);
+        }
+      );
 
       let lastStatusJson = "";
-      const machineListener = includeMachineStatusEvent
-        ? machineRef.on("value", (snapshot) => {
-            if (isClosed || !snapshot.exists()) return;
-            const val = (snapshot.val() || {}) as Record<string, unknown>;
-            const statusPayload = JSON.stringify({
-              hwid,
-              is_banned: val.is_banned === true,
-              reason: typeof val.ban_reason === "string" ? val.ban_reason : undefined,
-            });
-            if (statusPayload === lastStatusJson) return;
-            lastStatusJson = statusPayload;
-            sendRaw(`event: status\ndata: ${statusPayload}\n\n`);
-          })
-        : null;
+      const unsubMachine = includeMachineStatusEvent
+        ? subscribeSharedRtdbPath(
+            db,
+            `client-status:${machinePath}`,
+            machinePath,
+            (rawVal) => {
+              if (!rawVal || typeof rawVal !== "object") return "";
+              const val = rawVal as Record<string, unknown>;
+              return JSON.stringify({
+                hwid,
+                is_banned: val.is_banned === true,
+                reason: typeof val.ban_reason === "string" ? val.ban_reason : undefined,
+              });
+            },
+            (statusPayload) => {
+              if (isClosed || !statusPayload || statusPayload === lastStatusJson) return;
+              lastStatusJson = statusPayload;
+              sendRaw(`event: status\ndata: ${statusPayload}\n\n`);
+            }
+          )
+        : () => {};
 
       let isInitialNoticesPush = true;
       let lastClientNoticesSig = "";
@@ -228,18 +269,12 @@ export function createAppClientSseResponse(
         clearInterval(keepaliveInterval);
         clearTimeout(rotateTimer);
         onSignalAbort.removeEventListener("abort", handleAbort);
-        try {
-          directiveRef.off("value", directiveListener);
-        } catch {}
-        if (machineListener) {
-          try {
-            machineRef.off("value", machineListener);
-          } catch {}
-        }
+        unsubDirective();
+        unsubMachine();
         unsubscribeNotices();
 
         if (!isRotation) {
-          // Real client exit: update connection status accurately
+          presenceSyncCache.delete(presenceKey);
           machineRef
             .update({
               hwid,
@@ -248,9 +283,8 @@ export function createAppClientSseResponse(
             })
             .catch(() => {});
         } else {
-          // Proactive server rotation before Vercel maxDuration: close cleanly without flapping is_connected
           try {
-            controller.enqueue(textEncoder.encode("retry: 10000\n\n"));
+            controller.enqueue(textEncoder.encode(`retry: ${CLIENT_RETRY_MS}\n\n`));
           } catch {}
         }
 
@@ -308,7 +342,7 @@ export function createAppAdminSseResponse(
       };
 
       sendRaw(
-        `retry: 5000\nevent: connected\ndata: ${JSON.stringify({
+        `retry: ${ADMIN_RETRY_MS}\nevent: connected\ndata: ${JSON.stringify({
           status: "connected",
           timestamp: Date.now(),
         })}\n\n`

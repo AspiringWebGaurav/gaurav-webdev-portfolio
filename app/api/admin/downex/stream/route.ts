@@ -5,7 +5,7 @@ import { createAppAdminSseResponse } from "@/lib/ecosystem/sse-hub";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
   const session = await getVerifiedAdminSessionFromRequest(req);

@@ -3,7 +3,7 @@ import { handleAppClientStream } from "@/lib/ecosystem/handlers";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(
   req: NextRequest,
