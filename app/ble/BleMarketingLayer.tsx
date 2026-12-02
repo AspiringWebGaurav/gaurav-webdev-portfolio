@@ -140,10 +140,10 @@ export default function BleMarketingLayer({
         </div>
       </div>
 
-      {/* DESKTOP VIEW (Strict 100dvh, Single View, Zero Scroll) */}
-      <div className="hidden md:flex flex-col justify-between h-full max-h-dvh w-full max-w-6xl mx-auto px-6 lg:px-10 py-5 relative z-10">
-        {/* Top Bar */}
-        <header className="flex items-center justify-between shrink-0">
+      {/* DESKTOP VIEW (Strict 100dvh, Single View, Zero Scroll, Edge-to-Edge Chrome) */}
+      <div className="hidden md:flex flex-col justify-between h-full max-h-dvh w-full relative z-10">
+        {/* Top Bar (Edge-to-Edge) */}
+        <header className="w-full px-6 lg:px-8 h-14 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-600 dark:bg-emerald-500 flex items-center justify-center text-white shadow-sm">
               <Lock className="w-4 h-4" />
@@ -186,7 +186,7 @@ export default function BleMarketingLayer({
         </header>
 
         {/* Center Hero Split */}
-        <main className="grid grid-cols-12 gap-8 items-center my-auto py-4">
+        <main className="w-full max-w-6xl xl:max-w-7xl mx-auto px-6 lg:px-10 grid grid-cols-12 gap-8 items-center my-auto py-4">
           <div className="col-span-6 space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
               <BatteryCharging className="w-3.5 h-3.5" />
@@ -296,8 +296,8 @@ export default function BleMarketingLayer({
           </div>
         </main>
 
-        {/* Footer */}
-        <footer className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70 shrink-0">
+        {/* Footer (Edge-to-Edge) */}
+        <footer className="w-full px-6 lg:px-8 py-3 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 border-t border-zinc-200/70 dark:border-zinc-800/70 shrink-0">
           <span>Gaurav Patil · BLE (Battery Lock Engine)</span>
           <div className="flex items-center gap-5">
             <a href="/terms" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Terms</a>
