@@ -158,7 +158,44 @@ const nextConfig: NextConfig = {
   ],
 
   async redirects() {
+    const legacyProdRedirects =
+      process.env.NODE_ENV === "production"
+        ? [
+            {
+              source: "/:path*",
+              has: [{ type: "host" as const, value: "www.gauravpatil.site" }],
+              destination: "https://gauravpatil.site/:path*",
+              permanent: true,
+            },
+            {
+              source: "/:path*",
+              has: [{ type: "host" as const, value: "self.gauravpatil.site" }],
+              destination: "https://apps.gauravpatil.site/:path*",
+              permanent: true,
+            },
+            {
+              source: "/:path*",
+              has: [{ type: "host" as const, value: "resume.gauravpatil.site" }],
+              destination: "https://resume.services.gauravpatil.site/:path*",
+              permanent: true,
+            },
+            {
+              source: "/:path*",
+              has: [{ type: "host" as const, value: "talk.gauravpatil.site" }],
+              destination: "https://talk.services.gauravpatil.site/:path*",
+              permanent: true,
+            },
+            {
+              source: "/:path*",
+              has: [{ type: "host" as const, value: "contact.gauravpatil.site" }],
+              destination: "https://contact.services.gauravpatil.site/:path*",
+              permanent: true,
+            },
+          ]
+        : [];
+
     return [
+      ...legacyProdRedirects,
       { source: "/about", destination: "/", permanent: true },
       { source: "/testimonials", destination: "/", permanent: true },
       { source: "/experience", destination: "/", permanent: true },
@@ -181,6 +218,59 @@ const nextConfig: NextConfig = {
       { source: "/projects/connectgaurav", destination: "/projects/connectgaurav-developer-hub", permanent: true },
       { source: "/projects/deggy-guard-tour-system", destination: "/projects/deggy", permanent: true },
     ];
+  },
+
+  async rewrites() {
+    // Route production crawler endpoints directly to statically-prerendered CDN responses (0 Fluid CPU / 0 Edge Middleware)
+    const prodCrawlHosts: Array<[string, string]> = [
+      ["gauravpatil.site", "root"],
+      ["apps.gauravpatil.site", "apps"],
+      ["services.gauravpatil.site", "services"],
+      ["cp.apps.gauravpatil.site", "cp"],
+      ["ble.apps.gauravpatil.site", "ble"],
+      ["downex.apps.gauravpatil.site", "downex"],
+      ["downex.gauravpatil.site", "downex"],
+      ["sm.apps.gauravpatil.site", "sm"],
+      ["gpn.apps.gauravpatil.site", "gpn"],
+      ["s2m.apps.gauravpatil.site", "send2me"],
+      ["send2me.apps.gauravpatil.site", "send2me"],
+      ["resume.services.gauravpatil.site", "resume"],
+      ["talk.services.gauravpatil.site", "talk"],
+      ["contact.services.gauravpatil.site", "contact"],
+      ["self.gauravpatil.site", "self"],
+    ];
+
+    return {
+      beforeFiles: prodCrawlHosts.flatMap(([hostValue, sub]) => [
+        {
+          source: "/robots.txt",
+          has: [{ type: "host" as const, value: hostValue }],
+          destination: `/api/crawl/${sub}/robots`,
+        },
+        {
+          source: "/sitemap.xml",
+          has: [{ type: "host" as const, value: hostValue }],
+          destination: `/api/crawl/${sub}/sitemap`,
+        },
+        {
+          source: "/llms.txt",
+          has: [{ type: "host" as const, value: hostValue }],
+          destination: `/api/crawl/${sub}/llms`,
+        },
+        {
+          source: "/.well-known/llms.txt",
+          has: [{ type: "host" as const, value: hostValue }],
+          destination: `/api/crawl/${sub}/llms`,
+        },
+        {
+          source: "/llms-full.txt",
+          has: [{ type: "host" as const, value: hostValue }],
+          destination: `/api/crawl/${sub}/llms-full`,
+        },
+      ]),
+      afterFiles: [],
+      fallback: [],
+    };
   },
 
   async headers() {

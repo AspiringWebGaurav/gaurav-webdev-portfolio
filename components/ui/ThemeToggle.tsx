@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useTheme } from "@/lib/theme";
-import { writeThemeCookieSync } from "@/lib/theme/cookie";
+import { getSharedCookieDomain, writeThemeCookieSync } from "@/lib/theme/cookie";
 import { IoSunnyOutline, IoMoonOutline } from "react-icons/io5";
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
@@ -193,11 +193,17 @@ export function ThemeToggle({
           JSON.stringify({ theme: next, timestamp: Date.now() })
         );
       } catch {}
-      fetch("/api/theme", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: next }),
-      }).catch(() => {});
+      const host = window.location.hostname;
+      const needsLocalApiSync =
+        !getSharedCookieDomain(host) &&
+        (host === "localhost" || host.endsWith(".localhost"));
+      if (needsLocalApiSync) {
+        fetch("/api/theme", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ theme: next }),
+        }).catch(() => {});
+      }
     }
 
     if (typeof document !== "undefined") {
@@ -247,6 +253,11 @@ export function ThemeToggle({
       window.location.hostname.toLowerCase().includes("downex.") ||
       window.location.hostname.toLowerCase().startsWith("cp.") ||
       window.location.hostname.toLowerCase().includes("cp.apps.") ||
+      window.location.hostname.toLowerCase().startsWith("ble.") ||
+      window.location.hostname.toLowerCase().startsWith("sm.") ||
+      window.location.hostname.toLowerCase().startsWith("gpn.") ||
+      window.location.hostname.toLowerCase().startsWith("send2me.") ||
+      window.location.hostname.toLowerCase().startsWith("s2m.") ||
       window.location.hostname.toLowerCase().startsWith("apps.") ||
       window.location.hostname.toLowerCase().includes("apps.") ||
       window.location.hostname.toLowerCase().startsWith("services.") ||

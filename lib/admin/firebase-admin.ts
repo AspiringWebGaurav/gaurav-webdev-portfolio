@@ -1,16 +1,38 @@
-import { App, getApps, initializeApp, cert } from "firebase-admin/app";
-import { getFirestore, Firestore } from "firebase-admin/firestore";
-import { getDatabase, Database } from "firebase-admin/database";
-import { getStorage, Storage } from "firebase-admin/storage";
+import type { App } from "firebase-admin/app";
+import type { Firestore } from "firebase-admin/firestore";
+import type { Database } from "firebase-admin/database";
+import type { Storage } from "firebase-admin/storage";
 
-let _adminApp: App | null = null;
+interface FirebaseAdminCache {
+  app: App | null;
+  firestore: Firestore | null;
+  db: Database | null;
+  storage: Storage | null;
+}
+
+const adminGlobal = globalThis as unknown as {
+  __gpFirebaseAdminCache?: FirebaseAdminCache;
+};
+
+const cache: FirebaseAdminCache = adminGlobal.__gpFirebaseAdminCache ?? {
+  app: null,
+  firestore: null,
+  db: null,
+  storage: null,
+};
+adminGlobal.__gpFirebaseAdminCache = cache;
 
 export function getAdminApp(): App | null {
-  if (_adminApp) return _adminApp;
+  if (cache.app) return cache.app;
+
+  // Lazy-require only firebase-admin/app so RTDB-only routes skip loading Firestore gRPC & Storage
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { getApps, initializeApp, cert } = require("firebase-admin/app") as typeof import("firebase-admin/app");
+
   const existingApps = getApps();
   if (existingApps.length > 0) {
-    _adminApp = existingApps[0];
-    return _adminApp;
+    cache.app = existingApps[0];
+    return cache.app;
   }
 
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
@@ -20,7 +42,7 @@ export function getAdminApp(): App | null {
   if (projectId && clientEmail && privateKey) {
     try {
       privateKey = privateKey.replace(/\\n/g, "\n");
-      _adminApp = initializeApp({
+      cache.app = initializeApp({
         credential: cert({
           projectId,
           clientEmail,
@@ -32,7 +54,7 @@ export function getAdminApp(): App | null {
           process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
           "gaurav-portfolio-improved.firebasestorage.app",
       });
-      return _adminApp;
+      return cache.app;
     } catch (err) {
       console.warn("Firebase Admin App Init Note:", err);
       return null;
@@ -42,33 +64,41 @@ export function getAdminApp(): App | null {
   return null;
 }
 
-let _adminFirestore: Firestore | null = null;
-
 export function getAdminFirestore(): Firestore | null {
-  if (_adminFirestore) return _adminFirestore;
+  if (cache.firestore) return cache.firestore;
   const app = getAdminApp();
   if (!app) return null;
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { getFirestore } = require("firebase-admin/firestore") as typeof import("firebase-admin/firestore");
   const db = getFirestore(app);
   try {
     db.settings({ ignoreUndefinedProperties: true });
   } catch {
     // ignore if already configured
   }
-  _adminFirestore = db;
-  return _adminFirestore;
+  cache.firestore = db;
+  return cache.firestore;
 }
 
 export function getAdminDb(): Database | null {
-  const app = getAdminApp();
-  return app ? getDatabase(app) : null;
-}
-
-let _adminStorage: Storage | null = null;
-
-export function getAdminStorage(): Storage | null {
-  if (_adminStorage) return _adminStorage;
+  if (cache.db) return cache.db;
   const app = getAdminApp();
   if (!app) return null;
-  _adminStorage = getStorage(app);
-  return _adminStorage;
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { getDatabase } = require("firebase-admin/database") as typeof import("firebase-admin/database");
+  cache.db = getDatabase(app);
+  return cache.db;
+}
+
+export function getAdminStorage(): Storage | null {
+  if (cache.storage) return cache.storage;
+  const app = getAdminApp();
+  if (!app) return null;
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { getStorage } = require("firebase-admin/storage") as typeof import("firebase-admin/storage");
+  cache.storage = getStorage(app);
+  return cache.storage;
 }

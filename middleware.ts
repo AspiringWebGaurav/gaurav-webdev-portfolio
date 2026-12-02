@@ -120,24 +120,24 @@ function isLocalIpOrHostname(host: string): boolean {
   );
 }
 
-function nextWithHeaders(request: NextRequest, entries: Array<[string, string]>): NextResponse {
-  const headers = new Headers(request.headers);
-  for (let i = 0; i < entries.length; i++) {
-    headers.set(entries[i][0], entries[i][1]);
-  }
-  return NextResponse.next({ request: { headers } });
+function nextWithoutHeaderClone(): NextResponse {
+  return NextResponse.next();
+}
+
+function rewriteDirect(request: NextRequest, target: string): NextResponse {
+  return NextResponse.rewrite(new URL(target, request.url));
+}
+
+function nextWithHeaders(_request: NextRequest, _entries: Array<[string, string]>): NextResponse {
+  return nextWithoutHeaderClone();
 }
 
 function rewriteWithHeaders(
   request: NextRequest,
   target: string,
-  entries: Array<[string, string]>
+  _entries: Array<[string, string]>
 ): NextResponse {
-  const headers = new Headers(request.headers);
-  for (let i = 0; i < entries.length; i++) {
-    headers.set(entries[i][0], entries[i][1]);
-  }
-  return NextResponse.rewrite(new URL(target, request.url), { request: { headers } });
+  return rewriteDirect(request, target);
 }
 
 function notFoundSubdomainResponse(request: NextRequest): NextResponse {
@@ -253,17 +253,13 @@ async function handleRouting(
   const rawAccept = request.headers.get("accept");
   const wantsMarkdown =
     pathname.endsWith(".md") ||
-    (rawAccept !== null &&
-      (rawAccept.includes("text/markdown") || rawAccept.toLowerCase().includes("text/markdown")));
+    (rawAccept !== null && rawAccept.toLowerCase().includes("text/markdown"));
 
   if (wantsMarkdown && !isPrivateOrTalkPath(pathname, portal)) {
     const mdUrl = new URL("/api/ai/markdown", request.url);
     mdUrl.searchParams.set("path", pathname);
     mdUrl.searchParams.set("host", rawHost);
-    return rewriteWithHeaders(request, mdUrl.toString(), [
-      ["x-ai-path", pathname],
-      ["x-ai-host", rawHost],
-    ]);
+    return NextResponse.rewrite(mdUrl);
   }
 
   const getSubdomainRedirect = (
@@ -693,6 +689,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|_vercel|opengraph-image|twitter-image|favicon\\.ico|icon\\.png|icon\\.svg|apple-icon\\.png|apple-touch-icon\\.png|og-image\\.png|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\.(?:jpg|jpeg|gif|png|webp|avif|svg|ico|pdf|mp4|webm|json|woff|woff2|ttf|otf|eot|glb|gltf|mp3|wav|ogg|xml|txt|map|css|js)$).*)",
+    "/((?!api|_next/static|_next/image|_next/data|_vercel|\\.well-known|opengraph-image|twitter-image|favicon\\.ico|icon\\.png|icon\\.svg|apple-icon\\.png|apple-touch-icon\\.png|og-image\\.png|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\.(?:jpg|jpeg|gif|png|webp|avif|svg|ico|pdf|mp4|webm|json|woff|woff2|ttf|otf|eot|glb|gltf|mp3|wav|ogg|xml|txt|map|css|js|exe|apk|msi|bin|zip|wasm|webmanifest)$).*)",
   ],
 };

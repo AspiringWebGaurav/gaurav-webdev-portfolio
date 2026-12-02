@@ -5,7 +5,6 @@ import type { PublicPortfolioProjection } from "@/types/portfolio";
 
 export const CRAWL_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-  Vary: "Host, X-Forwarded-Host",
 } as const;
 
 const AI_AND_SEARCH_AGENTS = [

@@ -1,1 +1,1 @@
-export { default, metadata } from "../../downex/uninstalled/page";
+export { default, metadata, dynamic, revalidate } from "../../downex/uninstalled/page";

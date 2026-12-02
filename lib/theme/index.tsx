@@ -202,15 +202,17 @@ export function ThemeProvider({
       );
     } catch {}
 
-    // 6. Asynchronous server confirmation (fire-and-forget, non-blocking)
-    fetch("/api/theme", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: validTheme }),
-    }).catch(() => {
-      // API failure resilience: UI and synchronous cookie are authoritative and never reverted
-    });
-  }, [applyThemeToDOM]);
+    // 6. Asynchronous server confirmation only on isolated *.localhost origins (production uses wildcard cookie directly)
+    if (isLocalhostIsolatedOrigin()) {
+      fetch("/api/theme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: validTheme }),
+      }).catch(() => {
+        // API failure resilience: UI and synchronous cookie are authoritative and never reverted
+      });
+    }
+  }, [applyThemeToDOM, isLocalhostIsolatedOrigin]);
 
   // Synchronize on mount from URL param / pre-paint handoff / shared server state
   useEffect(() => {

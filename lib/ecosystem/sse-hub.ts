@@ -2,35 +2,75 @@ import type { Database } from "firebase-admin/database";
 import { filterActiveNotices, normalizeNotices } from "@/lib/downex/notices";
 import { normalizeAppMachinesMap, type EcosystemAppKey } from "./app-admin";
 
-// Hobby Fluid Compute allows up to 300s maxDuration: rotating at 275s avoids
-// unnecessary 52s reconnect storms while keeping connections completely seamless.
-const STREAM_ROTATE_MS = 275_000;
-const KEEPALIVE_INTERVAL_MS = 95_000;
-const PRESENCE_STALE_MS = 600_000;
-const CHANNEL_LINGER_MS = 30_000;
+// Hobby Fluid Compute allows up to 300s maxDuration: rotating at 285s avoids
+// unnecessary reconnect storms while maintaining a 15s shutdown safety buffer.
+const STREAM_ROTATE_MS = 285_000;
+const KEEPALIVE_INTERVAL_MS = 140_000;
+const PRESENCE_STALE_MS = 1_800_000; // 30 minutes
+const CHANNEL_ROTATION_LINGER_MS = 18_000;
 const CLIENT_RETRY_MS = 15_000;
 const ADMIN_RETRY_MS = 10_000;
+const ADMIN_MACHINES_DEBOUNCE_MS = 1_500;
+const MAX_PRESENCE_CACHE_ENTRIES = 512;
 
 interface SharedChannel {
   lastSerialized: string | null;
   subscribers: Set<(serialized: string) => void>;
   detachTimer: ReturnType<typeof setTimeout> | null;
+  debounceTimer: ReturnType<typeof setTimeout> | null;
   detach: () => void;
 }
 
-// Multiplex & retain RTDB listeners briefly across reconnect rotations in a warm Fluid container
-const sharedChannels = new Map<string, SharedChannel>();
+interface PresenceCacheEntry {
+  lastSyncedAt: number;
+  lastIp: string;
+}
 
-// In-memory presence debounce so 275s SSE rotations skip RTDB once/update reads & writes
-const presenceSyncCache = new Map<string, { lastSyncedAt: number; lastIp: string }>();
+interface EcosystemSseGlobalState {
+  sharedChannels: Map<string, SharedChannel>;
+  presenceSyncCache: Map<string, PresenceCacheEntry>;
+}
+
+const sseGlobal = globalThis as unknown as {
+  __gpEcosystemSseState?: EcosystemSseGlobalState;
+};
+
+const sseState: EcosystemSseGlobalState = sseGlobal.__gpEcosystemSseState ?? {
+  sharedChannels: new Map<string, SharedChannel>(),
+  presenceSyncCache: new Map<string, PresenceCacheEntry>(),
+};
+sseGlobal.__gpEcosystemSseState = sseState;
+
+// Persist across route chunks in a warm Fluid container via globalThis
+const { sharedChannels, presenceSyncCache } = sseState;
+
+export function markClientPresenceSynced(
+  rtdbBase: string,
+  hwid: string,
+  clientIp: string
+): void {
+  const presenceKey = `${rtdbBase}:${hwid}`;
+  if (
+    presenceSyncCache.size >= MAX_PRESENCE_CACHE_ENTRIES &&
+    !presenceSyncCache.has(presenceKey)
+  ) {
+    const oldestKey = presenceSyncCache.keys().next().value;
+    if (oldestKey) presenceSyncCache.delete(oldestKey);
+  }
+  presenceSyncCache.set(presenceKey, {
+    lastSyncedAt: Date.now(),
+    lastIp: clientIp || "unknown",
+  });
+}
 
 function subscribeSharedRtdbPath(
   db: Database,
   channelKey: string,
   rtdbPath: string,
   serialize: (rawVal: unknown) => string,
-  onData: (serialized: string) => void
-): () => void {
+  onData: (serialized: string) => void,
+  debounceMs = 0
+): (lingerMs?: number) => void {
   let channel = sharedChannels.get(channelKey);
 
   if (!channel) {
@@ -40,12 +80,12 @@ function subscribeSharedRtdbPath(
       lastSerialized: null,
       subscribers,
       detachTimer: null,
+      debounceTimer: null,
       detach: () => {},
     };
 
-    const listener = ref.on("value", (snapshot) => {
+    const flushSnapshot = (raw: unknown) => {
       try {
-        const raw = snapshot.exists() ? snapshot.val() : null;
         const nextSerialized = serialize(raw);
         if (nextSerialized === createdChannel.lastSerialized) return;
         createdChannel.lastSerialized = nextSerialized;
@@ -55,9 +95,28 @@ function subscribeSharedRtdbPath(
       } catch {
         // Ignore transient snapshot parse error
       }
+    };
+
+    const listener = ref.on("value", (snapshot) => {
+      const raw = snapshot.exists() ? snapshot.val() : null;
+      if (debounceMs > 0 && createdChannel.lastSerialized !== null) {
+        if (createdChannel.debounceTimer !== null) {
+          clearTimeout(createdChannel.debounceTimer);
+        }
+        createdChannel.debounceTimer = setTimeout(() => {
+          createdChannel.debounceTimer = null;
+          flushSnapshot(raw);
+        }, debounceMs);
+        return;
+      }
+      flushSnapshot(raw);
     });
 
     createdChannel.detach = () => {
+      if (createdChannel.debounceTimer !== null) {
+        clearTimeout(createdChannel.debounceTimer);
+        createdChannel.debounceTimer = null;
+      }
       try {
         ref.off("value", listener);
       } catch {}
@@ -75,17 +134,29 @@ function subscribeSharedRtdbPath(
     onData(channel.lastSerialized);
   }
 
-  return () => {
+  return (lingerMs = 0) => {
     const current = sharedChannels.get(channelKey);
     if (!current) return;
     current.subscribers.delete(onData);
-    if (current.subscribers.size === 0 && current.detachTimer === null) {
+    if (current.subscribers.size > 0) return;
+
+    if (lingerMs <= 0) {
+      if (current.detachTimer !== null) {
+        clearTimeout(current.detachTimer);
+        current.detachTimer = null;
+      }
+      sharedChannels.delete(channelKey);
+      current.detach();
+      return;
+    }
+
+    if (current.detachTimer === null) {
       current.detachTimer = setTimeout(() => {
         const latest = sharedChannels.get(channelKey);
         if (!latest || latest.subscribers.size > 0) return;
         sharedChannels.delete(channelKey);
         latest.detach();
-      }, CHANNEL_LINGER_MS);
+      }, lingerMs);
     }
   };
 }
@@ -162,10 +233,7 @@ export function createAppClientSseResponse(
                 ? clientIp
                 : (existing.last_ip as string | undefined) || "unknown";
 
-            presenceSyncCache.set(presenceKey, {
-              lastSyncedAt: now,
-              lastIp: resolvedIp,
-            });
+            markClientPresenceSynced(rtdbBase, hwid, resolvedIp);
 
             const alreadyFresh =
               existing.hwid === hwid &&
@@ -269,9 +337,12 @@ export function createAppClientSseResponse(
         clearInterval(keepaliveInterval);
         clearTimeout(rotateTimer);
         onSignalAbort.removeEventListener("abort", handleAbort);
-        unsubDirective();
-        unsubMachine();
-        unsubscribeNotices();
+
+        // Retain shared RTDB channels briefly only on planned rotation; detach immediately on client exit
+        const lingerMs = isRotation ? CHANNEL_ROTATION_LINGER_MS : 0;
+        unsubDirective(lingerMs);
+        unsubMachine(lingerMs);
+        unsubscribeNotices(lingerMs);
 
         if (!isRotation) {
           presenceSyncCache.delete(presenceKey);
@@ -370,7 +441,8 @@ export function createAppAdminSseResponse(
           if (isClosed || serialized === lastMachinesSig) return;
           lastMachinesSig = serialized;
           sendRaw(`event: machines\ndata: ${serialized}\n\n`);
-        }
+        },
+        ADMIN_MACHINES_DEBOUNCE_MS
       );
 
       let lastNoticesSig = "";
@@ -399,14 +471,15 @@ export function createAppAdminSseResponse(
         cleanup(true);
       }, STREAM_ROTATE_MS);
 
-      cleanup = () => {
+      cleanup = (isRotation = false) => {
         if (isClosed) return;
         isClosed = true;
         clearInterval(keepaliveInterval);
         clearTimeout(rotateTimer);
         onSignalAbort.removeEventListener("abort", handleAbort);
-        unsubMachines();
-        unsubNotices();
+        const lingerMs = isRotation ? CHANNEL_ROTATION_LINGER_MS : 0;
+        unsubMachines(lingerMs);
+        unsubNotices(lingerMs);
         try {
           controller.close();
         } catch {}

@@ -37,6 +37,7 @@ import {
 import {
   createAppAdminSseResponse,
   createAppClientSseResponse,
+  markClientPresenceSynced,
 } from "./sse-hub";
 
 const CLIENT_CORS_HEADERS: Record<string, string> = {
@@ -168,28 +169,47 @@ export async function handleAppAttestPost(
       typeof existing?.ban_reason === "string" ? existing.ban_reason : undefined;
     const clientIp = extractClientIp(req);
 
-    const payload: Record<string, unknown> = {
-      hwid,
-      version:
-        typeof body.version === "string" && body.version.trim()
-          ? body.version.trim()
-          : (existing?.version as string | undefined) || "0.0.1",
-      os:
-        typeof body.os === "string" && body.os.trim()
-          ? body.os.trim()
-          : (existing?.os as string | undefined) || "Windows 11 x64",
-      first_seen: Number(existing?.first_seen || now),
-      last_seen: now,
-      last_ip:
-        clientIp !== "unknown"
-          ? clientIp
-          : (existing?.last_ip as string | undefined) || "unknown",
-      is_banned: isBanned,
-      is_connected: existing?.is_connected === true,
-      ban_reason: banReason || null,
-    };
+    const resolvedIp =
+      clientIp !== "unknown"
+        ? clientIp
+        : (existing?.last_ip as string | undefined) || "unknown";
+    const resolvedVersion =
+      typeof body.version === "string" && body.version.trim()
+        ? body.version.trim()
+        : (existing?.version as string | undefined) || "0.0.1";
+    const resolvedOs =
+      typeof body.os === "string" && body.os.trim()
+        ? body.os.trim()
+        : (existing?.os as string | undefined) || "Windows 11 x64";
+    const existingLastSeen = Number(existing?.last_seen || 0);
+    const shouldWriteMachine =
+      !existing ||
+      existing.hwid !== hwid ||
+      existing.version !== resolvedVersion ||
+      existing.os !== resolvedOs ||
+      existing.last_ip !== resolvedIp ||
+      Boolean(existing.is_banned) !== isBanned ||
+      (existing.ban_reason || null) !== (banReason || null) ||
+      existing.is_connected !== true ||
+      now - existingLastSeen >= 600_000;
 
-    await rtdbDataSource.setValue(machinePath, payload);
+    if (shouldWriteMachine) {
+      const payload: Record<string, unknown> = {
+        hwid,
+        version: resolvedVersion,
+        os: resolvedOs,
+        first_seen: Number(existing?.first_seen || now),
+        last_seen: now,
+        last_ip: resolvedIp,
+        is_banned: isBanned,
+        is_connected: true,
+        ban_reason: banReason || null,
+      };
+      await rtdbDataSource.setValue(machinePath, payload);
+    }
+
+    // Seed shared SSE presence cache so immediate EventSource connection skips redundant RTDB reads
+    markClientPresenceSynced(cfg.rtdbBase, hwid, resolvedIp);
 
     const notices = filterActiveNotices(normalizeNotices(rawNotices));
 

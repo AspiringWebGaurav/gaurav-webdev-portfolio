@@ -9,35 +9,40 @@ import {
   getRecruiterSessionFromCookies,
   createClearRecruiterSessionCookieHeader,
 } from "@/lib/recruiter/services/recruiter-auth.service";
-import { recruiterRepository } from "@/lib/dal/repositories/recruiter.repository";
 
 export async function GET() {
   try {
     const session = await getRecruiterSessionFromCookies();
 
     if (!session.isValid || !session.payload) {
-      return NextResponse.json({
-        ok: true,
-        data: {
-          authenticated: false,
-          recruiter: null,
-          reason: session.error || null,
+      return NextResponse.json(
+        {
+          ok: true,
+          data: {
+            authenticated: false,
+            recruiter: null,
+            reason: session.error || null,
+          },
         },
-      });
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
     }
 
-    return NextResponse.json({
-      ok: true,
-      data: {
-        authenticated: true,
-        recruiter: {
-          id: session.payload.recruiterId,
-          email: session.payload.email,
-          name: session.payload.name,
-          company: session.payload.company,
+    return NextResponse.json(
+      {
+        ok: true,
+        data: {
+          authenticated: true,
+          recruiter: {
+            id: session.payload.recruiterId,
+            email: session.payload.email,
+            name: session.payload.name,
+            company: session.payload.company,
+          },
         },
       },
-    });
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (err) {
     console.error("[GET /api/contact-portal/auth/session] Error:", err);
     return NextResponse.json({
@@ -55,7 +60,8 @@ export async function DELETE() {
     const session = await getRecruiterSessionFromCookies();
 
     if (session.payload?.sessionId) {
-      // Mark session revoked in Firestore
+      // Lazy-load Firestore repository only when explicitly revoking an active session
+      const { recruiterRepository } = await import("@/lib/dal/repositories/recruiter.repository");
       await recruiterRepository.revokeSession(session.payload.sessionId);
     }
 
