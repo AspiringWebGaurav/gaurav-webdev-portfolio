@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { PcSuiteBundleLink } from "@/components/hub/PcSuiteBundleLink";
 import { EcosystemLink } from "@/components/ui/EcosystemLink";
 import CpMarketingLayer from "./CpMarketingLayer";
 
@@ -213,6 +214,7 @@ export default function CpClient({
                     <strong>Production Base Release:</strong> Verified native Windows installer streamed directly from Cloudflare R2 Global Edge CDN.
                   </span>
                 </div>
+                <PcSuiteBundleLink className="mt-2.5 justify-start" />
 
                 {/* SHA-256 Checksum Card */}
                 <div className="my-4 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">

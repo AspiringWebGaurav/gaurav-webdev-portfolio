@@ -44,6 +44,7 @@ interface HubShellProps {
   heroEyebrow: string;
   heroTitle: React.ReactNode;
   heroDescription: string;
+  heroExtra?: React.ReactNode;
   secondaryNav: {
     label: string;
     url: string;
@@ -135,6 +136,7 @@ export function HubShell({
   heroEyebrow,
   heroTitle,
   heroDescription,
+  heroExtra,
   secondaryNav,
   spotlightFill,
   items,
@@ -269,6 +271,7 @@ export function HubShell({
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed line-clamp-2 sm:line-clamp-none">
               {heroDescription}
             </p>
+            {heroExtra}
           </div>
 
           {/* Balanced Hub Card Grid */}

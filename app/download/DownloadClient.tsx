@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { EcosystemLink } from "@/components/ui/EcosystemLink";
 import MarketingLayer from "./MarketingLayer";
+import { PcSuiteBundleLink } from "@/components/hub/PcSuiteBundleLink";
 
 export type DetectedPlatform = "windows" | "android" | "ios" | "mac" | "linux" | "other";
 
@@ -639,6 +640,7 @@ export default function DownloadClient({
                     <span>{copiedHash ? "Copied" : "SHA-256"}</span>
                   </button>
                 </div>
+                <PcSuiteBundleLink className="mt-2 pt-2 border-t border-zinc-200/50 dark:border-zinc-800/50 justify-start" />
               </div>
             </div>
 

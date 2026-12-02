@@ -21,6 +21,7 @@ import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
 import { AppLegalLink } from "@/components/apps/AppLegalLayout";
+import { PcSuiteBundleLink } from "@/components/hub/PcSuiteBundleLink";
 
 const WEB_APP_URL = "https://gpnotes.eu.cc";
 const UNIFIED_HUB_URL = "https://gpnotes.eu.cc/download";
@@ -211,6 +212,7 @@ export default function GpnPortalClient({
             <ExternalLink className="w-3 h-3" />
           </a>
         </div>
+        <PcSuiteBundleLink className="mt-2" />
 
         {showHash && (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-[10px] sm:text-[11px] font-mono text-slate-700 dark:text-slate-300 max-w-full">

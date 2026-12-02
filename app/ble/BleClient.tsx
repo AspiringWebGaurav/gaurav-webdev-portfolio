@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { PcSuiteBundleLink } from "@/components/hub/PcSuiteBundleLink";
 import { EcosystemLink } from "@/components/ui/EcosystemLink";
 import BleMarketingLayer from "./BleMarketingLayer";
 
@@ -185,6 +186,7 @@ export default function BleClient({
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
+              <PcSuiteBundleLink className="justify-start" />
 
               <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">

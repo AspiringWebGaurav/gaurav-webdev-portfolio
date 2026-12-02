@@ -16,6 +16,7 @@ import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
 import { AppLegalLink } from "@/components/apps/AppLegalLayout";
+import { PcSuiteBundleLink } from "@/components/hub/PcSuiteBundleLink";
 
 const WEB_APP_URL = "https://send2me.eu.cc";
 
@@ -152,6 +153,7 @@ export default function Send2MePortalClient(props: Send2MePortalClientProps) {
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
           <span>Send2MeSetup.exe &bull; Windows 10/11 x64 &bull; SHA-256: fca7e622...674bbc</span>
         </div>
+        <PcSuiteBundleLink className="mt-2" />
 
         {/* 3 Benefit Cards */}
         <div className="mt-5 sm:mt-7 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5 w-full text-left max-w-3xl">

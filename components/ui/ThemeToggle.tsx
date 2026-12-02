@@ -34,6 +34,11 @@ export function ThemeToggle({
     pathname.startsWith("/contact/") ||
     pathname.startsWith("/download") ||
     pathname.startsWith("/downex") ||
+    pathname.startsWith("/cp") ||
+    pathname.startsWith("/ble") ||
+    pathname.startsWith("/sm") ||
+    pathname.startsWith("/gpn") ||
+    pathname.startsWith("/send2me") ||
     pathname.startsWith("/apps") ||
     pathname.startsWith("/services") ||
     pathname.startsWith("/resume") ||
@@ -58,6 +63,11 @@ export function ThemeToggle({
         host.includes("downex.") ||
         host.startsWith("cp.") ||
         host.includes("cp.apps.") ||
+        host.startsWith("ble.") ||
+        host.startsWith("sm.") ||
+        host.startsWith("gpn.") ||
+        host.startsWith("send2me.") ||
+        host.startsWith("s2m.") ||
         host.startsWith("apps.") ||
         host.includes("apps.") ||
         host.startsWith("services.") ||
@@ -78,8 +88,16 @@ export function ThemeToggle({
         pathname.startsWith("/resume") ||
         pathname.startsWith("/self") ||
         pathname.startsWith("/cp") ||
+        pathname.startsWith("/ble") ||
+        pathname.startsWith("/sm") ||
+        pathname.startsWith("/gpn") ||
+        pathname.startsWith("/send2me") ||
         pathname.startsWith("/admin");
+      const hasInlineToggle =
+        variant === "floating" &&
+        Boolean(document.querySelector('[data-inline-theme-toggle="true"]'));
       const hasSuppressedAttr = Boolean(
+        hasInlineToggle ||
         document.querySelector('[data-portal="talk"]') ||
         document.querySelector('[data-portal-type="recruiter"]') ||
         document.querySelector('[data-portal="recruiter"]') ||
@@ -87,12 +105,20 @@ export function ThemeToggle({
         document.querySelector('[data-portal="downex"]') ||
         document.querySelector('[data-portal="cp"]') ||
         document.querySelector('[data-portal="cp-download"]') ||
+        document.querySelector('[data-portal="ble"]') ||
+        document.querySelector('[data-portal="sm"]') ||
+        document.querySelector('[data-portal="gpn"]') ||
+        document.querySelector('[data-portal="send2me"]') ||
         document.querySelector('[data-portal="apps-hub"]') ||
         document.querySelector('[data-portal="services-hub"]') ||
         document.documentElement.getAttribute("data-portal") === "download" ||
         document.documentElement.getAttribute("data-portal") === "downex" ||
         document.documentElement.getAttribute("data-portal") === "cp" ||
         document.documentElement.getAttribute("data-portal") === "cp-download" ||
+        document.documentElement.getAttribute("data-portal") === "ble" ||
+        document.documentElement.getAttribute("data-portal") === "sm" ||
+        document.documentElement.getAttribute("data-portal") === "gpn" ||
+        document.documentElement.getAttribute("data-portal") === "send2me" ||
         document.documentElement.getAttribute("data-portal") === "apps-hub" ||
         document.documentElement.getAttribute("data-portal") === "services-hub" ||
         document.querySelector('[data-portal="true"]') ||
@@ -103,6 +129,12 @@ export function ThemeToggle({
     };
 
     setIsPortalSuppressed(checkPortalSuppression());
+    let rafId = 0;
+    if (variant === "floating" && typeof window !== "undefined") {
+      rafId = window.requestAnimationFrame(() => {
+        setIsPortalSuppressed(checkPortalSuppression());
+      });
+    }
 
     const handleModalState = (e?: Event) => {
       const customEvent = e as CustomEvent<{ isOpen?: boolean }> | undefined;
@@ -129,6 +161,7 @@ export function ThemeToggle({
     }
 
     return () => {
+      if (rafId && typeof window !== "undefined") window.cancelAnimationFrame(rafId);
       if (phase1TimerRef.current) clearTimeout(phase1TimerRef.current);
       if (phase2TimerRef.current) clearTimeout(phase2TimerRef.current);
       if (doneTimerRef.current) clearTimeout(doneTimerRef.current);
@@ -140,7 +173,7 @@ export function ThemeToggle({
         document.documentElement.classList.remove("theme-transitioning");
       }
     };
-  }, [pathname]);
+  }, [pathname, variant]);
 
   const isDark = mounted ? resolvedTheme === "dark" : true;
 
@@ -328,6 +361,7 @@ export function ThemeToggle({
         type="button"
         onClick={toggleTheme}
         disabled={isTransitioning || isHidden}
+        data-inline-theme-toggle={variant === "inline" ? "true" : undefined}
         whileHover={!isTransitioning && !isHidden ? { scale: 1.08 } : undefined}
         whileTap={!isTransitioning && !isHidden ? { scale: 0.92 } : undefined}
         aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { HubShell, type HubCardItem } from "@/components/hub/HubShell";
+import { PcSuiteBundleLink } from "@/components/hub/PcSuiteBundleLink";
 
 const PC_APPS: HubCardItem[] = [
   {
@@ -172,6 +173,7 @@ export default function AppsHubPage() {
         </>
       }
       heroDescription="Native Rust, Tauri, and Win32 tools crafted for speed, offline privacy, and quiet system integration."
+      heroExtra={<PcSuiteBundleLink className="mt-3" />}
       secondaryNav={{
         label: "Services",
         url: "https://services.gauravpatil.site",
@@ -182,6 +184,7 @@ export default function AppsHubPage() {
       scrollable
       footerLabel="PC Apps & Tools Suite"
       footerLinks={[
+        { label: "pc suite (.exe)", url: "https://gphost.eu.cc/raw/WkL2sDK3iGCD" },
         { label: "services", url: "https://services.gauravpatil.site" },
         { label: "resume", url: "https://resume.services.gauravpatil.site" },
         { label: "contact", url: "https://contact.services.gauravpatil.site" },
