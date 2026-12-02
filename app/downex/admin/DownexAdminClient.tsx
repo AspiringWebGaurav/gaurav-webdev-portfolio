@@ -479,7 +479,7 @@ export default function DownexAdminClient({
     } catch {} finally {
       setIsUiStateHydrated(true);
     }
-  }, [initialTab]);
+  }, [initialTab, SIDEBAR_COLLAPSED_KEY, STORAGE_UI_STATE_KEY]);
 
   // Persist entire Admin Panel UI state continuously & sync URL tab parameter cleanly
   useEffect(() => {
@@ -544,6 +544,7 @@ export default function DownexAdminClient({
     previewDark,
     authEmail,
     session,
+    STORAGE_UI_STATE_KEY,
   ]);
 
   const toggleSidebarCollapse = useCallback(() => {
@@ -554,7 +555,7 @@ export default function DownexAdminClient({
       } catch {}
       return next;
     });
-  }, []);
+  }, [SIDEBAR_COLLAPSED_KEY]);
 
   // Downex Keyboard Shortcuts: Ctrl+B / F8 (sidebar), Ctrl+K / '/' (search)
   useEffect(() => {
@@ -669,7 +670,7 @@ export default function DownexAdminClient({
       .finally(() => {
         setIsHydrating(false);
       });
-  }, [initialSession, token]);
+  }, [initialSession, token, STORAGE_SESSION_KEY, STORAGE_TOKEN_KEY, ui.apiBase.session]);
 
   // Fetch Latest Devices
   const fetchMachines = useCallback(async () => {
@@ -704,7 +705,7 @@ export default function DownexAdminClient({
       setIsLoading(false);
       setTimeout(() => setActionFeedback(null), 2800);
     }
-  }, [session, token]);
+  }, [session, token, STORAGE_TOKEN_KEY, ui.apiBase.machines]);
 
   // Live SSE Stream (automatically pauses when browser tab stays hidden > 8s to preserve Vercel Fluid CPU)
   useEffect(() => {
@@ -801,7 +802,7 @@ export default function DownexAdminClient({
       }
       closeStream();
     };
-  }, [session, token]);
+  }, [session, token, STORAGE_TOKEN_KEY, ui.apiBase.stream]);
 
   // Cross-Tab Sync & Activity Tracking
   useEffect(() => {
@@ -846,7 +847,7 @@ export default function DownexAdminClient({
       window.removeEventListener("keydown", recordActivity);
       window.removeEventListener("touchstart", recordActivity);
     };
-  }, []);
+  }, [STORAGE_LAST_ACTIVE_KEY, STORAGE_SESSION_KEY, STORAGE_TOKEN_KEY]);
 
   // OTP Countdown Ticker
   useEffect(() => {
