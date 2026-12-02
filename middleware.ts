@@ -11,6 +11,7 @@ const APPS_HUB_HOST = "apps.gauravpatil.site";
 const SERVICES_HUB_HOST = "services.gauravpatil.site";
 
 const CP_APP_HOST = "cp.apps.gauravpatil.site";
+const BLE_APP_HOST = "ble.apps.gauravpatil.site";
 const DOWNEX_APP_HOST = "downex.apps.gauravpatil.site";
 const SM_APP_HOST = "sm.apps.gauravpatil.site";
 const GPN_APP_HOST = "gpn.apps.gauravpatil.site";
@@ -32,6 +33,7 @@ type PortalId =
   | "apps"
   | "services"
   | "cp"
+  | "ble"
   | "downex"
   | "sm"
   | "gpn"
@@ -45,6 +47,7 @@ const PROD_PORTAL_MAP: Record<string, PortalId> = {
   [APPS_HUB_HOST]: "apps",
   [SERVICES_HUB_HOST]: "services",
   [CP_APP_HOST]: "cp",
+  [BLE_APP_HOST]: "ble",
   [DOWNEX_APP_HOST]: "downex",
   "downex.gauravpatil.site": "downex",
   [SM_APP_HOST]: "sm",
@@ -60,6 +63,7 @@ const DEV_SUBDOMAIN_MAP: Record<string, PortalId> = {
   apps: "apps",
   services: "services",
   cp: "cp",
+  ble: "ble",
   downex: "downex",
   sm: "sm",
   gpn: "gpn",
@@ -79,6 +83,7 @@ const AI_PASSTHROUGH_PATHS = new Set([
 ]);
 
 const CP_LEGAL_SLUGS = new Set(["/terms", "/privacy", "/how-to-use", "/aou", "/acceptable-use", "/uninstalled"]);
+const BLE_LEGAL_SLUGS = new Set(["/terms", "/privacy", "/how-to-use", "/aou", "/uninstalled"]);
 const SM_GPN_LEGAL_SLUGS = new Set(["/docs", "/uninstalled", "/how-to-use", "/terms", "/privacy", "/aou"]);
 const SEND2ME_LEGAL_SLUGS = new Set(["/docs", "/how-to-use", "/terms", "/privacy", "/aou", "/aup", "/uninstalled"]);
 const DOWNEX_ALLOWED_EXACT = new Set([
@@ -307,6 +312,19 @@ async function handleRouting(
       return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-cp-portal", "true"]]);
     }
 
+    if (portal === "ble") {
+      if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return NextResponse.next();
+      if (pathname === "/ble" || pathname === "/ble/") {
+        return NextResponse.redirect(new URL(`/${search}`, request.url), 301);
+      }
+      const allowed = matchesAnyPrefix(pathname, BLE_LEGAL_SLUGS) || isStaticOrAssetPath(pathname, "/brand");
+      if (pathname !== "/" && !allowed) {
+        return notFoundSubdomainResponse(request);
+      }
+      const targetPath = pathname === "/" ? "/ble" : pathname.startsWith("/ble") ? pathname : `/ble${pathname}`;
+      return rewriteWithHeaders(request, `${targetPath}${search}`, [["x-is-ble-portal", "true"]]);
+    }
+
     if (portal === "downex") {
       if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return NextResponse.next();
       if (pathname === "/download" || pathname === "/download/" || pathname === "/downex" || pathname === "/downex/") {
@@ -531,6 +549,10 @@ async function handleRouting(
   if (rootPrefix === "/cp") {
     if (isBareLocal) return nextWithHeaders(request, [["x-is-cp-portal", "true"]]);
     return getSubdomainRedirect(CP_APP_HOST, "cp.apps.localhost", pathname.replace(/^\/cp/, "") || "/");
+  }
+  if (rootPrefix === "/ble") {
+    if (isBareLocal) return nextWithHeaders(request, [["x-is-ble-portal", "true"]]);
+    return getSubdomainRedirect(BLE_APP_HOST, "ble.apps.localhost", pathname.replace(/^\/ble/, "") || "/");
   }
   if (rootPrefix === "/download" || rootPrefix === "/downex") {
     if (isBareLocal) return nextWithHeaders(request, [["x-is-download-portal", "true"]]);

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Download, Copy, Clock, BookOpen, ArrowLeftRight } from "lucide-react";
+import { Download, Copy, Clock, BookOpen, ArrowLeftRight, BatteryCharging } from "lucide-react";
 import { HubShell, type HubCardItem } from "@/components/hub/HubShell";
 
 const PC_APPS: HubCardItem[] = [
@@ -42,6 +42,25 @@ const PC_APPS: HubCardItem[] = [
     },
     features: ["Win32 Native", "4MB IOCP", "Zero Freeze"],
     icon: <Copy className="w-4 h-4 sm:w-5 sm:h-5" />,
+  },
+  {
+    id: "ble",
+    title: "BLE",
+    hostLabel: "ble.apps",
+    fullHost: "ble.apps.gauravpatil.site",
+    href: "https://ble.apps.gauravpatil.site",
+    external: true,
+    subtitle: "Battery Lock Engine",
+    description:
+      "Minimalist Windows system-tray utility that locks laptop charging at 60% (or custom 1–90%) and monitors live battery health with zero bloat.",
+    ctaLabel: "Open BLE",
+    tone: "emerald",
+    status: {
+      label: "Live · v0.0.1",
+      state: "live",
+    },
+    features: ["60% Lock", "System Tray", "Zero Bloat"],
+    icon: <BatteryCharging className="w-4 h-4 sm:w-5 sm:h-5" />,
   },
   {
     id: "sm",
