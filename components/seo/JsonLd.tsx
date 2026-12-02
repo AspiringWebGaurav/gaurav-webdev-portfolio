@@ -137,6 +137,23 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
     publisher: { "@id": `${baseUrl}/#person` },
   };
 
+  const bleProductEntity = {
+    "@type": "SoftwareApplication",
+    "@id": "https://ble.apps.gauravpatil.site/#software",
+    name: "BLE — Battery Lock Engine",
+    alternateName: ["BLE", "Battery Lock Engine"],
+    url: "https://ble.apps.gauravpatil.site",
+    downloadUrl: "https://gphost.eu.cc/raw/hHXVijJBwWML",
+    softwareVersion: "0.0.1",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows 10, Windows 11",
+    isAccessibleForFree: true,
+    description:
+      "Minimalist Windows system-tray utility that locks laptop battery charging at 60% (or custom 1–90%) and monitors live battery health with zero bloat.",
+    author: { "@id": `${baseUrl}/#person` },
+    publisher: { "@id": `${baseUrl}/#person` },
+  };
+
   const scheduleMeEntity = {
     "@type": "SoftwareApplication",
     "@id": "https://sm.apps.gauravpatil.site/#software",
@@ -216,6 +233,7 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
       personEntity,
       downexProductEntity,
       cpProductEntity,
+      bleProductEntity,
       scheduleMeEntity,
       gpnNotesEntity,
       send2MeEntity,

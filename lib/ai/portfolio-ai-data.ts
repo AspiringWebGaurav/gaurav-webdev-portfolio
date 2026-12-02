@@ -20,6 +20,7 @@ export type SubdomainKey =
   | "services"
   | "downex"
   | "cp"
+  | "ble"
   | "sm"
   | "gpn"
   | "send2me"
@@ -34,6 +35,7 @@ export const SUBDOMAIN_ORIGINS: Record<SubdomainKey, string> = {
   services: "https://services.gauravpatil.site",
   downex: "https://downex.apps.gauravpatil.site",
   cp: "https://cp.apps.gauravpatil.site",
+  ble: "https://ble.apps.gauravpatil.site",
   sm: "https://sm.apps.gauravpatil.site",
   gpn: "https://gpn.apps.gauravpatil.site",
   send2me: "https://s2m.apps.gauravpatil.site",
@@ -60,6 +62,13 @@ export function resolvePortfolioSubdomainKey(rawHost: string): SubdomainKey {
     host.startsWith("cp.localhost")
   ) {
     return "cp";
+  }
+  if (
+    host === "ble.apps.gauravpatil.site" ||
+    host.startsWith("ble.apps.localhost") ||
+    host.startsWith("ble.localhost")
+  ) {
+    return "ble";
   }
   if (
     host === "sm.apps.gauravpatil.site" ||

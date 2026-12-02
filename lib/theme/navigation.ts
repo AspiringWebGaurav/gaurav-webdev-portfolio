@@ -150,6 +150,9 @@ export function getSubdomainUrl(
       } else if (host === "cp.apps.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `cp.apps.localhost${port}`;
+      } else if (host === "ble.apps.gauravpatil.site") {
+        url.protocol = "http:";
+        url.host = `ble.apps.localhost${port}`;
       } else if (host === "downex.apps.gauravpatil.site" || host === "downex.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `downex.apps.localhost${port}`;

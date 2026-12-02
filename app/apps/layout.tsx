@@ -73,7 +73,7 @@ const appsHubJsonLd = {
       url: "https://apps.gauravpatil.site",
       name: "Gaurav Patil — PC Apps & Windows Software Suite",
       description:
-        "Unified PC Apps and Desktop Engineering suite by Gaurav Patil featuring Downex, CP Engine, ScheduleMe, GPN Notes, and Send2Me.",
+        "Unified PC Apps and Desktop Engineering suite by Gaurav Patil featuring Downex, CP Engine, BLE, ScheduleMe, GPN Notes, and Send2Me.",
       author: {
         "@type": "Person",
         "@id": "https://gauravpatil.site/#person",
@@ -98,18 +98,24 @@ const appsHubJsonLd = {
           {
             "@type": "ListItem",
             position: 3,
+            name: "BLE — Battery Lock Engine",
+            url: "https://ble.apps.gauravpatil.site",
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
             name: "ScheduleMe — Windows Power Scheduler",
             url: "https://sm.apps.gauravpatil.site",
           },
           {
             "@type": "ListItem",
-            position: 4,
+            position: 5,
             name: "GPN Notes — Encrypted Local-First Workspace",
             url: "https://gpn.apps.gauravpatil.site",
           },
           {
             "@type": "ListItem",
-            position: 5,
+            position: 6,
             name: "Send2Me — Direct P2P File Transfer & Folder Sync",
             url: "https://s2m.apps.gauravpatil.site",
           },

@@ -143,7 +143,8 @@ export default function AppsHubPage() {
       }}
       spotlightFill="#8b5cf6"
       items={PC_APPS}
-      columns={5}
+      columns={3}
+      scrollable
       footerLabel="PC Apps & Tools Suite"
       footerLinks={[
         { label: "services", url: "https://services.gauravpatil.site" },

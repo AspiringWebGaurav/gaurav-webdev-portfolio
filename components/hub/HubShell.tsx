@@ -51,6 +51,7 @@ interface HubShellProps {
   spotlightFill: string;
   items: HubCardItem[];
   columns: 3 | 4 | 5;
+  scrollable?: boolean;
   footerLabel: string;
   footerLinks: HubFooterLink[];
 }
@@ -138,6 +139,7 @@ export function HubShell({
   spotlightFill,
   items,
   columns,
+  scrollable = false,
   footerLabel,
   footerLinks,
 }: HubShellProps) {
@@ -168,7 +170,11 @@ export function HubShell({
   return (
     <main
       data-portal={portalId}
-      className="relative w-full h-[100dvh] max-h-dvh flex flex-col justify-between overflow-hidden select-none bg-[#fafafa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 antialiased transition-colors duration-200"
+      className={`relative w-full ${
+        scrollable
+          ? "min-h-[100dvh] overflow-x-hidden"
+          : "h-[100dvh] max-h-dvh overflow-hidden"
+      } flex flex-col justify-between select-none bg-[#fafafa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 antialiased transition-colors duration-200`}
     >
       <LaunchpadHaptics />
 
@@ -242,7 +248,11 @@ export function HubShell({
       {/* =====================================================================
           CENTERED ONE-VIEW LAUNCHPAD STAGE (Zero Scroll, Compact Proportions)
           ===================================================================== */}
-      <div className="relative z-10 flex-1 min-h-0 w-full px-3.5 sm:px-6 lg:px-8 flex flex-col justify-center items-center overflow-hidden">
+      <div
+        className={`relative z-10 flex-1 w-full px-3.5 sm:px-6 lg:px-8 flex flex-col justify-center items-center ${
+          scrollable ? "py-6 sm:py-8" : "min-h-0 overflow-hidden"
+        }`}
+      >
         <div className={`w-full ${containerMaxWidth} flex flex-col items-center`}>
           {/* Hero Title Block */}
           <div
