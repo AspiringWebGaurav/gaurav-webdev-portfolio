@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { Download, Copy, Clock, BookOpen, ArrowLeftRight, BatteryCharging } from "lucide-react";
 import { HubShell, type HubCardItem } from "@/components/hub/HubShell";
 
 const PC_APPS: HubCardItem[] = [
@@ -22,7 +21,13 @@ const PC_APPS: HubCardItem[] = [
       state: "live",
     },
     features: ["Tauri v2", "32x Threads", "Auto Catch"],
-    icon: <Download className="w-4 h-4 sm:w-5 sm:h-5" />,
+    icon: (
+      <img
+        src="/brand/downex-logo.png"
+        alt="Downex"
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded"
+      />
+    ),
   },
   {
     id: "cp",
@@ -41,7 +46,13 @@ const PC_APPS: HubCardItem[] = [
       state: "live",
     },
     features: ["Win32 Native", "4MB IOCP", "Zero Freeze"],
-    icon: <Copy className="w-4 h-4 sm:w-5 sm:h-5" />,
+    icon: (
+      <img
+        src="/brand/cp-icon.png"
+        alt="CP Engine"
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded"
+      />
+    ),
   },
   {
     id: "ble",
@@ -60,7 +71,13 @@ const PC_APPS: HubCardItem[] = [
       state: "live",
     },
     features: ["60% Lock", "System Tray", "Zero Bloat"],
-    icon: <BatteryCharging className="w-4 h-4 sm:w-5 sm:h-5" />,
+    icon: (
+      <img
+        src="/brand/ble-logo.png"
+        alt="BLE"
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded"
+      />
+    ),
   },
   {
     id: "sm",
@@ -79,7 +96,13 @@ const PC_APPS: HubCardItem[] = [
       state: "live",
     },
     features: ["System Tray", "Auto-Start", "Zero Overhead"],
-    icon: <Clock className="w-4 h-4 sm:w-5 sm:h-5" />,
+    icon: (
+      <img
+        src="/brand/scheduleme-icon.svg"
+        alt="ScheduleMe"
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded"
+      />
+    ),
   },
   {
     id: "gpn",
@@ -98,7 +121,13 @@ const PC_APPS: HubCardItem[] = [
       state: "live",
     },
     features: ["Windows & Web", "Yjs CRDT", "E2EE SQLite"],
-    icon: <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />,
+    icon: (
+      <img
+        src="/brand/gpn-logo.svg"
+        alt="GPN Notes"
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded"
+      />
+    ),
   },
   {
     id: "send2me",
@@ -117,7 +146,13 @@ const PC_APPS: HubCardItem[] = [
       state: "live",
     },
     features: ["Rust + Tauri", "10GB P2P", "Live Sync"],
-    icon: <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />,
+    icon: (
+      <img
+        src="/brand/send2me-logo.png"
+        alt="Send2Me"
+        className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded"
+      />
+    ),
   },
 ];
 

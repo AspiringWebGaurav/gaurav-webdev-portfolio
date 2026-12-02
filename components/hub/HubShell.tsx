@@ -172,7 +172,7 @@ export function HubShell({
       data-portal={portalId}
       className={`relative w-full ${
         scrollable
-          ? "min-h-[100dvh] overflow-x-hidden"
+          ? "min-h-[100dvh] overflow-x-clip"
           : "h-[100dvh] max-h-dvh overflow-hidden"
       } flex flex-col justify-between select-none bg-[#fafafa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 antialiased transition-colors duration-200`}
     >
