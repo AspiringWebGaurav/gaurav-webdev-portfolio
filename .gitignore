@@ -222,7 +222,9 @@ Icon?
 # Scratch, Local QA & Temporary Testing Artifacts
 all-base-app/
 scratch/
-scripts/
+scripts/*
+!scripts/vault.mjs
+.vault_attempts
 .local-test-otp.json
 *.local-test-otp.json
 *.local.json
