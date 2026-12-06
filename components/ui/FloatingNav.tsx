@@ -14,7 +14,7 @@ import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
 
-const SECTIONS = ["about", "projects", "testimonials", "experience", "approach", "contact"] as const;
+const SECTIONS = ["about", "projects", "apps", "testimonials", "experience", "approach", "contact"] as const;
 
 export const FloatingNav = ({
   navItems,
@@ -66,6 +66,7 @@ export const FloatingNav = ({
   // =========================================================================
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (pathname !== "/") return;
 
     // Prevent browser native scroll restore from fighting dynamic React layout
     if ("scrollRestoration" in window.history) {
@@ -75,6 +76,7 @@ export const FloatingNav = ({
     const hashSection = window.location.hash.replace(/^#/, "").toLowerCase();
     const pathSection = window.location.pathname.replace(/^\//, "").toLowerCase();
     const currentSection =
+      hashSection === "projects-explore" ||
       SECTIONS.includes(hashSection as (typeof SECTIONS)[number])
         ? hashSection
         : SECTIONS.includes(pathSection as (typeof SECTIONS)[number])
@@ -103,18 +105,18 @@ export const FloatingNav = ({
     }
 
     const scrollToTarget = () => {
-      if (currentSection === "contact") {
-        window.scrollTo({
-          top: document.documentElement.scrollHeight,
-          behavior: "smooth",
-        });
-      } else if (currentSection) {
+      if (currentSection) {
         const el = document.getElementById(currentSection);
         if (el) {
           const navOffset = window.innerWidth < 768 ? 60 : 75;
           const targetY = el.getBoundingClientRect().top + window.scrollY - navOffset;
           window.scrollTo({
             top: Math.max(0, targetY),
+            behavior: "smooth",
+          });
+        } else if (currentSection === "contact") {
+          window.scrollTo({
+            top: document.documentElement.scrollHeight,
             behavior: "smooth",
           });
         }
@@ -167,7 +169,7 @@ export const FloatingNav = ({
   // =========================================================================
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (pathname && pathname.startsWith("/blog")) return;
+    if (pathname !== "/") return;
 
     let ticking = false;
 
@@ -320,11 +322,8 @@ export const FloatingNav = ({
           new CustomEvent("nav-scroll-start", { detail: { link } })
         );
 
-        if (sectionId === "contact") {
-          window.scrollTo({
-            top: document.documentElement.scrollHeight,
-            behavior: "smooth",
-          });
+        if (!sectionId) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
           const el = document.getElementById(sectionId);
           if (el) {
@@ -332,6 +331,11 @@ export const FloatingNav = ({
             const targetY = el.getBoundingClientRect().top + window.scrollY - navOffset;
             window.scrollTo({
               top: Math.max(0, targetY),
+              behavior: "smooth",
+            });
+          } else if (sectionId === "contact") {
+            window.scrollTo({
+              top: document.documentElement.scrollHeight,
               behavior: "smooth",
             });
           }
@@ -342,15 +346,38 @@ export const FloatingNav = ({
         try {
           if (sectionId) {
             sessionStorage.setItem("portfolio_active_section", sectionId);
+          } else {
+            sessionStorage.removeItem("portfolio_active_section");
           }
         } catch {}
       } else {
         e.preventDefault();
-        router.push(`/#${sectionId}`);
+        const targetUrl = sectionId ? `/#${sectionId}` : "/";
+        try {
+          if (sectionId) {
+            sessionStorage.setItem("portfolio_active_section", sectionId);
+          } else {
+            sessionStorage.removeItem("portfolio_active_section");
+            sessionStorage.removeItem("portfolio_scroll_y");
+          }
+        } catch {}
+        if (typeof window !== "undefined" && window.location.pathname === "/") {
+          window.history.replaceState(null, "", targetUrl);
+          window.location.reload();
+        } else if (typeof window !== "undefined") {
+          window.location.assign(targetUrl);
+        } else {
+          router.push(targetUrl);
+        }
       }
     },
     [pathname, router]
   );
+
+  const displayedNavItems =
+    pathname === "/projects"
+      ? navItems.filter((item) => item.name.trim().toLowerCase() !== "projects")
+      : navItems;
 
   return (
     <AnimatePresence mode="wait">
@@ -377,7 +404,7 @@ export const FloatingNav = ({
           top: "calc(1rem + env(safe-area-inset-top, 0px))",
         }}
       >
-        {navItems.map((navItem, idx: number) => {
+        {displayedNavItems.map((navItem, idx: number) => {
           const isExternal =
             navItem.link.startsWith("http://") || navItem.link.startsWith("https://");
           const targetHref = isExternal

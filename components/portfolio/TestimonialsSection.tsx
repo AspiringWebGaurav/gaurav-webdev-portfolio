@@ -29,7 +29,6 @@ const CLIENT_BADGE_META: Record<
     title: "PALASH",
     subtitle: "RESTO & FINEDINE",
     accentClass: "text-amber-600 dark:text-[#FBBF24]",
-    serif: true,
   },
   "/clients/fintech-name.svg": {
     title: "STEALTH FINTECH",
@@ -38,7 +37,7 @@ const CLIENT_BADGE_META: Record<
   },
   "/clients/saas-name.svg": {
     title: "ENTERPRISE SAAS",
-    subtitle: "✓ VERIFIED CONTRACT",
+    subtitle: "VERIFIED CONTRACT",
     accentClass: "text-emerald-600 dark:text-[#34D399]",
   },
 };
@@ -97,7 +96,7 @@ export const TestimonialsSection = ({
             Partner Organizations &amp; Commercial Contracts
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 xs:gap-3 w-full max-w-sm xs:max-w-md sm:max-w-6xl sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 md:gap-8">
+          <div className="grid grid-cols-2 gap-2.5 xs:gap-3 w-full max-w-sm xs:max-w-md sm:max-w-7xl sm:flex sm:flex-nowrap sm:items-center sm:justify-center sm:gap-3.5 md:gap-5">
             {sortedClients.map((client, idx) => {
               const isLastOdd =
                 sortedClients.length % 2 === 1 && idx === sortedClients.length - 1;
@@ -110,7 +109,7 @@ export const TestimonialsSection = ({
                       alt={client.name}
                       loading="lazy"
                       decoding="async"
-                      className="w-5 h-5 xs:w-6 xs:h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
+                      className="w-5 h-5 xs:w-6 xs:h-6 sm:w-8 sm:h-8 md:w-9 md:h-9 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
                     />
                   )}
                   {(() => {
@@ -120,17 +119,12 @@ export const TestimonialsSection = ({
                     if (badgeMeta) {
                       return (
                         <div className="flex flex-col items-start text-left leading-tight">
-                          <span
-                            className={cn(
-                              "text-xs xs:text-sm sm:text-[15px] font-extrabold tracking-[0.12em] text-slate-900 dark:text-white transition-colors",
-                              badgeMeta.serif && "font-serif"
-                            )}
-                          >
+                          <span className="text-xs xs:text-sm sm:text-[15px] font-semibold tracking-[0.1em] text-slate-900 dark:text-white transition-colors whitespace-nowrap">
                             {badgeMeta.title}
                           </span>
                           <span
                             className={cn(
-                              "mt-0.5 text-[7px] xs:text-[8px] font-semibold tracking-[0.2em] uppercase",
+                              "mt-0.5 text-[7.5px] xs:text-[8.5px] font-medium tracking-[0.16em] uppercase whitespace-nowrap",
                               badgeMeta.accentClass
                             )}
                           >
@@ -161,7 +155,7 @@ export const TestimonialsSection = ({
               );
 
               const cardClasses = cn(
-                "group flex items-center justify-center gap-1.5 xs:gap-2 sm:gap-3 px-2.5 xs:px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-white/[0.02] dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.07] hover:border-purple/40 transition-all duration-300 shadow-2xs dark:shadow-xs backdrop-blur-xs w-full sm:w-auto",
+                "group flex items-center justify-center gap-2 sm:gap-3 px-3 xs:px-3.5 sm:px-4.5 py-2.5 sm:py-3 rounded-xl bg-white hover:bg-slate-50 dark:bg-white/[0.02] dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.07] hover:border-purple/40 transition-all duration-300 shadow-2xs dark:shadow-xs backdrop-blur-xs w-full sm:w-auto",
                 isLastOdd && "col-span-2 max-w-[180px] xs:max-w-[200px] sm:max-w-none mx-auto sm:mx-0"
               );
 

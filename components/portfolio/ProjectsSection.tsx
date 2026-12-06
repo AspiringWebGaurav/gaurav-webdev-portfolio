@@ -55,9 +55,25 @@ export const ProjectsSection = ({ projects = SEED_PROJECTS, limit = 6 }: Project
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== "undefined" && window.location.hash === "#projects-explore") {
+      const scrollToExplore = () => {
+        document.getElementById("projects-explore")?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      };
+      requestAnimationFrame(scrollToExplore);
+      const t = window.setTimeout(scrollToExplore, 250);
+      return () => window.clearTimeout(t);
+    }
   }, []);
 
-  const sortedProjects = [...projects].sort((a, b) => (a.order || 0) - (b.order || 0));
+  const seenSlugs = new Set(projects.map((p) => p.slug));
+  const mergedProjects =
+    projects.length > 0
+      ? [...projects, ...SEED_PROJECTS.filter((p) => !seenSlugs.has(p.slug))]
+      : SEED_PROJECTS;
+  const sortedProjects = [...mergedProjects].sort((a, b) => (a.order || 0) - (b.order || 0));
   const displayedProjects = limit ? sortedProjects.slice(0, limit) : sortedProjects;
 
   return (
@@ -248,7 +264,7 @@ export const ProjectsSection = ({ projects = SEED_PROJECTS, limit = 6 }: Project
       )}
       </div>
 
-      <div className="mt-8 sm:mt-10 flex flex-col items-center justify-center gap-2.5 px-4">
+      <div id="projects-explore" className="mt-8 sm:mt-10 flex flex-col items-center justify-center gap-2.5 px-4 scroll-mt-32">
         <Link
           href="/projects"
           prefetch={false}

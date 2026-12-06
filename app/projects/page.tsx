@@ -4,6 +4,9 @@ import Link from "next/link";
 import { FaLocationArrow, FaGithub, FaArrowRight, FaBookOpen } from "react-icons/fa6";
 import { ProjectImageSlider } from "@/components/portfolio/ProjectImageSlider";
 import { EcosystemLink } from "@/components/ui/EcosystemLink";
+import { FloatingNav } from "@/components/ui/FloatingNav";
+import ScrollToTop from "@/components/ui/ScrollToTop";
+import { BackToHomeLink } from "@/components/ui/BackToHomeLink";
 import { cn } from "@/lib/utils";
 import { projectsRepository } from "@/lib/dal/repositories/cms/projects.repository";
 import { SEED_PROJECTS } from "@/lib/dal/repositories/seed-data";
@@ -83,7 +86,17 @@ export default async function ProjectsHubPage() {
   const rawProjects =
     cmsProjects.length > 0
       ? [
-          ...cmsProjects,
+          ...cmsProjects.map((p) =>
+            p.slug === "downex-download-manager"
+              ? {
+                  ...p,
+                  coverImage: "/projects/downex/cover.webp",
+                  coverImageLight: "/projects/downex/cover-light.webp",
+                  images: ["/projects/downex/cover.webp"],
+                  imagesLight: ["/projects/downex/cover-light.webp"],
+                }
+              : p
+          ),
           ...SEED_PROJECTS.filter((p) => !seenSlugs.has(p.slug)),
         ]
       : SEED_PROJECTS;
@@ -127,8 +140,18 @@ export default async function ProjectsHubPage() {
     },
   };
 
+  const navItems = [
+    { name: "Home", link: "/" },
+    { name: "About", link: "/#about" },
+    { name: "Projects", link: "/#projects-explore" },
+    { name: "Apps", link: "/#apps" },
+    { name: "Testimonials", link: "/#testimonials" },
+    { name: "Contact", link: "/#contact" },
+  ];
+
   return (
     <main className="relative bg-[#FAFAFA] dark:bg-black-100 min-h-screen text-slate-900 dark:text-white flex justify-center items-center flex-col mx-auto px-5 sm:px-10 overflow-clip">
+      <FloatingNav navItems={navItems} />
       {/* Schema.org injection */}
       <script
         type="application/ld+json"
@@ -150,21 +173,32 @@ export default async function ProjectsHubPage() {
         />
       </div>
 
-      <div className="max-w-7xl w-full pt-16 sm:pt-24 pb-20 relative z-10">
+      <div className="max-w-7xl w-full pt-24 sm:pt-28 pb-20 relative z-10">
         {/* Navigation / Breadcrumb Header */}
-        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-sm text-slate-500 dark:text-[#C1C2D3]">
-          <Link
-            href="/"
-            prefetch={false}
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500 dark:text-[#C1C2D3]">
+            <BackToHomeLink
+              href="/"
+              className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
+            >
+              Home
+            </BackToHomeLink>
+            <span className="text-slate-300 dark:text-white/40">/</span>
+            <span className="text-[#7C3AED] dark:text-purple font-medium" aria-current="page">
+              Projects
+            </span>
+            <span className="ml-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-mono text-slate-600 dark:text-neutral-300">
+              {projects.length} total
+            </span>
+          </nav>
+
+          <BackToHomeLink
+            href="/#projects-explore"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:hover:text-purple transition-colors shadow-2xs"
           >
-            Home
-          </Link>
-          <span className="text-slate-300 dark:text-white/40">/</span>
-          <span className="text-[#7C3AED] dark:text-purple font-medium" aria-current="page">
-            Projects
-          </span>
-        </nav>
+            <span>← Back to Portfolio</span>
+          </BackToHomeLink>
+        </div>
 
         {/* Hero Header */}
         <header className="mb-14 max-w-3xl">
@@ -330,15 +364,15 @@ export default async function ProjectsHubPage() {
 
         {/* Footer Back Link */}
         <div className="mt-16 text-center">
-          <Link
-            href="/"
-            prefetch={false}
+          <BackToHomeLink
+            href="/#projects-explore"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-slate-200 dark:border-white/[0.1] text-sm text-slate-800 dark:text-white shadow-sm transition-colors"
           >
             ← Back to Homepage
-          </Link>
+          </BackToHomeLink>
         </div>
       </div>
+      <ScrollToTop />
     </main>
   );
 }

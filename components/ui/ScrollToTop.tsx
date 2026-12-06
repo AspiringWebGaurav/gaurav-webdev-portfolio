@@ -41,7 +41,9 @@ export const ScrollToTop = () => {
       top: 0,
       behavior: "smooth",
     });
-    window.history.replaceState(null, "", "/");
+    if (typeof window !== "undefined" && window.location.pathname === "/") {
+      window.history.replaceState(null, "", "/");
+    }
   };
 
   return (
