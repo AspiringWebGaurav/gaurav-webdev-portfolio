@@ -96,7 +96,7 @@ export const TestimonialsSection = ({
             Partner Organizations &amp; Commercial Contracts
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 xs:gap-3 w-full max-w-sm xs:max-w-md sm:max-w-7xl sm:flex sm:flex-nowrap sm:items-center sm:justify-center sm:gap-3.5 md:gap-5">
+          <div className="grid grid-cols-2 gap-2.5 xs:gap-3 w-full max-w-sm xs:max-w-md sm:max-w-7xl sm:flex sm:flex-wrap lg:flex-nowrap sm:items-center sm:justify-center sm:gap-3.5 md:gap-5">
             {sortedClients.map((client, idx) => {
               const isLastOdd =
                 sortedClients.length % 2 === 1 && idx === sortedClients.length - 1;
