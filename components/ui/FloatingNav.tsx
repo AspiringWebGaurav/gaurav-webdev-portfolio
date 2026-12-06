@@ -160,9 +160,10 @@ export const FloatingNav = ({
       clearTimeout(t3);
       clearTimeout(t4);
       clearTimeout(unlockTimer);
+      isNavigatingRef.current = false;
       if (resizeObserver) resizeObserver.disconnect();
     };
-  }, []);
+  }, [pathname]);
 
   // =========================================================================
   // 2. Universal Dominant-Viewport Scroll-Spy (Mobile + Tablet + Desktop)
