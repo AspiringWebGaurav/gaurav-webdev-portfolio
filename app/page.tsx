@@ -25,6 +25,9 @@ const ProjectsSection = dynamic(
   () => import("@/components/portfolio/ProjectsSection").then((m) => m.ProjectsSection),
   { loading: () => <ProjectsSectionSkeleton /> }
 );
+const EcosystemAppsSection = dynamic(
+  () => import("@/components/portfolio/EcosystemAppsSection").then((m) => m.EcosystemAppsSection)
+);
 const TestimonialsSection = dynamic(
   () => import("@/components/portfolio/TestimonialsSection").then((m) => m.TestimonialsSection),
   { loading: () => <TestimonialsSectionSkeleton /> }
@@ -113,6 +116,10 @@ export default async function Home() {
 
         <div id="projects" className="w-full scroll-mt-24 sm:scroll-mt-28">
           <ProjectsSection projects={data.projects} />
+        </div>
+
+        <div id="apps" className="w-full scroll-mt-24 sm:scroll-mt-28">
+          <EcosystemAppsSection />
         </div>
 
         <div id="testimonials" className="w-full scroll-mt-24 sm:scroll-mt-28">

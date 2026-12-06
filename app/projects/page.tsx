@@ -78,7 +78,15 @@ const isMonochromeWhiteIcon = (iconUrl: string) => {
 
 export default async function ProjectsHubPage() {
   const res = await projectsRepository.getProjects();
-  const rawProjects = res.data && res.data.length > 0 ? res.data : SEED_PROJECTS;
+  const cmsProjects = res.data && res.data.length > 0 ? res.data : [];
+  const seenSlugs = new Set(cmsProjects.map((p) => p.slug));
+  const rawProjects =
+    cmsProjects.length > 0
+      ? [
+          ...cmsProjects,
+          ...SEED_PROJECTS.filter((p) => !seenSlugs.has(p.slug)),
+        ]
+      : SEED_PROJECTS;
   const projects = [...rawProjects].sort((a, b) => (a.order || 0) - (b.order || 0));
 
   const breadcrumbJsonLd = {

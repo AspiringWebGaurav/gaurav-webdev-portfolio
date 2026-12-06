@@ -11,6 +11,38 @@ interface TestimonialsSectionProps {
   clients?: ClientDocument[];
 }
 
+const CLIENT_BADGE_META: Record<
+  string,
+  { title: string; subtitle: string; accentClass: string; serif?: boolean }
+> = {
+  "/clients/vatvruksha-name.svg": {
+    title: "VATVRUKSHA",
+    subtitle: "ENGINEERING",
+    accentClass: "text-purple-600 dark:text-[#C084FC]",
+  },
+  "/clients/gurudatta-name.svg": {
+    title: "GURUDATTA",
+    subtitle: "GROUP OF SERVICES",
+    accentClass: "text-blue-600 dark:text-[#60A5FA]",
+  },
+  "/clients/palash-name.svg": {
+    title: "PALASH",
+    subtitle: "RESTO & FINEDINE",
+    accentClass: "text-amber-600 dark:text-[#FBBF24]",
+    serif: true,
+  },
+  "/clients/fintech-name.svg": {
+    title: "STEALTH FINTECH",
+    subtitle: "🔒 CONFIDENTIAL · NDA",
+    accentClass: "text-sky-600 dark:text-[#38BDF8]",
+  },
+  "/clients/saas-name.svg": {
+    title: "ENTERPRISE SAAS",
+    subtitle: "✓ VERIFIED CONTRACT",
+    accentClass: "text-emerald-600 dark:text-[#34D399]",
+  },
+};
+
 export const TestimonialsSection = ({
   testimonials = SEED_TESTIMONIALS,
   clients = SEED_CLIENTS,
@@ -81,20 +113,50 @@ export const TestimonialsSection = ({
                       className="w-5 h-5 xs:w-6 xs:h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
                     />
                   )}
-                  {client.nameImgUrl ? (
-                    <img
-                      src={client.nameImgUrl}
-                      alt={client.name}
-                      loading="lazy"
-                      decoding="async"
-                      width={client.logoWidth || 140}
-                      className="h-4.5 xs:h-5 sm:h-6 md:h-7 max-w-[95px] xs:max-w-[115px] sm:max-w-[160px] w-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity"
-                    />
-                  ) : (
-                    <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-white/90 group-hover:text-black dark:group-hover:text-white transition-colors truncate">
-                      {client.name}
-                    </span>
-                  )}
+                  {(() => {
+                    const badgeMeta = client.nameImgUrl
+                      ? CLIENT_BADGE_META[client.nameImgUrl]
+                      : undefined;
+                    if (badgeMeta) {
+                      return (
+                        <div className="flex flex-col items-start text-left leading-tight">
+                          <span
+                            className={cn(
+                              "text-xs xs:text-sm sm:text-[15px] font-extrabold tracking-[0.12em] text-slate-900 dark:text-white transition-colors",
+                              badgeMeta.serif && "font-serif"
+                            )}
+                          >
+                            {badgeMeta.title}
+                          </span>
+                          <span
+                            className={cn(
+                              "mt-0.5 text-[7px] xs:text-[8px] font-semibold tracking-[0.2em] uppercase",
+                              badgeMeta.accentClass
+                            )}
+                          >
+                            {badgeMeta.subtitle}
+                          </span>
+                        </div>
+                      );
+                    }
+                    if (client.nameImgUrl) {
+                      return (
+                        <img
+                          src={client.nameImgUrl}
+                          alt={client.name}
+                          loading="lazy"
+                          decoding="async"
+                          width={client.logoWidth || 140}
+                          className="h-4.5 xs:h-5 sm:h-6 md:h-7 max-w-[95px] xs:max-w-[115px] sm:max-w-[160px] w-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity"
+                        />
+                      );
+                    }
+                    return (
+                      <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-white/90 group-hover:text-black dark:group-hover:text-white transition-colors truncate">
+                        {client.name}
+                      </span>
+                    );
+                  })()}
                 </>
               );
 

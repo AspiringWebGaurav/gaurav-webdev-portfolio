@@ -141,27 +141,44 @@ export function getSubdomainUrl(
       } else if (host === "contact.services.gauravpatil.site" || host === "contact.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `contact.services.localhost${port}`;
+      } else if (host === "gpops.eu.cc") {
+        url.protocol = "http:";
+        url.host = "localhost:3001";
       } else if (host === "apps.gauravpatil.site" || host === "self.gauravpatil.site") {
         url.protocol = "http:";
-        url.host = `apps.localhost${port}`;
+        url.host = "localhost:3001";
+        if (url.pathname === "/" || url.pathname === "") {
+          url.pathname = "/apps";
+        }
       } else if (host === "services.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `services.localhost${port}`;
       } else if (host === "cp.apps.gauravpatil.site") {
         url.protocol = "http:";
-        url.host = `cp.apps.localhost${port}`;
+        url.host = "localhost:3001";
+        url.pathname = "/apps/cp";
       } else if (host === "ble.apps.gauravpatil.site") {
         url.protocol = "http:";
-        url.host = `ble.apps.localhost${port}`;
+        url.host = "localhost:3001";
+        url.pathname = "/apps/ble";
       } else if (host === "downex.apps.gauravpatil.site" || host === "downex.gauravpatil.site") {
         url.protocol = "http:";
-        url.host = `downex.apps.localhost${port}`;
+        url.host = "localhost:3001";
+        if (url.pathname === "/" || url.pathname === "") {
+          url.pathname = "/apps/downex";
+        }
       } else if (host === "sm.apps.gauravpatil.site") {
         url.protocol = "http:";
-        url.host = `sm.apps.localhost${port}`;
+        url.host = "localhost:3001";
+        url.pathname = "/apps/sm";
+      } else if (host === "sc.apps.gauravpatil.site") {
+        url.protocol = "http:";
+        url.host = "localhost:3001";
+        url.pathname = "/apps/sc";
       } else if (host === "gpn.apps.gauravpatil.site") {
         url.protocol = "http:";
-        url.host = `gpn.apps.localhost${port}`;
+        url.host = "localhost:3001";
+        url.pathname = "/apps/gpn";
       } else if (host === "send2me.apps.gauravpatil.site") {
         url.protocol = "http:";
         url.host = `send2me.apps.localhost${port}`;
@@ -191,6 +208,7 @@ export function getSubdomainUrl(
     const isEcosystemHost =
       targetHost === "gauravpatil.site" ||
       targetHost.endsWith(".gauravpatil.site") ||
+      targetHost === "gpops.eu.cc" ||
       targetHost === "devlabs.eu.cc" ||
       targetHost.endsWith(".devlabs.eu.cc") ||
       targetHost.includes("localhost") ||
