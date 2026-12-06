@@ -240,7 +240,7 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
             <span>•</span>
             <span>Original Effective: {initialData?.effectiveDate || "January 1, 2026"}</span>
             <span>•</span>
-            <span className="text-[#7C3AED] dark:text-purple font-semibold">Last Updated: {initialData?.lastUpdatedDate || "October 3, 2026"}</span>
+            <span className="text-[#7C3AED] dark:text-purple font-semibold">Last Updated: {initialData?.lastUpdatedDate || "December 6, 2026"}</span>
             <span>•</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Jurisdiction: {initialData?.jurisdiction || "Standard Global"}</span>
           </div>
@@ -250,7 +250,7 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
               <div className="flex items-center gap-2">
                 <FaGlobe className="w-4 h-4 text-[#7C3AED] dark:text-[#CBACF9] shrink-0" />
                 <span>
-                  Filtering active: Spotlighting unified architecture &amp; operating governance across all subdomains (gauravpatil.site, self, contact, resume, talk, and admin).
+                  Filtering active: Spotlighting unified architecture &amp; operating governance across active portals (gauravpatil.site, resume.services.gauravpatil.site, contact.services.gauravpatil.site, and gpops.eu.cc).
                 </span>
               </div>
               <button
@@ -415,7 +415,7 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
                 <span>1. Acceptance of Terms &amp; Universal Architecture Commitment</span>
               </h2>
               <p>
-                By accessing, browsing, submitting inquiries, authenticating, or otherwise interacting with <span className="text-purple font-semibold">Gaurav Portfolio</span> and its verified ecosystem of subdomains—including <code className="text-purple font-mono">gauravpatil.site</code>, <code className="text-purple font-mono">apps.gauravpatil.site</code>, <code className="text-purple font-mono">services.gauravpatil.site</code>, <code className="text-purple font-mono">resume.services.gauravpatil.site</code>, <code className="text-purple font-mono">talk.services.gauravpatil.site</code>, <code className="text-purple font-mono">contact.services.gauravpatil.site</code>, and <code className="text-purple font-mono">admin.gauravpatil.site</code>—you acknowledge and agree to be bound by these Terms of Service and all related policies. This platform commits to a strict 
+                By accessing, browsing, submitting inquiries, authenticating, or otherwise interacting with <span className="text-purple font-semibold">Gaurav Portfolio</span> and its verified ecosystem—including <code className="text-purple font-mono">gauravpatil.site</code>, <code className="text-purple font-mono">resume.services.gauravpatil.site</code>, <code className="text-purple font-mono">contact.services.gauravpatil.site</code>, and <code className="text-purple font-mono">gpops.eu.cc</code>—you acknowledge and agree to be bound by these Terms of Service and all related policies. This platform commits to a strict 
                 <strong className="text-slate-900 dark:text-white"> Mobile-First 10/10 Production Standard</strong>, ensuring zero horizontal overflow, 
                 fluid responsive typography, touch-ergonomic 44px hit targets, accessible reduced-motion fallbacks, and single-view contact and showcase workflows 
                 across all modern smartphones, tablets, and desktop workstations. If you do not agree with any provision, you may discontinue viewing or utilizing this platform.
@@ -445,16 +445,14 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
                 )}
               </div>
               <p className="text-sm text-slate-600 dark:text-neutral-300 leading-relaxed">
-                To deliver optimal security, high performance, and purpose-driven user experiences, the Gaurav Portfolio digital infrastructure is partitioned into dedicated, edge-routed subdomains under <code className="text-purple font-mono">gauravpatil.site</code>. Each subdomain operates with explicit security boundaries, tailored routing rules, and isolated session models:
+                To deliver optimal security, high performance, and purpose-driven user experiences, the Gaurav Portfolio digital infrastructure is partitioned into dedicated, edge-routed portals. Each portal operates with explicit security boundaries, tailored routing rules, and isolated session models:
               </p>
               <ul className="list-disc list-inside space-y-2 pl-2 text-sm text-slate-600 dark:text-neutral-300">
                 <li><strong className="text-slate-900 dark:text-white">gauravpatil.site (Flagship Ecosystem Hub):</strong> Primary web presence showcasing production case studies, interactive Three.js 3D Globe models, engineering articles, client testimonials, and central inquiry gateways.</li>
-                <li><strong className="text-slate-900 dark:text-white">apps.gauravpatil.site (PC &amp; Web Apps Suite):</strong> Ultra-fast, single-view zero-scroll hub aggregating Windows desktop tools and distributed applications: CP Engine, Downex, ScheduleMe, GPN Notes, and Send2Me.</li>
-                <li><strong className="text-slate-900 dark:text-white">services.gauravpatil.site (Authoritative Services Hub):</strong> Unified portal showcasing verified services: Interactive Resume, Talk Command Hub, and Recruiter Gateway.</li>
+                <li><strong className="text-slate-900 dark:text-white">gpops.eu.cc/apps (PC &amp; Mobile Apps Suite):</strong> Official directory and download pages for Windows and Android tools: Downex, Send2Me, CP, BLE, ScheduleMe, GPN, and SC.</li>
                 <li><strong className="text-slate-900 dark:text-white">contact.services.gauravpatil.site (Recruiter &amp; Executive Contact Gateway):</strong> Focused, zero-distraction communications portal engineered specifically for executive recruiters, talent acquisition partners, and enterprise clients.</li>
                 <li><strong className="text-slate-900 dark:text-white">resume.services.gauravpatil.site (Verified Candidate Credentials Portal):</strong> Isolated candidate verification portal featuring interactive credentials, verified PDF resumes, and 30-minute cryptographic session lifecycles.</li>
-                <li><strong className="text-slate-900 dark:text-white">talk.services.gauravpatil.site (Talk Command Hub):</strong> Real-time command center and interactive communication interface with authenticated session controls and rate-limited API access.</li>
-                <li><strong className="text-slate-900 dark:text-white">admin.gauravpatil.site (Superadmin CMS &amp; Governance Cockpit):</strong> Strictly isolated administrative zone restricted to authorized Superadmins via Google OAuth 2.0 PKCE, salted HMAC-SHA256 2FA OTP, and zero-lockout IP security controls.</li>
+                <li><strong className="text-slate-900 dark:text-white">gauravpatil.site/admin (Superadmin CMS &amp; Governance Cockpit):</strong> Strictly isolated administrative zone restricted to authorized Superadmins via Google OAuth 2.0 PKCE, salted HMAC-SHA256 2FA OTP, and zero-lockout IP security controls.</li>
               </ul>
             </section>
           )}
@@ -472,7 +470,7 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-slate-900 dark:text-white flex items-center gap-2.5">
                   <FaRocket className="w-4 h-4 text-purple" />
-                  <span>3. Desktop &amp; Web Apps Suite (apps.gauravpatil.site)</span>
+                  <span>3. Desktop &amp; Mobile Apps Suite (gpops.eu.cc/apps)</span>
                 </h2>
                 {(highlightedSection === "self-launchpad-terms" || filterMode === "subdomains") && (
                   <span className="px-3 py-1 rounded-full text-[11px] font-mono font-semibold tracking-wide bg-purple-100 dark:bg-[#7C3AED]/30 text-purple-900 dark:text-[#CBACF9] border border-purple-300/80 dark:border-[#7C3AED]/50">
@@ -481,10 +479,10 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
                 )}
               </div>
               <p className="text-sm text-slate-600 dark:text-neutral-300 leading-relaxed">
-                The official PC desktop applications and software suite is hosted on <code className="text-purple font-mono">apps.gauravpatil.site</code>. Use of the suite and its sub-portals (<code className="text-purple font-mono">cp.apps.gauravpatil.site</code>, <code className="text-purple font-mono">downex.apps.gauravpatil.site</code>, <code className="text-purple font-mono">sm.apps.gauravpatil.site</code>, <code className="text-purple font-mono">gpn.apps.gauravpatil.site</code>, <code className="text-purple font-mono">s2m.apps.gauravpatil.site</code>) is subject to the following terms and operating conditions:
+                The official PC and mobile applications suite is hosted on <code className="text-purple font-mono">gpops.eu.cc/apps</code>. Use of the suite and its applications (Downex, Send2Me, CP, BLE, ScheduleMe, GPN, and SC) is subject to the following terms and operating conditions:
               </p>
               <ul className="list-disc list-inside space-y-2 pl-2 text-sm text-slate-600 dark:text-neutral-300">
-                <li><strong className="text-slate-900 dark:text-white">Single-View Zero-Scroll Constraint:</strong> <code className="text-purple font-mono">apps.gauravpatil.site</code> and its application portals are engineered under an uncompromising zero-vertical-scroll constraint (<code className="text-purple font-mono">h-[100dvh] overflow-hidden</code>) across all viewports (320px mobile to 4K desktop). Visitors agree not to tamper with or inject styles that disrupt this architectural layout.</li>
+                <li><strong className="text-slate-900 dark:text-white">Clean Direct Distribution:</strong> Official installers and packages are served directly via authenticated GPHost cloud endpoints without adware or third-party bundlers.</li>
                 <li><strong className="text-slate-900 dark:text-white">Software Release &amp; Availability:</strong> Downex, CP, ScheduleMe, GPN Notes, and Send2Me desktop release binaries may temporarily display an administrative hold status during build validation and signing phases.</li>
                 <li><strong className="text-slate-900 dark:text-white">Telemetry &amp; Zero-Tracking Guarantee:</strong> Applications do not deploy invasive tracking scripts, commercial ad pixels, or cross-site tracking cookies.</li>
               </ul>
@@ -564,7 +562,7 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-slate-900 dark:text-white flex items-center gap-2.5">
                   <IoChatbubbleEllipses className="w-5 h-5 text-purple" />
-                  <span>6. Talk Command Hub (talk.services.gauravpatil.site) Real-Time Gateway</span>
+                  <span>6. Authenticated Talk &amp; Live Chat Gateway</span>
                 </h2>
                 <span className="px-3 py-1 rounded-full text-[11px] font-mono font-semibold tracking-wide bg-purple-100 dark:bg-[#7C3AED]/30 text-purple-900 dark:text-[#CBACF9] border border-purple-300/80 dark:border-[#7C3AED]/50">
                   Subdomain Term

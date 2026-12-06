@@ -64,7 +64,7 @@ export default async function Home() {
     const appsItem = {
       id: "nav_apps",
       name: "Apps",
-      link: "https://apps.gauravpatil.site",
+      link: "https://gpops.eu.cc/apps",
       order: 2,
       isVisible: true,
     };

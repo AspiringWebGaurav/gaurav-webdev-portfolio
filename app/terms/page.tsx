@@ -8,14 +8,14 @@ export const revalidate = false;
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Official Terms of Service, operating standards, and unified governance across all verified subdomains: gauravpatil.site, apps.gauravpatil.site, services.gauravpatil.site, resume.services.gauravpatil.site, talk.services.gauravpatil.site, and admin.gauravpatil.site.",
+    "Official Terms of Service, operating standards, and unified governance for Gaurav Portfolio (gauravpatil.site, resume.services.gauravpatil.site, contact.services.gauravpatil.site).",
   alternates: {
     canonical: "https://gauravpatil.site/terms",
   },
   openGraph: {
-    title: "Terms of Service | Gaurav Portfolio & All Subdomains",
+    title: "Terms of Service | Gaurav Portfolio",
     description:
-      "Official Terms of Service, operating standards, and unified governance across all verified subdomains: gauravpatil.site, apps.gauravpatil.site, services.gauravpatil.site, resume.services.gauravpatil.site, talk.services.gauravpatil.site, and admin.gauravpatil.site.",
+      "Official Terms of Service, operating standards, and unified governance for Gaurav Portfolio (gauravpatil.site, resume.services.gauravpatil.site, contact.services.gauravpatil.site).",
     url: "https://gauravpatil.site/terms",
     siteName: "Gaurav Portfolio",
     type: "website",
@@ -30,9 +30,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Terms of Service | Gaurav Portfolio & All Subdomains",
+    title: "Terms of Service | Gaurav Portfolio",
     description:
-      "Official Terms of Service, operating standards, and unified governance across all verified subdomains: gauravpatil.site, apps.gauravpatil.site, services.gauravpatil.site, resume.services.gauravpatil.site, talk.services.gauravpatil.site, and admin.gauravpatil.site.",
+      "Official Terms of Service, operating standards, and unified governance for Gaurav Portfolio (gauravpatil.site, resume.services.gauravpatil.site, contact.services.gauravpatil.site).",
     creator: "@gauravpatil",
     images: ["https://gauravpatil.site/og-image.png"],
   },

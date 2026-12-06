@@ -8,7 +8,7 @@ export const revalidate = false;
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Official Privacy Policy, data governance, and anonymity rights for Gaurav Portfolio and verified subdomains (gauravpatil.site, apps.gauravpatil.site, services.gauravpatil.site, resume.services.gauravpatil.site, talk.services.gauravpatil.site).",
+    "Official Privacy Policy, data governance, and anonymity rights for Gaurav Portfolio (gauravpatil.site, resume.services.gauravpatil.site, contact.services.gauravpatil.site).",
   alternates: {
     canonical: "https://gauravpatil.site/privacy",
   },

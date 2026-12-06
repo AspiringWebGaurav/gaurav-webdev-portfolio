@@ -210,7 +210,7 @@ function PrivacyContentInner({ initialData, initialFocus }: PrivacyPolicyContent
             <span>•</span>
             <span>Original Effective: {initialData?.effectiveDate || "January 1, 2026"}</span>
             <span>•</span>
-            <span className="text-[#7C3AED] dark:text-purple font-semibold">Last Updated: {initialData?.lastUpdatedDate || "August 29, 2026"}</span>
+            <span className="text-[#7C3AED] dark:text-purple font-semibold">Last Updated: {initialData?.lastUpdatedDate || "December 6, 2026"}</span>
             <span>•</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Standard: {initialData?.jurisdiction || "Privacy-First"}</span>
           </div>

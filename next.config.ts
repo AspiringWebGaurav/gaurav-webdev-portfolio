@@ -224,20 +224,8 @@ const nextConfig: NextConfig = {
     // Route production crawler endpoints directly to statically-prerendered CDN responses (0 Fluid CPU / 0 Edge Middleware)
     const prodCrawlHosts: Array<[string, string]> = [
       ["gauravpatil.site", "root"],
-      ["apps.gauravpatil.site", "apps"],
-      ["services.gauravpatil.site", "services"],
-      ["cp.apps.gauravpatil.site", "cp"],
-      ["ble.apps.gauravpatil.site", "ble"],
-      ["downex.apps.gauravpatil.site", "downex"],
-      ["downex.gauravpatil.site", "downex"],
-      ["sm.apps.gauravpatil.site", "sm"],
-      ["gpn.apps.gauravpatil.site", "gpn"],
-      ["s2m.apps.gauravpatil.site", "send2me"],
-      ["send2me.apps.gauravpatil.site", "send2me"],
       ["resume.services.gauravpatil.site", "resume"],
-      ["talk.services.gauravpatil.site", "talk"],
       ["contact.services.gauravpatil.site", "contact"],
-      ["self.gauravpatil.site", "self"],
     ];
 
     return {

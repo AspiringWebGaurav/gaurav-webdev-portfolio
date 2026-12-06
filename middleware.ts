@@ -8,12 +8,6 @@ import { THEME_COOKIE_NAME, THEME_COOKIE_MAX_AGE, getSharedCookieDomain } from "
 const RESUME_SERVICE_HOST = "resume.services.gauravpatil.site";
 const CONTACT_SERVICE_HOST = "contact.services.gauravpatil.site";
 
-// Legacy Subdomain Hosts (301 permanent redirects)
-const LEGACY_HOST_REDIRECTS: Record<string, string> = {
-  "resume.gauravpatil.site": RESUME_SERVICE_HOST,
-  "contact.gauravpatil.site": CONTACT_SERVICE_HOST,
-};
-
 type PortalId = "resume" | "contact";
 
 const PROD_PORTAL_MAP: Record<string, PortalId> = {
@@ -128,11 +122,6 @@ async function handleRouting(
     if (isWww || isHttp) {
       const canonicalHost = rawHost.replace(/^www\./i, "");
       return NextResponse.redirect(new URL(`https://${canonicalHost}${pathname}${search}`), 301);
-    }
-
-    const legacyTargetHost = LEGACY_HOST_REDIRECTS[host];
-    if (legacyTargetHost) {
-      return NextResponse.redirect(new URL(`https://${legacyTargetHost}${pathname}${search}`), 301);
     }
   }
 
