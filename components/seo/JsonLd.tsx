@@ -205,6 +205,23 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
     publisher: { "@id": `${baseUrl}/#person` },
   };
 
+  const scProductEntity = {
+    "@type": "SoftwareApplication",
+    "@id": "https://sc.apps.gauravpatil.site/#software",
+    name: "SC — Zero-SSD-Wear Screen Capture",
+    alternateName: ["SC", "SC Screen Capture"],
+    url: "https://sc.apps.gauravpatil.site",
+    downloadUrl: "https://gphost.eu.cc/raw/sc-desktop",
+    softwareVersion: "0.0.1",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows 10, Windows 11",
+    isAccessibleForFree: true,
+    description:
+      "Ultra-lightweight pure Rust & Win32 Windows screen capture utility that captures 100% in RAM to the clipboard with zero SSD wear.",
+    author: { "@id": `${baseUrl}/#person` },
+    publisher: { "@id": `${baseUrl}/#person` },
+  };
+
   const projectItemList = {
     "@type": "ItemList",
     "@id": `${baseUrl}/#projects`,
@@ -237,6 +254,7 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
       scheduleMeEntity,
       gpnNotesEntity,
       send2MeEntity,
+      scProductEntity,
       projectItemList,
       {
         "@type": "WebSite",
