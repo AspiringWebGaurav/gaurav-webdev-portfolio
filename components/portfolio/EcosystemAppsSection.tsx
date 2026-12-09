@@ -91,6 +91,16 @@ const ECOSYSTEM_APPS: EcosystemAppCard[] = [
     downloadUrl: "https://gphost.eu.cc/raw/sc-desktop",
     downloadFilename: "scsetup.exe",
   },
+  {
+    slug: "gsi",
+    name: "GSI",
+    tagline: "Live Network Speed & Daily Data Usage",
+    description:
+      "Ultra-lightweight Windows 11 taskbar speed indicator & daily data tracker built in Rust & Direct2D—left of the tray arrow, zero idle RAM, and zero SSD wear.",
+    platform: "Windows 10/11 x64",
+    downloadUrl: "https://gphost.eu.cc/raw/gsi-desktop",
+    downloadFilename: "gsi-setup.exe",
+  },
 ];
 
 export const EcosystemAppsSection = () => {

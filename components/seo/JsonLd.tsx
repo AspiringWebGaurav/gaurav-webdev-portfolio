@@ -222,6 +222,23 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
     publisher: { "@id": `${baseUrl}/#person` },
   };
 
+  const gsiProductEntity = {
+    "@type": "SoftwareApplication",
+    "@id": "https://gsi.apps.gauravpatil.site/#software",
+    name: "GSI — Live Network Speed & Data Usage",
+    alternateName: ["GSI", "Gaurav Speed Indicator"],
+    url: "https://gpops.eu.cc/apps/gsi",
+    downloadUrl: "https://gphost.eu.cc/raw/gsi-desktop",
+    softwareVersion: "0.0.8",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows 10, Windows 11",
+    isAccessibleForFree: true,
+    description:
+      "Ultra-lightweight Windows 11 taskbar speed indicator & daily data tracker built in Rust & Direct2D with zero idle RAM and zero SSD wear.",
+    author: { "@id": `${baseUrl}/#person` },
+    publisher: { "@id": `${baseUrl}/#person` },
+  };
+
   const projectItemList = {
     "@type": "ItemList",
     "@id": `${baseUrl}/#projects`,
