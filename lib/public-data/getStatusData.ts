@@ -21,7 +21,7 @@ export const getStatusData = unstable_cache(
       return SEED_STATUS_DATA;
     }
   },
-  ["portfolio-status-cache-v2"],
+  ["portfolio-status-cache-v3"],
   {
     tags: ["portfolio-status", "portfolio-cms"],
     revalidate: 86400,

@@ -272,6 +272,7 @@ export function PortfolioJsonLd({ siteUrl, data }: PortfolioJsonLdProps = {}) {
       gpnNotesEntity,
       send2MeEntity,
       scProductEntity,
+      gsiProductEntity,
       projectItemList,
       {
         "@type": "WebSite",
