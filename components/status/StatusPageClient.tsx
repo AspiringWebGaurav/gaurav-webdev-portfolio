@@ -125,11 +125,23 @@ function formatTimestamp(iso: string): string {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "UTC",
       timeZoneName: "short",
     }).format(new Date(iso));
   } catch {
     return iso;
   }
+}
+
+function formatDuration(startIso: string, endIso?: string): string | null {
+  if (!endIso) return null;
+  const diffMs = new Date(endIso).getTime() - new Date(startIso).getTime();
+  if (!Number.isFinite(diffMs) || diffMs < 0) return null;
+  const totalMins = Math.round(diffMs / 60000);
+  if (totalMins < 60) return `${totalMins}m`;
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
 }
 
 function UptimeBarStrip({
@@ -498,6 +510,16 @@ export function StatusPageClient({
     () => initialData.incidents.filter((inc) => inc.status !== "resolved"),
     [initialData.incidents]
   );
+
+  const incidentCounts = useMemo(() => {
+    let incidents = 0;
+    let maintenance = 0;
+    for (const inc of initialData.incidents) {
+      if (inc.impact === "maintenance") maintenance++;
+      else incidents++;
+    }
+    return { all: initialData.incidents.length, incidents, maintenance };
+  }, [initialData.incidents]);
 
   const filteredIncidents = useMemo(() => {
     return initialData.incidents.filter((inc) => {
@@ -874,7 +896,9 @@ export function StatusPageClient({
                       className="absolute inset-0 rounded-md bg-slate-900 dark:bg-white"
                     />
                   )}
-                  <span className="relative z-10">{tab}</span>
+                  <span className="relative z-10">
+                    {tab} ({incidentCounts[tab]})
+                  </span>
                 </button>
               ))}
             </div>
@@ -933,6 +957,8 @@ function IncidentCard({
           ? "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25"
           : "bg-slate-500/10 text-slate-700 dark:text-neutral-300 border-slate-500/25";
 
+  const durationLabel = formatDuration(incident.createdAt, incident.resolvedAt);
+
   return (
     <article className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-white/[0.02] p-5 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -943,6 +969,8 @@ function IncidentCard({
           <p className="mt-0.5 text-xs font-mono text-slate-500 dark:text-neutral-400">
             Started {formatTimestamp(incident.createdAt)}
             {incident.resolvedAt ? ` · Resolved ${formatTimestamp(incident.resolvedAt)}` : ""}
+            {durationLabel ? ` · Duration ${durationLabel}` : ""}
+            {` · ${incident.updates.length} ${incident.updates.length === 1 ? "log" : "logs"}`}
           </p>
         </div>
         <div className="flex items-center gap-2">

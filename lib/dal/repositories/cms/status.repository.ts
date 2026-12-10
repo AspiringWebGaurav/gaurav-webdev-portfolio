@@ -2,7 +2,11 @@ import { BaseRepository } from "../base.repository";
 import { firestoreDataSource } from "@/lib/dal/datasource/firestore";
 import type { SystemStatusDocument } from "@/types/status";
 import type { RepositoryResult } from "../types";
-import { SEED_STATUS_DATA, deriveGroupStatus } from "@/lib/status/seed-status";
+import {
+  SEED_STATUS_DATA,
+  deriveGroupStatus,
+  mergeStatusIncidents,
+} from "@/lib/status/seed-status";
 
 export class StatusRepository extends BaseRepository {
   private collectionName = "portfolio_services";
@@ -39,7 +43,7 @@ export class StatusRepository extends BaseRepository {
           ...g,
           status: deriveGroupStatus(g.components || []),
         })),
-        incidents: Array.isArray(doc.incidents) ? doc.incidents : [],
+        incidents: mergeStatusIncidents(doc.incidents),
       };
     });
 

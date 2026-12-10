@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { statusRepository } from "@/lib/dal/repositories/cms/status.repository";
-import { SEED_STATUS_DATA } from "@/lib/status/seed-status";
+import { SEED_STATUS_DATA, mergeStatusIncidents } from "@/lib/status/seed-status";
 import type { SystemStatusDocument } from "@/types/status";
 
 /**
@@ -12,12 +12,16 @@ export const getStatusData = unstable_cache(
   async (): Promise<SystemStatusDocument> => {
     try {
       const result = await statusRepository.getStatusDocument();
-      return result.data || SEED_STATUS_DATA;
+      const doc = result.data || SEED_STATUS_DATA;
+      return {
+        ...doc,
+        incidents: mergeStatusIncidents(doc.incidents),
+      };
     } catch {
       return SEED_STATUS_DATA;
     }
   },
-  ["portfolio-status-cache-v1"],
+  ["portfolio-status-cache-v2"],
   {
     tags: ["portfolio-status", "portfolio-cms"],
     revalidate: 86400,
