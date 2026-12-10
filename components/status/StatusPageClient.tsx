@@ -154,8 +154,30 @@ function UptimeBarStrip({
   isLatestWindow?: boolean;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeDay = hoveredIdx !== null ? days[hoveredIdx] : null;
   const aggregate = useMemo(() => computeAggregateUptime(days), [days]);
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    };
+  }, []);
+
+  const handleBarEnter = (idx: number) => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setHoveredIdx(idx);
+  };
+
+  const handleStripLeave = () => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    leaveTimerRef.current = setTimeout(() => {
+      setHoveredIdx(null);
+    }, 140);
+  };
 
   return (
     <div className="relative mt-3">
@@ -163,7 +185,7 @@ function UptimeBarStrip({
         className="flex h-7 w-full items-stretch gap-[2px]"
         role="list"
         aria-label={`${componentName} ${days.length}-day uptime history`}
-        onMouseLeave={() => setHoveredIdx(null)}
+        onMouseLeave={handleStripLeave}
       >
         {days.map((day, idx) => {
           const meta = STATUS_META[day.status];
@@ -174,45 +196,54 @@ function UptimeBarStrip({
               key={day.date}
               type="button"
               role="listitem"
-              onMouseEnter={() => setHoveredIdx(idx)}
-              onClick={() => setHoveredIdx(isHovered ? null : idx)}
-              onFocus={() => setHoveredIdx(idx)}
-              onBlur={() => setHoveredIdx(null)}
+              onMouseEnter={() => handleBarEnter(idx)}
+              onClick={() => (isHovered ? setHoveredIdx(null) : handleBarEnter(idx))}
+              onFocus={() => handleBarEnter(idx)}
+              onBlur={handleStripLeave}
               aria-label={`${day.date}: ${meta.label} (${day.uptimePct.toFixed(2)}%)`}
-              className={`h-full flex-1 rounded-[2px] transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-purple-500 ${
+              className={`h-full flex-1 rounded-[2px] transition-all duration-300 ease-out focus:outline-none focus:ring-1 focus:ring-purple-500 ${
                 mobileHidden ? "hidden sm:block" : ""
               } ${
                 meta.barClass
-              } ${isHovered ? "scale-y-110 opacity-100 brightness-110" : "opacity-85 hover:opacity-100"}`}
+              } ${isHovered ? "scale-y-115 opacity-100 brightness-110" : "opacity-85 hover:opacity-100"}`}
             />
           );
         })}
       </div>
 
-      {activeDay && (
-        <div className="pointer-events-none mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs shadow-sm dark:border-white/[0.1] dark:bg-black-200/95">
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-block size-2 rounded-full ${STATUS_META[activeDay.status].dotClass}`}
-            />
-            <span className="font-mono font-semibold text-slate-900 dark:text-white">
-              {formatUtcDate(activeDay.date)}
-            </span>
-            <span className="text-slate-500 dark:text-neutral-400">·</span>
-            <span className="font-medium text-slate-700 dark:text-neutral-200">
-              {STATUS_META[activeDay.status].label}
-            </span>
-          </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500 dark:text-neutral-400">
-            <span>{activeDay.uptimePct.toFixed(2)}% uptime</span>
-            <span>
-              {activeDay.incidentCount > 0
-                ? activeDay.incidentTitles.join(", ")
-                : "No incidents recorded"}
-            </span>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {activeDay && (
+          <motion.div
+            key="uptime-day-tooltip"
+            initial={{ opacity: 0, y: 6, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.99 }}
+            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute left-0 right-0 top-9 z-30 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-md dark:border-white/[0.12] dark:bg-[#0B0F26]/95"
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-block size-2 rounded-full ${STATUS_META[activeDay.status].dotClass}`}
+              />
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                {formatUtcDate(activeDay.date)}
+              </span>
+              <span className="text-slate-500 dark:text-neutral-400">·</span>
+              <span className="font-medium text-slate-700 dark:text-neutral-200">
+                {STATUS_META[activeDay.status].label}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500 dark:text-neutral-400">
+              <span>{activeDay.uptimePct.toFixed(2)}% uptime</span>
+              <span>
+                {activeDay.incidentCount > 0
+                  ? activeDay.incidentTitles.join(", ")
+                  : "No incidents recorded"}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-neutral-400">
         <span className="sm:hidden">30d</span>
