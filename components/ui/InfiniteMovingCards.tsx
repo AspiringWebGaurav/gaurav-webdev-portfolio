@@ -275,14 +275,14 @@ export const InfiniteMovingCards = ({
       onMouseLeave={() => { isHoveredRef.current = false; }}
       onClickCapture={handleClickCapture}
       className={cn(
-        "scroller relative z-20 w-screen max-w-full overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,white_15%,white_85%,transparent)] touch-pan-y",
+        "scroller relative z-20 w-full max-w-full overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,white_5%,white_95%,transparent)] sm:[mask-image:linear-gradient(to_right,transparent,white_10%,white_90%,transparent)] md:[mask-image:linear-gradient(to_right,transparent,white_14%,white_86%,transparent)] touch-pan-y",
         isCursorGrabbing ? "cursor-grabbing" : "cursor-grab",
         className
       )}
     >
       <ul
         ref={listRef}
-        className="flex min-w-full shrink-0 gap-16 py-4 w-max flex-nowrap will-change-transform"
+        className="flex items-stretch min-w-full shrink-0 gap-4 sm:gap-8 md:gap-12 py-4 w-max flex-nowrap will-change-transform"
         style={{
           transform: currentXRef.current ? `translate3d(${currentXRef.current}px, 0, 0)` : undefined,
         }}
@@ -292,24 +292,24 @@ export const InfiniteMovingCards = ({
           return (
             <li
               aria-hidden={isDuplicate ? "true" : undefined}
-              className="w-[90vw] max-w-full relative rounded-2xl border flex-shrink-0 border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#04071D] shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-none p-5 md:p-16 md:w-[60vw] select-none transition-colors duration-200"
+              className="w-[84vw] sm:w-[70vw] md:w-[54vw] lg:w-[46vw] max-w-[740px] relative rounded-2xl border flex-shrink-0 flex flex-col border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#04071D] shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-none p-5 sm:p-7 md:p-10 lg:p-12 select-none transition-colors duration-200"
               key={`card-${idx}-${item.name}`}
             >
-              <blockquote>
+              <blockquote className="flex flex-col justify-between h-full">
                 <div
                   aria-hidden="true"
                   className="user-select-none -z-1 pointer-events-none absolute -left-0.5 -top-0.5 h-[calc(100%_+_4px)] w-[calc(100%_+_4px)]"
                 />
-                <span className="relative z-20 text-sm md:text-lg leading-[1.6] text-slate-800 dark:text-white font-normal">
+                <span className="relative z-20 text-[13.5px] sm:text-base md:text-lg leading-[1.65] text-slate-800 dark:text-white font-normal">
                   {item.quote}
                 </span>
-                <div className="relative z-20 mt-6 flex flex-row items-center justify-between gap-4 flex-wrap">
-                  <div className="flex flex-row items-center min-w-0 max-w-full sm:max-w-[70%]">
+                <div className="relative z-20 mt-5 sm:mt-6 pt-4 border-t border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex flex-row items-center min-w-0 flex-1">
                     <div className="me-3 shrink-0">
                       {item.isAnonymous ? (
-                        <div className="w-[50px] h-[50px] rounded-full bg-purple-50 dark:bg-[#10132E] border border-purple-200 dark:border-purple/40 flex items-center justify-center text-[#7C3AED] dark:text-purple shadow-2xs">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-purple-50 dark:bg-[#10132E] border border-purple-200 dark:border-purple/40 flex items-center justify-center text-[#7C3AED] dark:text-purple shadow-sm">
                           <svg
-                            className="w-5 h-5 text-[#7C3AED] dark:text-purple"
+                            className="w-4 h-4 sm:w-5 sm:h-5 text-[#7C3AED] dark:text-purple"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -326,15 +326,15 @@ export const InfiniteMovingCards = ({
                         <img
                           src={item.avatar || "/profile.webp"}
                           alt={item.name}
-                          className="w-[50px] h-[50px] rounded-full object-cover border border-slate-200 dark:border-white/[0.12] shadow-sm pointer-events-none"
+                          className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border border-slate-200 dark:border-white/[0.12] shadow-sm pointer-events-none"
                         />
                       )}
                     </div>
-                    <span className="flex flex-col gap-1 min-w-0">
-                      <span className="text-xl font-bold leading-[1.4] text-slate-900 dark:text-white">
+                    <span className="flex flex-col gap-0.5 min-w-0">
+                      <span className="text-base sm:text-lg md:text-xl font-bold leading-[1.3] text-slate-900 dark:text-white truncate">
                         {item.name}
                       </span>
-                      <span className="text-sm leading-[1.4] text-slate-500 dark:text-white-200 font-normal line-clamp-2">
+                      <span className="text-xs sm:text-sm leading-[1.4] text-slate-500 dark:text-white-200 font-normal line-clamp-2">
                         {item.title}
                       </span>
                     </span>
@@ -346,7 +346,7 @@ export const InfiniteMovingCards = ({
                       href={item.socialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#10132E] dark:hover:bg-[#161A31] text-[#7C3AED] dark:text-[#CBACF9] border border-purple-200 dark:border-purple/30 hover:border-purple/60 transition-colors cursor-pointer group shadow-2xs shrink-0"
+                      className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#10132E] dark:hover:bg-[#161A31] text-[#7C3AED] dark:text-[#CBACF9] border border-purple-200 dark:border-purple/30 hover:border-purple/60 transition-colors cursor-pointer group shadow-sm shrink-0"
                       title={`Cross-check ${item.name} profile on Facebook`}
                     >
                       <svg className="w-3.5 h-3.5 fill-current text-[#1877F2]" viewBox="0 0 24 24">
@@ -359,7 +359,7 @@ export const InfiniteMovingCards = ({
                     </a>
                   ) : (
                     <div
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-[#10132E]/90 text-slate-700 dark:text-[#C1C2D3] border border-slate-200/80 dark:border-white/[0.08] shadow-2xs shrink-0"
+                      className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium bg-slate-100 dark:bg-[#10132E]/90 text-slate-700 dark:text-[#C1C2D3] border border-slate-200/80 dark:border-white/[0.08] shadow-sm shrink-0"
                       title="Client identity & project details kept strictly confidential as per signed Non-Disclosure Agreement (NDA)"
                     >
                       <svg className="w-3.5 h-3.5 text-[#7C3AED] dark:text-purple" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -441,3 +441,172 @@ html[data-portal="downex"] #portfolio-preloader {
   display: none !important;
 }
 
+/* ==========================================================================
+   ShinyButton (Portfolio Theme-Matched Moving Conic-Gradient Border)
+   ========================================================================== */
+@property --gradient-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --gradient-angle-offset {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --gradient-percent {
+  syntax: "<percentage>";
+  initial-value: 14%;
+  inherits: false;
+}
+
+@property --gradient-shine {
+  syntax: "<color>";
+  initial-value: #ffffff;
+  inherits: false;
+}
+
+.shiny-cta {
+  --shiny-cta-bg: hsl(var(--background));
+  --shiny-cta-bg-subtle: color-mix(in srgb, hsl(var(--foreground)) 7%, transparent);
+  --shiny-cta-fg: hsl(var(--muted-foreground));
+  --shiny-cta-highlight: #7c3aed;
+  --shiny-cta-highlight-subtle: #a78bfa;
+  --gradient-shine: color-mix(in srgb, var(--shiny-cta-highlight) 52%, transparent);
+  --animation: shiny-gradient-angle linear infinite;
+  --duration: 5.5s;
+  --transition: 400ms cubic-bezier(0.25, 1, 0.5, 1);
+
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  outline-offset: 4px;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  color: var(--shiny-cta-fg);
+  background:
+    linear-gradient(var(--shiny-cta-bg), var(--shiny-cta-bg)) padding-box,
+    conic-gradient(
+      from calc(var(--gradient-angle) - var(--gradient-angle-offset)),
+      color-mix(in srgb, hsl(var(--foreground)) 8%, transparent) 0%,
+      color-mix(in srgb, var(--shiny-cta-highlight) 28%, transparent) var(--gradient-percent),
+      var(--gradient-shine) calc(var(--gradient-percent) * 1.8),
+      color-mix(in srgb, var(--shiny-cta-highlight) 28%, transparent) calc(var(--gradient-percent) * 2.8),
+      color-mix(in srgb, hsl(var(--foreground)) 8%, transparent) calc(var(--gradient-percent) * 4)
+    ) border-box;
+  box-shadow: inset 0 0 0 1px var(--shiny-cta-bg-subtle);
+  transition: var(--transition);
+  transition-property: --gradient-angle-offset, --gradient-percent, --gradient-shine, color, box-shadow;
+  animation: var(--animation) var(--duration);
+}
+
+.shiny-cta:is(:hover, :focus-visible) {
+  color: hsl(var(--foreground));
+}
+
+.dark .shiny-cta {
+  --shiny-cta-bg: #05081d;
+  --shiny-cta-bg-subtle: rgba(255, 255, 255, 0.08);
+  --shiny-cta-fg: hsl(var(--muted-foreground));
+  --shiny-cta-highlight: #cbacf9;
+  --shiny-cta-highlight-subtle: #a855f7;
+  --gradient-shine: color-mix(in srgb, var(--shiny-cta-highlight) 68%, #ffffff);
+  background:
+    linear-gradient(var(--shiny-cta-bg), var(--shiny-cta-bg)) padding-box,
+    conic-gradient(
+      from calc(var(--gradient-angle) - var(--gradient-angle-offset)),
+      rgba(255, 255, 255, 0.07) 0%,
+      color-mix(in srgb, var(--shiny-cta-highlight) 32%, transparent) var(--gradient-percent),
+      var(--gradient-shine) calc(var(--gradient-percent) * 1.8),
+      color-mix(in srgb, var(--shiny-cta-highlight) 32%, transparent) calc(var(--gradient-percent) * 2.8),
+      rgba(255, 255, 255, 0.07) calc(var(--gradient-percent) * 4)
+    ) border-box;
+  box-shadow: inset 0 0 0 1px var(--shiny-cta-bg-subtle);
+}
+
+/* Status tone overrides */
+.shiny-cta--operational {
+  --shiny-cta-highlight: #10b981;
+  --shiny-cta-highlight-subtle: #34d399;
+  --shiny-cta-bg-subtle: rgba(16, 185, 129, 0.18);
+  --shiny-cta-dot: rgba(16, 185, 129, 0.32);
+}
+
+.dark .shiny-cta--operational {
+  --shiny-cta-highlight: #34d399;
+  --shiny-cta-highlight-subtle: #6ee7b7;
+  --shiny-cta-bg-subtle: rgba(52, 211, 153, 0.18);
+  --shiny-cta-dot: rgba(52, 211, 153, 0.35);
+}
+
+.shiny-cta--degraded {
+  --shiny-cta-highlight: #f59e0b;
+  --shiny-cta-highlight-subtle: #fbbf24;
+  --shiny-cta-bg-subtle: rgba(245, 158, 11, 0.2);
+  --shiny-cta-dot: rgba(245, 158, 11, 0.32);
+}
+
+.dark .shiny-cta--degraded {
+  --shiny-cta-highlight: #fbbf24;
+  --shiny-cta-highlight-subtle: #fcd34d;
+  --shiny-cta-bg-subtle: rgba(251, 191, 36, 0.2);
+  --shiny-cta-dot: rgba(251, 191, 36, 0.35);
+}
+
+.shiny-cta--outage {
+  --shiny-cta-highlight: #f43f5e;
+  --shiny-cta-highlight-subtle: #fb7185;
+  --shiny-cta-bg-subtle: rgba(244, 63, 94, 0.2);
+  --shiny-cta-dot: rgba(244, 63, 94, 0.32);
+}
+
+.dark .shiny-cta--outage {
+  --shiny-cta-highlight: #fb7185;
+  --shiny-cta-highlight-subtle: #fda4af;
+  --shiny-cta-bg-subtle: rgba(251, 113, 133, 0.2);
+  --shiny-cta-dot: rgba(251, 113, 133, 0.35);
+}
+
+.shiny-cta--maintenance {
+  --shiny-cta-highlight: #0ea5e9;
+  --shiny-cta-highlight-subtle: #38bdf8;
+  --shiny-cta-bg-subtle: rgba(14, 165, 233, 0.2);
+  --shiny-cta-dot: rgba(14, 165, 233, 0.32);
+}
+
+.dark .shiny-cta--maintenance {
+  --shiny-cta-highlight: #38bdf8;
+  --shiny-cta-highlight-subtle: #7dd3fc;
+  --shiny-cta-bg-subtle: rgba(56, 189, 248, 0.2);
+  --shiny-cta-dot: rgba(56, 189, 248, 0.35);
+}
+
+.shiny-cta:active {
+  translate: 0 1px;
+}
+
+.shiny-cta:is(:hover, :focus-visible) {
+  --gradient-percent: 16%;
+  --gradient-angle-offset: 60deg;
+  --gradient-shine: color-mix(in srgb, var(--shiny-cta-highlight) 70%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--shiny-cta-highlight) 28%, transparent),
+    0 2px 12px -4px color-mix(in srgb, var(--shiny-cta-highlight) 22%, transparent);
+}
+
+@keyframes shiny-gradient-angle {
+  to {
+    --gradient-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiny-cta {
+    animation: none !important;
+  }
+}
+

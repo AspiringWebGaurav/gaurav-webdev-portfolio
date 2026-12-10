@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="erpg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="72" height="72" rx="16" stroke="url(#erpg)" stroke-width="3" fill="rgba(99,102,241,0.08)" />
+  <rect x="28" y="28" width="18" height="18" rx="4" stroke="url(#erpg)" stroke-width="2.5" />
+  <rect x="54" y="28" width="18" height="18" rx="4" stroke="url(#erpg)" stroke-width="2.5" />
+  <rect x="28" y="54" width="18" height="18" rx="4" stroke="url(#erpg)" stroke-width="2.5" />
+  <rect x="54" y="54" width="18" height="18" rx="4" fill="url(#erpg)" />
+</svg>

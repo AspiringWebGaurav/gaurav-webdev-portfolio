@@ -12,3 +12,4 @@ export * from "./footer.repository";
 export * from "./seo.repository";
 export * from "./assistant.repository";
 export * from "./cloudflare.repository";
+export * from "./status.repository";

@@ -4,6 +4,7 @@ import { FloatingNav } from "@/components/ui/FloatingNav";
 import ScrollToTop from "@/components/ui/ScrollToTop";
 import { LivePortfolioSync } from "@/components/portfolio/LivePortfolioSync";
 import { getPortfolioData } from "@/lib/public-data/getPortfolioData";
+import { getStatusData } from "@/lib/public-data/getStatusData";
 import { PortfolioJsonLd } from "@/components/seo/JsonLd";
 
 import {
@@ -52,7 +53,10 @@ const AssistantBubble = dynamic(
 export const revalidate = 86400; // 24-hour baseline ISR (revalidated on-demand via CMS actions)
 
 export default async function Home() {
-  const data = await getPortfolioData();
+  const [data, statusData] = await Promise.all([
+    getPortfolioData(),
+    getStatusData(),
+  ]);
 
   const rawNav = data.navigation && data.navigation.length > 0 ? [...data.navigation] : [];
 
@@ -99,6 +103,22 @@ export default async function Home() {
     link: item.link,
   }));
 
+  const allComponents = statusData.groups.flatMap((g) => g.components);
+  const operationalCount = allComponents.filter((c) => c.status === "operational").length;
+  const latencies = allComponents
+    .map((c) => c.latencyMs)
+    .filter((ms): ms is number => typeof ms === "number" && ms > 0);
+  const avgLatencyMs =
+    latencies.length > 0
+      ? Math.round(latencies.reduce((sum, ms) => sum + ms, 0) / latencies.length)
+      : null;
+  const statusMeta =
+    allComponents.length > 0
+      ? avgLatencyMs !== null
+        ? `${operationalCount}/${allComponents.length} · ${avgLatencyMs}ms`
+        : `${operationalCount}/${allComponents.length} live`
+      : "Live";
+
   return (
     <main className="relative bg-[#FAFAFA] dark:bg-black-100 text-slate-900 dark:text-white flex justify-center items-center flex-col mx-auto sm:px-10 px-5 overflow-clip transition-colors duration-200">
       <PortfolioJsonLd data={data} />
@@ -142,6 +162,11 @@ export default async function Home() {
             cta={data.cta}
             footer={data.footer}
             socialLinks={data.socialLinks}
+            statusSummary={{
+              label: statusData.overallLabel,
+              tone: statusData.overallStatus,
+              meta: statusMeta,
+            }}
           />
         </div>
 

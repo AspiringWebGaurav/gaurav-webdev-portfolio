@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { FaLocationArrow } from "react-icons/fa6";
 import { FaGithub, FaTwitter, FaLinkedin } from "react-icons/fa";
 
 import MagicButton from "@/components/ui/MagicButton";
+import { WordmarkFooter, type FooterColumn } from "@/components/ui/wordmark-footer";
 import { ContactModal } from "@/components/contact/ContactModal";
 import type { CtaDocument, FooterDocument, SocialLinkDocument } from "@/types/portfolio";
+import type { ServiceStatusState } from "@/types/status";
 import { SEED_CTA, SEED_FOOTER, SEED_SOCIAL_LINKS } from "@/lib/dal/repositories/seed-data";
 import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
@@ -19,12 +20,18 @@ interface FooterSectionProps {
   cta?: CtaDocument;
   footer?: FooterDocument;
   socialLinks?: SocialLinkDocument[];
+  statusSummary?: {
+    label: string;
+    tone: ServiceStatusState;
+    meta?: string;
+  };
 }
 
 export const FooterSection = ({
   cta = SEED_CTA,
   footer = SEED_FOOTER,
   socialLinks = SEED_SOCIAL_LINKS,
+  statusSummary = { label: "All systems normal", tone: "operational" },
 }: FooterSectionProps) => {
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -218,220 +225,97 @@ export const FooterSection = ({
         </div>
       )}
 
-      {/* Footer Bottom: Copyright, Legal Links, Social Icons */}
-      <div className="flex flex-col md:flex-row justify-between items-center w-full mt-20 pt-8 pb-16 md:pb-0 border-t border-slate-200/90 dark:border-white/[0.08] gap-5 md:gap-4">
-        {/* Mobile Symmetric Footer (< md) */}
-        <div className="flex flex-col items-center gap-3.5 w-full md:hidden text-[11px] text-slate-600 dark:text-neutral-400 font-normal">
-          <span className="text-xs text-slate-700 dark:text-neutral-300 font-medium tracking-tight">
-            © {new Date().getFullYear()} {footer.copyrightName || "Gaurav Patil"}
-          </span>
-
-          <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-sm">
-            <a
-              href={resolveSubdomainHref("https://gpops.eu.cc/apps")}
-              target="_blank"
-              rel="noopener noreferrer"
-              suppressHydrationWarning
-              onClick={() => writeThemeCookieSync(resolvedTheme)}
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              PC Apps
-            </a>
-            <a
-              href={resolveSubdomainHref("https://gpops.eu.cc")}
-              target="_blank"
-              rel="noopener noreferrer"
-              suppressHydrationWarning
-              onClick={() => writeThemeCookieSync(resolvedTheme)}
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              GPOPS Hub
-            </a>
-            <a
-              href={resolveSubdomainHref("https://resume.services.gauravpatil.site")}
-              target="_blank"
-              rel="noopener noreferrer"
-              suppressHydrationWarning
-              onClick={() => writeThemeCookieSync(resolvedTheme)}
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Resume
-            </a>
-            <a
-              href={resolveSubdomainHref("https://contact.services.gauravpatil.site")}
-              target="_blank"
-              rel="noopener noreferrer"
-              suppressHydrationWarning
-              onClick={() => writeThemeCookieSync(resolvedTheme)}
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Recruiter Portal
-            </a>
-            <Link
-              href={footer.termsUrl || "/terms"}
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Terms
-            </Link>
-            <Link
-              href={footer.privacyUrl || "/privacy"}
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/security"
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Security
-            </Link>
-            <Link
-              href="/accessibility"
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Accessibility
-            </Link>
-            <Link
-              href="/chat"
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 hover:border-[#7C3AED]/40 hover:text-[#7C3AED] dark:border-white/10 dark:bg-white/[0.04] dark:hover:text-purple transition-colors whitespace-nowrap"
-            >
-              Chat Guide
-            </Link>
+      {/* Wordmark Footer: Brand, Navigation Columns, Legal, Email, Social & Large Fading Wordmark */}
+      <WordmarkFooter
+        name={footer.copyrightName || "Gaurav Patil"}
+        legalName={footer.copyrightName || "Gaurav Patil"}
+        year={new Date().getFullYear()}
+        description="Full Stack Software Engineer building scalable digital systems, modern web applications, and high-performance software."
+        status={statusSummary.label}
+        statusTone={statusSummary.tone}
+        statusMeta={statusSummary.meta}
+        statusHref="/status"
+        email="hello@gauravpatil.site"
+        className="mt-20 border-t border-slate-200/90 dark:border-white/[0.08] bg-transparent pb-14 md:pb-0"
+        columns={[
+          {
+            title: "Explore",
+            links: [
+              { label: "About", href: "#about" },
+              { label: "Projects", href: "#projects" },
+              { label: "Apps", href: "#apps" },
+              { label: "Experience", href: "#experience" },
+              { label: "Approach", href: "#approach" },
+            ],
+          },
+          {
+            title: "Ecosystem",
+            links: [
+              {
+                label: "PC Apps",
+                href: resolveSubdomainHref("https://gpops.eu.cc/apps"),
+                external: true,
+                onClick: () => writeThemeCookieSync(resolvedTheme),
+              },
+              {
+                label: "GPOPS Hub",
+                href: resolveSubdomainHref("https://gpops.eu.cc"),
+                external: true,
+                onClick: () => writeThemeCookieSync(resolvedTheme),
+              },
+              {
+                label: "Resume",
+                href: resolveSubdomainHref("https://resume.services.gauravpatil.site"),
+                external: true,
+                onClick: () => writeThemeCookieSync(resolvedTheme),
+              },
+              {
+                label: "Recruiter Portal",
+                href: resolveSubdomainHref("https://contact.services.gauravpatil.site"),
+                external: true,
+                onClick: () => writeThemeCookieSync(resolvedTheme),
+              },
+              { label: "Blog", href: "/blog" },
+            ],
+          },
+          {
+            title: "Legal",
+            links: [
+              { label: "Terms", href: footer.termsUrl || "/terms", external: true },
+              { label: "Privacy", href: footer.privacyUrl || "/privacy", external: true },
+              { label: "Security", href: "/security", external: true },
+              { label: "Accessibility", href: "/accessibility", external: true },
+              { label: "Chat Guide", href: "/chat", external: true },
+            ],
+          },
+          {
+            title: "Navigation",
+            links: [
+              { label: "Top", href: "#" },
+              { label: "Testimonials", href: "#testimonials" },
+              { label: "Clients", href: "#clients" },
+              { label: "Approach", href: "#approach" },
+              { label: "Contact", href: "#contact" },
+            ],
+          },
+        ] satisfies FooterColumn[]}
+        socialSlot={
+          <div className="flex items-center justify-center md:justify-end gap-3.5 md:mr-32 lg:mr-36">
+            {sortedSocial.map((info) => (
+              <a
+                key={info.id}
+                href={info.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] cursor-pointer flex justify-center items-center backdrop-filter backdrop-blur-lg bg-white hover:bg-slate-100 dark:bg-black-200/75 dark:hover:bg-black-100 rounded-lg border border-slate-200/90 dark:border-black-300 hover:border-[#7C3AED]/50 dark:hover:border-purple/50 active:scale-95 transition-all duration-200 group touch-manipulation shadow-2xs"
+                aria-label={`Link to ${info.platform}`}
+              >
+                {renderSocialIcon(info)}
+              </a>
+            ))}
           </div>
-        </div>
-
-        {/* Desktop Left: Copyright & Legal Links (unchanged) */}
-        <div className="hidden md:flex flex-wrap items-center justify-start gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 font-normal">
-          <span>
-            © {new Date().getFullYear()} {footer.copyrightName || "Gaurav Patil"}
-          </span>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <a
-            href={resolveSubdomainHref("https://gpops.eu.cc/apps")}
-            target="_blank"
-            rel="noopener noreferrer"
-            suppressHydrationWarning
-            onClick={() => writeThemeCookieSync(resolvedTheme)}
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            PC Apps
-          </a>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <a
-            href={resolveSubdomainHref("https://gpops.eu.cc")}
-            target="_blank"
-            rel="noopener noreferrer"
-            suppressHydrationWarning
-            onClick={() => writeThemeCookieSync(resolvedTheme)}
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            GPOPS Hub
-          </a>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <a
-            href={resolveSubdomainHref("https://resume.services.gauravpatil.site")}
-            target="_blank"
-            rel="noopener noreferrer"
-            suppressHydrationWarning
-            onClick={() => writeThemeCookieSync(resolvedTheme)}
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Resume
-          </a>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <a
-            href={resolveSubdomainHref("https://contact.services.gauravpatil.site")}
-            target="_blank"
-            rel="noopener noreferrer"
-            suppressHydrationWarning
-            onClick={() => writeThemeCookieSync(resolvedTheme)}
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Recruiter Portal
-          </a>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <Link
-            href={footer.termsUrl || "/terms"}
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Terms
-          </Link>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <Link
-            href={footer.privacyUrl || "/privacy"}
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Privacy
-          </Link>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <Link
-            href="/chat"
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Chat Guide
-          </Link>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <Link
-            href="/security"
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Security
-          </Link>
-          <span className="text-slate-300 dark:text-neutral-600">·</span>
-          <Link
-            href="/accessibility"
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#7C3AED] dark:hover:text-purple transition-colors duration-200"
-          >
-            Accessibility
-          </Link>
-        </div>
-
-        {/* Right: Social Media Links (offset left to prevent overlap with dynamic ScrollToTop & Assistant actions) */}
-        <div className="flex items-center justify-center md:justify-end gap-3.5 md:mr-32 lg:mr-36">
-          {sortedSocial.map((info) => (
-            <a
-              key={info.id}
-              href={info.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] cursor-pointer flex justify-center items-center backdrop-filter backdrop-blur-lg bg-white hover:bg-slate-100 dark:bg-black-200/75 dark:hover:bg-black-100 rounded-lg border border-slate-200/90 dark:border-black-300 hover:border-[#7C3AED]/50 dark:hover:border-purple/50 active:scale-95 transition-all duration-200 group touch-manipulation shadow-2xs"
-              aria-label={`Link to ${info.platform}`}
-            >
-              {renderSocialIcon(info)}
-            </a>
-          ))}
-        </div>
-      </div>
+        }
+      />
 
       {/* Dynamic Interactive Contact Modal */}
       <ContactModal

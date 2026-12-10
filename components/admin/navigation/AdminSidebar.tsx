@@ -28,6 +28,7 @@ import {
   FaScaleBalanced,
   FaUserCheck,
   FaFileLines,
+  FaHeartPulse,
 } from "react-icons/fa6";
 
 import { useAdminSession } from "@/components/admin/context";
@@ -156,6 +157,7 @@ export const AdminSidebar: React.FC = () => {
     { id: "20", label: "WhatsApp Recruiter", href: "/admin/whatsapp", icon: FaWhatsapp },
     { id: "21", label: "Recruiter Portal", href: "/admin/recruiters", icon: FaUserCheck },
     { id: "22", label: "Resume Studio", href: "/admin/resume", icon: FaFileLines },
+    { id: "23", label: "System Status", href: "/admin/status", icon: FaHeartPulse },
   ];
 
   const isProfileActive = pathname === "/admin/profile";
