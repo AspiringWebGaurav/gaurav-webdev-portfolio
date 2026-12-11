@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef, Suspense } from "react";
+import React, { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 function ProgressBarInternal() {
@@ -12,6 +12,10 @@ function ProgressBarInternal() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const activeUrlRef = useRef<string>("");
   const fallbackTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const hideTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const resetTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const startRaf1Ref = useRef<number | null>(null);
+  const startRaf2Ref = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -24,38 +28,63 @@ function ProgressBarInternal() {
     }
   }, []);
 
-  const startProgress = () => {
-    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+  const clearAllTimers = useCallback(() => {
+    if (fallbackTimerRef.current) {
+      clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+    if (startRaf1Ref.current !== null) {
+      cancelAnimationFrame(startRaf1Ref.current);
+      startRaf1Ref.current = null;
+    }
+    if (startRaf2Ref.current !== null) {
+      cancelAnimationFrame(startRaf2Ref.current);
+      startRaf2Ref.current = null;
+    }
+  }, []);
+
+  const startProgress = useCallback(() => {
+    clearAllTimers();
     setIsFinishing(false);
     setIsVisible(true);
     setProgress(0);
 
-    // Immediate micro-tick to initiate smooth continuous glide
-    requestAnimationFrame(() => {
-      setProgress(75);
+    // Double-rAF ensures initial scaleX(0) paint commits before transitioning to 0.75
+    startRaf1Ref.current = requestAnimationFrame(() => {
+      startRaf1Ref.current = null;
+      startRaf2Ref.current = requestAnimationFrame(() => {
+        startRaf2Ref.current = null;
+        setProgress(75);
+      });
     });
 
     // If route takes longer, gently ease towards 92%
     fallbackTimerRef.current = setTimeout(() => {
       setProgress(92);
     }, 1200);
-  };
+  }, [clearAllTimers]);
 
-  const completeProgress = () => {
-    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+  const completeProgress = useCallback(() => {
+    clearAllTimers();
     setIsFinishing(true);
     setProgress(100);
 
-    const timer = setTimeout(() => {
+    hideTimerRef.current = setTimeout(() => {
       setIsVisible(false);
-      setTimeout(() => {
+      resetTimerRef.current = setTimeout(() => {
         setProgress(0);
         setIsFinishing(false);
       }, 250);
     }, 250);
-
-    return () => clearTimeout(timer);
-  };
+  }, [clearAllTimers]);
 
   // Trigger completion on route changes
   useEffect(() => {
@@ -64,7 +93,7 @@ function ProgressBarInternal() {
       completeProgress();
     }
     activeUrlRef.current = currentUrl;
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, completeProgress]);
 
   // Intercept internal navigation clicks
   useEffect(() => {
@@ -102,9 +131,9 @@ function ProgressBarInternal() {
     document.addEventListener("click", handleLinkClick, { capture: true });
     return () => {
       document.removeEventListener("click", handleLinkClick, { capture: true });
-      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      clearAllTimers();
     };
-  }, []);
+  }, [startProgress, clearAllTimers]);
 
   if (!isVisible && progress === 0) return null;
 

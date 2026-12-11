@@ -80,7 +80,7 @@ export function PortfolioPreloader({ disabled = false }: { disabled?: boolean } 
     restoreScroll();
 
     const holdMs = prefersReducedMotionRef.current ? 80 : isConstrainedRef.current ? 100 : 180;
-    const exitMs = prefersReducedMotionRef.current ? 180 : 300;
+    const exitMs = prefersReducedMotionRef.current ? 150 : 300;
 
     finishTimeoutRef.current = setTimeout(() => {
       setIsExiting(true);
@@ -95,14 +95,15 @@ export function PortfolioPreloader({ disabled = false }: { disabled?: boolean } 
   }, [applyProgressTransform, restoreScroll]);
 
   useEffect(() => {
+    const clientHost = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
     const isClientPortalDisabled =
       isPathDisabled ||
       (typeof window !== "undefined" &&
         (window.location.pathname.includes("/uninstalled") ||
           window.location.pathname.startsWith("/download") ||
           window.location.pathname.startsWith("/downex") ||
-          window.location.hostname.startsWith("downex.") ||
-          window.location.hostname.includes("downex.")));
+          clientHost.startsWith("downex.") ||
+          clientHost.includes("downex.")));
     if (isClientPortalDisabled) {
       setMounted(false);
       if (typeof window !== "undefined") {
@@ -112,11 +113,48 @@ export function PortfolioPreloader({ disabled = false }: { disabled?: boolean } 
       return;
     }
 
+    const stopProgressRaf = () => {
+      if (progressRafRef.current !== null) {
+        cancelAnimationFrame(progressRafRef.current);
+        progressRafRef.current = null;
+      }
+    };
+
+    const startProgressRaf = () => {
+      if (hasFinishedRef.current || prefersReducedMotionRef.current || progressRafRef.current !== null) return;
+      let lastTime = performance.now();
+      const stepProgress = (now: number) => {
+        if (hasFinishedRef.current || prefersReducedMotionRef.current) {
+          progressRafRef.current = null;
+          return;
+        }
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        const alpha = 1 - Math.pow(1 - 0.18, dt * 60);
+        const current = progressValueRef.current;
+        const target = targetProgressRef.current;
+        const next = current + (target - current) * alpha;
+        if (Math.abs(target - next) > 0.001) {
+          applyProgressTransform(next);
+        } else if (current !== target) {
+          applyProgressTransform(target);
+        }
+        progressRafRef.current = requestAnimationFrame(stepProgress);
+      };
+      progressRafRef.current = requestAnimationFrame(stepProgress);
+    };
+
     // Check & subscribe to reduced motion preference
     let motionQuery: MediaQueryList | null = null;
     const handleMotionChange = (e: MediaQueryListEvent) => {
       prefersReducedMotionRef.current = e.matches;
       setPrefersReducedMotion(e.matches);
+      if (e.matches) {
+        stopProgressRaf();
+        applyProgressTransform(targetProgressRef.current);
+      } else {
+        startProgressRaf();
+      }
     };
     if (typeof window !== "undefined" && window.matchMedia) {
       motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -162,19 +200,7 @@ export function PortfolioPreloader({ disabled = false }: { disabled?: boolean } 
     }, constrained ? 90 : 110);
 
     if (!prefersReducedMotionRef.current) {
-      const stepProgress = () => {
-        if (hasFinishedRef.current) return;
-        const current = progressValueRef.current;
-        const target = targetProgressRef.current;
-        const next = current + (target - current) * 0.18;
-        if (Math.abs(target - next) > 0.001) {
-          applyProgressTransform(next);
-        } else if (current !== target) {
-          applyProgressTransform(target);
-        }
-        progressRafRef.current = requestAnimationFrame(stepProgress);
-      };
-      progressRafRef.current = requestAnimationFrame(stepProgress);
+      startProgressRaf();
     }
 
     // 3. Narrative stage transitions
