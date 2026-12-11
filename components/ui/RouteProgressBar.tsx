@@ -9,8 +9,20 @@ function ProgressBarInternal() {
   const [progress, setProgress] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const activeUrlRef = useRef<string>("");
   const fallbackTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(motionQuery.matches);
+    const handleChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    if (typeof motionQuery.addEventListener === "function") {
+      motionQuery.addEventListener("change", handleChange);
+      return () => motionQuery.removeEventListener("change", handleChange);
+    }
+  }, []);
 
   const startProgress = () => {
     if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
@@ -96,36 +108,41 @@ function ProgressBarInternal() {
 
   if (!isVisible && progress === 0) return null;
 
-  // Single fluid transition curve
-  const transitionStyle = isFinishing
-    ? "width 250ms cubic-bezier(0.4, 0, 0.2, 1), opacity 250ms ease-out"
+  // Single fluid GPU-composited scaleX transition curve
+  const transitionStyle = prefersReducedMotion
+    ? "transform 100ms linear, opacity 150ms ease-out"
+    : isFinishing
+    ? "transform 250ms cubic-bezier(0.4, 0, 0.2, 1), opacity 250ms ease-out"
     : progress <= 75
-    ? "width 1200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-in"
-    : "width 3000ms cubic-bezier(0.25, 1, 0.5, 1), opacity 200ms ease-in";
+    ? "transform 1200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-in"
+    : "transform 3000ms cubic-bezier(0.25, 1, 0.5, 1), opacity 200ms ease-in";
+
+  const scaleValue = Math.max(0, Math.min(1, progress / 100));
 
   return (
     <div
       className="fixed top-0 left-0 right-0 z-[99999] pointer-events-none overflow-hidden"
       style={{
         opacity: isVisible ? 1 : 0,
-        transition: "opacity 250ms ease-out",
+        transition: prefersReducedMotion ? "opacity 150ms ease-out" : "opacity 250ms ease-out",
+        contain: "layout style paint",
       }}
       aria-hidden="true"
     >
       {/* Ambient Purple Glow Halo */}
       <div
-        className="absolute top-0 left-0 h-[8px] sm:h-[10px] bg-[#CBACF9]/30 blur-[5px] rounded-r-full pointer-events-none"
+        className="absolute top-0 left-0 w-full h-[8px] sm:h-[10px] origin-left bg-[#CBACF9]/30 blur-[5px] rounded-r-full pointer-events-none will-change-transform"
         style={{
-          width: `${progress}%`,
+          transform: `scaleX(${scaleValue})`,
           transition: transitionStyle,
         }}
       />
 
       {/* Main Clean Signature Portfolio Purple Beam */}
       <div
-        className="h-[3.5px] sm:h-[4px] bg-gradient-to-r from-[#A855F7] via-[#CBACF9] to-[#F3E8FF] rounded-r-full pointer-events-none"
+        className="w-full h-[3.5px] sm:h-[4px] origin-left bg-gradient-to-r from-[#A855F7] via-[#CBACF9] to-[#F3E8FF] rounded-r-full pointer-events-none will-change-transform"
         style={{
-          width: `${progress}%`,
+          transform: `scaleX(${scaleValue})`,
           transition: transitionStyle,
           boxShadow:
             "0 0 16px #CBACF9, 0 0 8px #CBACF9, 0 0 28px rgba(203, 172, 249, 0.85)",

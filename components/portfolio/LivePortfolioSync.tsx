@@ -24,9 +24,13 @@ export function LivePortfolioSync() {
 
   useEffect(() => {
     let isMounted = true;
+    let hasInitialized = false;
     let rtdbUnsub: (() => void) | null = null;
     let firestoreUnsub: FirestoreUnsubscribe | null = null;
     let broadcastChannel: BroadcastChannel | null = null;
+    let idleCallbackId: number | null = null;
+    let fallbackTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    let preloaderSafetyTimer: ReturnType<typeof setTimeout> | null = null;
 
     const triggerRefresh = (signal: SyncSignalPayload) => {
       if (!isMounted) return;
@@ -51,76 +55,128 @@ export function LivePortfolioSync() {
       }, 250);
     };
 
-    // 1. Cross-Tab Synchronization via BroadcastChannel
-    try {
-      if (typeof window !== "undefined" && "BroadcastChannel" in window) {
-        broadcastChannel = new BroadcastChannel("portfolio_cms_sync");
-        broadcastChannel.onmessage = (event: MessageEvent<SyncSignalPayload>) => {
-          if (event.data && typeof event.data === "object") {
-            triggerRefresh(event.data);
-          }
-        };
-      }
-    } catch {}
+    const initializeSyncListeners = () => {
+      if (!isMounted || hasInitialized) return;
+      hasInitialized = true;
 
-    const attachFirestoreFallback = () => {
-      if (firestoreUnsub || !isMounted) return;
+      // 1. Cross-Tab Synchronization via BroadcastChannel
       try {
-        const firestore = getFirebaseFirestore();
-        if (firestore) {
-          const signalDocRef = doc(firestore, "portfolio_signal", "sync");
-          firestoreUnsub = onSnapshot(
-            signalDocRef,
+        if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+          broadcastChannel = new BroadcastChannel("portfolio_cms_sync");
+          broadcastChannel.onmessage = (event: MessageEvent<SyncSignalPayload>) => {
+            if (event.data && typeof event.data === "object") {
+              triggerRefresh(event.data);
+            }
+          };
+        }
+      } catch {}
+
+      const attachFirestoreFallback = () => {
+        if (firestoreUnsub || !isMounted) return;
+        try {
+          const firestore = getFirebaseFirestore();
+          if (firestore) {
+            const signalDocRef = doc(firestore, "portfolio_signal", "sync");
+            firestoreUnsub = onSnapshot(
+              signalDocRef,
+              (snapshot) => {
+                if (snapshot.exists()) {
+                  const data = snapshot.data() as SyncSignalPayload;
+                  triggerRefresh(data);
+                }
+              },
+              () => {
+                // Firestore onSnapshot fallback error suppressed
+              }
+            );
+          }
+        } catch {}
+      };
+
+      // 2. Firebase RTDB Realtime Listener (Primary Low-Latency Push); Firestore attaches only if RTDB unavailable
+      let rtdbAttached = false;
+      try {
+        const rtdb = getFirebaseRtdb();
+        if (rtdb) {
+          const syncRef = ref(rtdb, "public_signals/cms_sync");
+          const unsubscribe = onValue(
+            syncRef,
             (snapshot) => {
               if (snapshot.exists()) {
-                const data = snapshot.data() as SyncSignalPayload;
+                const data = snapshot.val() as SyncSignalPayload;
                 triggerRefresh(data);
               }
             },
             () => {
-              // Firestore onSnapshot fallback error suppressed
+              attachFirestoreFallback();
             }
           );
+
+          rtdbAttached = true;
+          rtdbUnsub = () => {
+            try {
+              off(syncRef);
+              if (typeof unsubscribe === "function") (unsubscribe as RtdbUnsubscribe)();
+            } catch {}
+          };
         }
       } catch {}
+
+      if (!rtdbAttached) {
+        attachFirestoreFallback();
+      }
     };
 
-    // 2. Firebase RTDB Realtime Listener (Primary Low-Latency Push); Firestore attaches only if RTDB unavailable
-    let rtdbAttached = false;
-    try {
-      const rtdb = getFirebaseRtdb();
-      if (rtdb) {
-        const syncRef = ref(rtdb, "public_signals/cms_sync");
-        const unsubscribe = onValue(
-          syncRef,
-          (snapshot) => {
-            if (snapshot.exists()) {
-              const data = snapshot.val() as SyncSignalPayload;
-              triggerRefresh(data);
-            }
-          },
+    const scheduleIdleInit = () => {
+      if (!isMounted || hasInitialized) return;
+      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+        idleCallbackId = window.requestIdleCallback(
           () => {
-            attachFirestoreFallback();
-          }
+            initializeSyncListeners();
+          },
+          { timeout: 1000 }
         );
-
-        rtdbAttached = true;
-        rtdbUnsub = () => {
-          try {
-            off(syncRef);
-            if (typeof unsubscribe === "function") (unsubscribe as RtdbUnsubscribe)();
-          } catch {}
-        };
+      } else {
+        fallbackTimeoutId = setTimeout(initializeSyncListeners, 150);
       }
-    } catch {}
+    };
 
-    if (!rtdbAttached) {
-      attachFirestoreFallback();
+    const handlePreloaderComplete = () => {
+      if (preloaderSafetyTimer) {
+        clearTimeout(preloaderSafetyTimer);
+        preloaderSafetyTimer = null;
+      }
+      scheduleIdleInit();
+    };
+
+    const preloaderActive =
+      typeof window !== "undefined" &&
+      typeof document !== "undefined" &&
+      Boolean(document.getElementById("portfolio-preloader")) &&
+      !(window as Window & { __PORTFOLIO_PRELOADER_DONE__?: boolean }).__PORTFOLIO_PRELOADER_DONE__;
+
+    if (preloaderActive) {
+      window.addEventListener("portfolio-preloader-complete", handlePreloaderComplete, { once: true });
+      preloaderSafetyTimer = setTimeout(scheduleIdleInit, 2500);
+    } else {
+      scheduleIdleInit();
     }
 
     return () => {
       isMounted = false;
 
+      if (typeof window !== "undefined") {
+        window.removeEventListener("portfolio-preloader-complete", handlePreloaderComplete);
+        if (idleCallbackId !== null && "cancelIdleCallback" in window) {
+          window.cancelIdleCallback(idleCallbackId);
+        }
+      }
+      if (fallbackTimeoutId) {
+        clearTimeout(fallbackTimeoutId);
+      }
+      if (preloaderSafetyTimer) {
+        clearTimeout(preloaderSafetyTimer);
+      }
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }

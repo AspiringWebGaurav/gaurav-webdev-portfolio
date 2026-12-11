@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { IoCopyOutline } from "react-icons/io5";
 
@@ -16,7 +16,6 @@ const GridGlobe = dynamic(() => import("./GridGlobe"), {
 import { cn } from "@/lib/utils";
 
 import { BackgroundGradientAnimation } from "./GradientBg";
-import animationData from "@/data/confetti.json";
 import MagicButton from "./MagicButton";
 import type { BentoCardType, BentoGridSpanVariant, BentoVisualLayout } from "@/types/portfolio";
 
@@ -76,9 +75,45 @@ export const BentoGridItem = ({
   const isType = (type: BentoCardType, fallbackId: number) => cardType === type || numericId === fallbackId;
 
   const [copied, setCopied] = useState(false);
+  const [confettiData, setConfettiData] = useState<object | null>(null);
   const copyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const confettiLoadingRef = useRef(false);
+  const contactCtaRef = useRef<HTMLDivElement | null>(null);
+
+  const isContactCta = isType("contact_cta", 6);
+
+  const loadConfettiData = useCallback(() => {
+    if (confettiData || confettiLoadingRef.current) return;
+    confettiLoadingRef.current = true;
+    import("@/data/confetti.json")
+      .then((mod) => {
+        setConfettiData(mod.default ?? mod);
+      })
+      .catch(() => {
+        confettiLoadingRef.current = false;
+      });
+  }, [confettiData]);
+
+  useEffect(() => {
+    if (!isContactCta || confettiData) return;
+    const node = contactCtaRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadConfettiData();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isContactCta, confettiData, loadConfettiData]);
 
   const handleCopy = async () => {
+    loadConfettiData();
     const text = ctaEmail || "hello@gauravpatil.site";
     try {
       if (navigator?.clipboard?.writeText) {
@@ -116,6 +151,9 @@ export const BentoGridItem = ({
 
   return (
     <div
+      ref={isContactCta ? contactCtaRef : undefined}
+      onMouseEnter={isContactCta ? loadConfettiData : undefined}
+      onFocus={isContactCta ? loadConfettiData : undefined}
       className={cn(
         "row-span-1 relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#04071D] text-slate-900 dark:text-white group/bento hover:shadow-[0_12px_40px_rgba(124,58,237,0.14),0_4px_16px_rgba(0,0,0,0.04)] dark:hover:shadow-xl hover:border-[#7C3AED]/40 dark:hover:border-white/[0.2] transition-all duration-300 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_6px_24px_rgba(0,0,0,0.03)] dark:shadow-none justify-between flex flex-col space-y-4",
         className
@@ -345,16 +383,18 @@ export const BentoGridItem = ({
           })()}
 
           {/* Contact CTA */}
-          {isType("contact_cta", 6) && (
+          {isContactCta && (
             <div className="mt-5 relative">
-              <div className="absolute -bottom-5 right-0 block">
-                <Lottie
-                  animationData={animationData}
-                  loop={copied}
-                  autoplay={copied}
-                  style={{ height: 200, width: 400 }}
-                />
-              </div>
+              {confettiData && (
+                <div className="absolute -bottom-5 right-0 block">
+                  <Lottie
+                    animationData={confettiData}
+                    loop={copied}
+                    autoplay={copied}
+                    style={{ height: 200, width: 400 }}
+                  />
+                </div>
+              )}
 
               <MagicButton
                 title={copied ? "Email is Copied!" : "Copy my email address"}

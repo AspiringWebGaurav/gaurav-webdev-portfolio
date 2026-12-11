@@ -33,11 +33,44 @@ export const BackgroundGradientAnimation = ({
   interactive?: boolean;
   containerClassName?: string;
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const interactiveRef = useRef<HTMLDivElement>(null);
   const curXRef = useRef(0);
   const curYRef = useRef(0);
   const tgXRef = useRef(0);
   const tgYRef = useRef(0);
+  const [isInView, setIsInView] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(motionQuery.matches);
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      setPrefersReducedMotion(e.matches);
+    };
+    if (typeof motionQuery.addEventListener === "function") {
+      motionQuery.addEventListener("change", handleMotionChange);
+      return () => motionQuery.removeEventListener("change", handleMotionChange);
+    }
+  }, []);
+
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setIsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: "100px", threshold: 0.01 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     document.body.style.setProperty(
@@ -84,9 +117,11 @@ export const BackgroundGradientAnimation = ({
   const isMovingRef = useRef(false);
   const animationFrameIdRef = useRef<number | null>(null);
 
+  const shouldAnimate = isInView && !prefersReducedMotion;
+
   // High-performance RAF animation loop that sleeps when idle
   const startAnimationLoop = () => {
-    if (isMovingRef.current) return;
+    if (!shouldAnimate || isMovingRef.current) return;
     isMovingRef.current = true;
 
     function move() {
@@ -117,6 +152,14 @@ export const BackgroundGradientAnimation = ({
   };
 
   useEffect(() => {
+    if (!shouldAnimate && animationFrameIdRef.current) {
+      cancelAnimationFrame(animationFrameIdRef.current);
+      animationFrameIdRef.current = null;
+      isMovingRef.current = false;
+    }
+  }, [shouldAnimate]);
+
+  useEffect(() => {
     return () => {
       if (animationFrameIdRef.current) {
         cancelAnimationFrame(animationFrameIdRef.current);
@@ -125,6 +168,7 @@ export const BackgroundGradientAnimation = ({
   }, []);
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!shouldAnimate) return;
     if (interactiveRef.current) {
       const rect = interactiveRef.current.getBoundingClientRect();
       tgXRef.current = event.clientX - rect.left;
@@ -140,6 +184,7 @@ export const BackgroundGradientAnimation = ({
 
   return (
     <div
+      ref={containerRef}
       className={cn(
         "w-full h-full absolute overflow-hidden top-0 left-0 bg-[linear-gradient(40deg,var(--gradient-background-start),var(--gradient-background-end))]",
         containerClassName
@@ -167,7 +212,11 @@ export const BackgroundGradientAnimation = ({
       <div
         className={cn(
           "gradients-container h-full w-full blur-lg",
-          isSafari ? "blur-2xl" : "[filter:url(#blurMe)_blur(40px)]"
+          !shouldAnimate
+            ? "blur-xl"
+            : isSafari
+            ? "blur-2xl"
+            : "[filter:url(#blurMe)_blur(40px)]"
         )}
       >
         <div
@@ -175,7 +224,7 @@ export const BackgroundGradientAnimation = ({
             `absolute [background:radial-gradient(circle_at_center,_var(--first-color)_0,_var(--first-color)_50%)_no-repeat]`,
             `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
             `[transform-origin:center_center]`,
-            `animate-first`,
+            shouldAnimate && `animate-first`,
             `opacity-100`
           )}
         ></div>
@@ -184,7 +233,7 @@ export const BackgroundGradientAnimation = ({
             `absolute [background:radial-gradient(circle_at_center,_rgba(var(--second-color),_0.8)_0,_rgba(var(--second-color),_0)_50%)_no-repeat]`,
             `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
             `[transform-origin:calc(50%-400px)]`,
-            `animate-second`,
+            shouldAnimate && `animate-second`,
             `opacity-100`
           )}
         ></div>
@@ -193,7 +242,7 @@ export const BackgroundGradientAnimation = ({
             `absolute [background:radial-gradient(circle_at_center,_rgba(var(--third-color),_0.8)_0,_rgba(var(--third-color),_0)_50%)_no-repeat]`,
             `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
             `[transform-origin:calc(50%+400px)]`,
-            `animate-third`,
+            shouldAnimate && `animate-third`,
             `opacity-100`
           )}
         ></div>
@@ -202,7 +251,7 @@ export const BackgroundGradientAnimation = ({
             `absolute [background:radial-gradient(circle_at_center,_rgba(var(--fourth-color),_0.8)_0,_rgba(var(--fourth-color),_0)_50%)_no-repeat]`,
             `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
             `[transform-origin:calc(50%-200px)]`,
-            `animate-fourth`,
+            shouldAnimate && `animate-fourth`,
             `opacity-70`
           )}
         ></div>
@@ -211,12 +260,12 @@ export const BackgroundGradientAnimation = ({
             `absolute [background:radial-gradient(circle_at_center,_rgba(var(--fifth-color),_0.8)_0,_rgba(var(--fifth-color),_0)_50%)_no-repeat]`,
             `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
             `[transform-origin:calc(50%-800px)_calc(50%+800px)]`,
-            `animate-fifth`,
+            shouldAnimate && `animate-fifth`,
             `opacity-100`
           )}
         ></div>
 
-        {interactive && (
+        {interactive && shouldAnimate && (
           <div
             ref={interactiveRef}
             onMouseMove={handleMouseMove}
