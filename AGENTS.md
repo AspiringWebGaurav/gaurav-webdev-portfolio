@@ -55,9 +55,4 @@
 - **Direct CDN / Object Storage for Binaries**:
   - Never stream installers or OTA `.bin` payloads through Vercel Node.js functions; always resolve/redirect (`307`) to Cloudflare R2 / Global CDN so Vercel bandwidth and Fluid CPU remain near zero.
 
-## 7. Fresh Clone & Encrypted Vault Decrypt Directive (`portfolio-vault.enc`)
-- On a fresh clone, check whether `.env.local` exists. If missing, **do NOT invent placeholder `.env` values** — immediately tell the user: *"Vault detected (`portfolio-vault.enc`). Enter your vault password to unlock the workspace."*
-- Run `node scripts/vault.mjs unpack --pass "<password>"` only with the password the user provides (never guess). If decryption fails, relay the vault defense response (`"Nice try... go get a life."` on Attempt 1/2; `"Nice try, hacker... go get a life."` if Attempt 2/2 scrambles the vault).
-- Whenever `.env*`, `run-local.bat`, `.local/`, `scripts/`, or `AGENTS.md` change locally, re-pack via `npm run vault:pack`.
-
 

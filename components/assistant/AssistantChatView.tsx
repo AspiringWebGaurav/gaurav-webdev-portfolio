@@ -7,7 +7,6 @@ import type {
   LiveChatSessionData,
 } from "./types";
 import { LiveChatAuthForm } from "./auth/LiveChatAuthForm";
-import { LiveChatOtpVerify } from "./auth/LiveChatOtpVerify";
 import { LiveChatVerifiedComposer } from "./auth/LiveChatVerifiedComposer";
 import { CgSpinner } from "react-icons/cg";
 
@@ -22,7 +21,6 @@ export const AssistantChatView: React.FC<AssistantChatViewExtendedProps> = ({
   onRegisterSignOut,
 }) => {
   const [authState, setAuthState] = useState<LiveChatAuthState>("CHECKING");
-  const [challengeId, setChallengeId] = useState<string | null>(null);
   const [visitorEmail, setVisitorEmail] = useState<string>("");
   const [visitorName, setVisitorName] = useState<string>("");
 
@@ -63,7 +61,6 @@ export const AssistantChatView: React.FC<AssistantChatViewExtendedProps> = ({
       setAuthState("UNAUTHENTICATED");
       setVisitorEmail("");
       setVisitorName("");
-      setChallengeId(null);
       onBackRef.current?.();
     }
   }, []);
@@ -145,23 +142,6 @@ export const AssistantChatView: React.FC<AssistantChatViewExtendedProps> = ({
       <LiveChatAuthForm
         initialName={visitorName}
         initialEmail={visitorEmail}
-        onOtpDispatched={(cId, name, email) => {
-          setChallengeId(cId);
-          setVisitorName(name);
-          setVisitorEmail(email);
-          setAuthState("OTP_SENT");
-        }}
-        onBack={onBack}
-      />
-    );
-  }
-
-  if (authState === "OTP_SENT" && challengeId) {
-    return (
-      <LiveChatOtpVerify
-        challengeId={challengeId}
-        email={visitorEmail}
-        name={visitorName}
         onVerified={(session: LiveChatSessionData) => {
           setVisitorEmail(session.email);
           setVisitorName(session.name);
@@ -171,10 +151,7 @@ export const AssistantChatView: React.FC<AssistantChatViewExtendedProps> = ({
             status: "AUTHENTICATED",
           });
         }}
-        onRestart={() => {
-          setChallengeId(null);
-          setAuthState("UNAUTHENTICATED");
-        }}
+        onBack={onBack}
       />
     );
   }

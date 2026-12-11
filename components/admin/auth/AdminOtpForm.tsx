@@ -6,13 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   FaTriangleExclamation,
   FaCheck,
-  FaEnvelope,
   FaShieldHalved,
-  FaArrowRotateRight,
   FaCircleNotch,
   FaKey,
 } from "react-icons/fa6";
 import { AdminPanelLoader } from "../overview/AdminPanelLoader";
+import { SplitOtpOnlyField } from "@/components/ui/split-field";
 import {
   type AuthStatusApiResponse,
   type AuthVerifyApiResponse,
@@ -28,22 +27,17 @@ export const AdminOtpForm: React.FC = () => {
   // Active Flow Stage
   const [stage, setStage] = useState<AuthUiStage>("PRIMARY_OTP");
 
-  // 6-digit individual inputs state
-  const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-
   // Verification & feedback state
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const isSuccessRef = useRef(false);
+  const pendingIpVerificationRef = useRef(false);
   const [isResending, setIsResending] = useState(false);
   const [isRequestingFallback, setIsRequestingFallback] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [remainingAttempts, setRemainingAttempts] = useState<number | null>(3);
   const [isInvalidated, setIsInvalidated] = useState(false);
-  const [isShaking, setIsShaking] = useState(false);
 
   // Form-Scoped Server-Authoritative Timestamps
   const [clockOffset, setClockOffset] = useState<number>(0);
@@ -57,7 +51,6 @@ export const AdminOtpForm: React.FC = () => {
   const pollingDeadlineRef = useRef<number | null>(null);
   const stopPollingFnRef = useRef<((reason: string) => void) | null>(null);
 
-  const shakeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navigationTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
 
   const scheduleTimeout = useCallback((fn: () => void, delayMs: number) => {
@@ -69,21 +62,11 @@ export const AdminOtpForm: React.FC = () => {
   // Cleanup all timers and polling on unmount
   useEffect(() => {
     return () => {
-      if (shakeTimeoutRef.current) clearTimeout(shakeTimeoutRef.current);
       navigationTimeoutsRef.current.forEach((t) => clearTimeout(t));
       navigationTimeoutsRef.current = [];
       if (stopPollingFnRef.current) stopPollingFnRef.current("UNMOUNT");
     };
   }, []);
-
-  // 1. Initial & Switch Focus on First Box
-  useEffect(() => {
-    if (stage !== "AWAITING_IP" && !isInvalidated && !isSuccess) {
-      setTimeout(() => {
-        inputRefs.current[0]?.focus();
-      }, 50);
-    }
-  }, [stage, isInvalidated, isSuccess]);
 
   // 2. Form-Scoped 1000ms Ticker & Visibility Change Listener
   useEffect(() => {
@@ -170,86 +153,18 @@ export const AdminOtpForm: React.FC = () => {
     }
   }, [challengeExpirySec, isSuccess, isInvalidated]);
 
-  // 6. Trigger Shake Animation on Invalid Attempt
-  const triggerShake = useCallback(() => {
-    if (shakeTimeoutRef.current) clearTimeout(shakeTimeoutRef.current);
-    setIsShaking(true);
-    shakeTimeoutRef.current = setTimeout(() => {
-      setIsShaking(false);
-      shakeTimeoutRef.current = null;
-    }, 500);
-  }, []);
-
-  // 7. Handle Single Digit Input
-  const handleDigitChange = (index: number, value: string) => {
-    if (isInvalidated || isSubmitting || isSubmittingRef.current || isSuccess || isSuccessRef.current) return;
-
-    const cleanValue = value.replace(/\D/g, "");
-    if (!cleanValue) {
-      const updated = [...digits];
-      updated[index] = "";
-      setDigits(updated);
-      return;
+  // 6. Single-Flight Primary OTP Verification
+  const handleVerifyPrimaryOtp = useCallback(async (otpCode: string): Promise<{ ok: boolean; error?: string }> => {
+    if (isSubmittingRef.current || isInvalidated || isSuccessRef.current) {
+      return { ok: false };
     }
 
-    const lastChar = cleanValue.slice(-1);
-    const updated = [...digits];
-    updated[index] = lastChar;
-    setDigits(updated);
-
-    if (index < 5 && lastChar) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  // 8. Handle Backspace & Arrow Navigation
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (isSuccess || isSuccessRef.current) return;
-    if (e.key === "Backspace") {
-      if (!digits[index] && index > 0) {
-        inputRefs.current[index - 1]?.focus();
-      }
-    } else if (e.key === "ArrowLeft" && index > 0) {
-      e.preventDefault();
-      inputRefs.current[index - 1]?.focus();
-    } else if (e.key === "ArrowRight" && index < 5) {
-      e.preventDefault();
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  // 9. Handle 6-digit Paste
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    if (isInvalidated || isSubmitting || isSubmittingRef.current || isSuccess || isSuccessRef.current) return;
-
-    const pastedData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!pastedData) return;
-
-    const updated = [...digits];
-    for (let i = 0; i < 6; i++) {
-      updated[i] = pastedData[i] || "";
-    }
-    setDigits(updated);
-
-    const nextIndex = Math.min(pastedData.length, 5);
-    inputRefs.current[nextIndex]?.focus();
-  };
-
-  // 10. Single-Flight Primary OTP Verification
-  const handleVerifyPrimaryOtp = useCallback(async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (isSubmittingRef.current || isInvalidated || isSuccessRef.current) return;
-
-    const otpCode = digits.join("").trim();
-    if (otpCode.length !== 6) {
-      setErrorMsg("Please enter all 6 digits of your verification code.");
-      triggerShake();
-      return;
+    const cleanCode = otpCode.trim();
+    if (cleanCode.length !== 6) {
+      return { ok: false, error: "Please enter all 6 digits of your verification code." };
     }
 
     isSubmittingRef.current = true;
-    setIsSubmitting(true);
     setErrorMsg(null);
     setSuccessMsg(null);
 
@@ -257,7 +172,7 @@ export const AdminOtpForm: React.FC = () => {
       const res = await fetch("/api/admin/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ otp: otpCode }),
+        body: JSON.stringify({ otp: cleanCode }),
       });
 
       const data: AuthVerifyApiResponse = await res.json();
@@ -274,65 +189,55 @@ export const AdminOtpForm: React.FC = () => {
         if (isServerInvalidated) {
           setIsInvalidated(true);
           setRemainingAttempts(0);
-          setErrorMsg(data.error || "Maximum verification attempts exceeded. Redirecting to sign in...");
-          triggerShake();
+          const msg = data.error || "Maximum verification attempts exceeded. Redirecting to sign in...";
+          setErrorMsg(msg);
           scheduleTimeout(() => {
             router.push("/admin/login?error=Challenge+invalidated");
           }, 2500);
-          return;
+          return { ok: false, error: msg };
         }
 
-        setErrorMsg(data.error || "Incorrect verification code. Please try again.");
-        triggerShake();
-        setDigits(["", "", "", "", "", ""]);
-        setTimeout(() => {
-          inputRefs.current[0]?.focus();
-        }, 50);
-        return;
+        const msg = data.error || "Incorrect verification code. Please try again.";
+        setErrorMsg(msg);
+        return { ok: false, error: msg };
       }
 
-      // Case: New IP Authorization Required -> Switch to AWAITING_IP holding state
+      // Case: New IP Authorization Required -> Switch to AWAITING_IP holding state after join sweep
       if (data.requiresIpVerification) {
-        setIsShaking(false);
-        setStage("AWAITING_IP");
+        pendingIpVerificationRef.current = true;
         if (typeof data.remainingAttempts === "number") {
           setRemainingAttempts(data.remainingAttempts);
         }
         setSuccessMsg(null);
         setErrorMsg(null);
-        setDigits(["", "", "", "", "", ""]);
-        return;
+        return { ok: true };
       }
 
       // Case: Primary OTP Verified and IP is immediately trusted (Session already issued by server)
-      isSuccessRef.current = true;
-      setIsSuccess(true);
+      pendingIpVerificationRef.current = false;
       setErrorMsg(null);
+      return { ok: true };
     } catch {
-      setErrorMsg("Connection interrupted. Your attempt was not counted. Please try again.");
-      triggerShake();
+      const msg = "Connection interrupted. Your attempt was not counted. Please try again.";
+      setErrorMsg(msg);
+      return { ok: false, error: msg };
     } finally {
-      if (!isSuccessRef.current) {
-        isSubmittingRef.current = false;
-        setIsSubmitting(false);
-      }
+      isSubmittingRef.current = false;
     }
-  }, [digits, router, triggerShake, scheduleTimeout, isInvalidated]);
+  }, [router, scheduleTimeout, isInvalidated]);
 
-  // 11. Single-Flight Fallback Passcode Verification
-  const handleVerifyFallbackPasscode = useCallback(async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (isSubmittingRef.current || isInvalidated || isSuccessRef.current) return;
+  // 7. Single-Flight Fallback Passcode Verification
+  const handleVerifyFallbackPasscode = useCallback(async (passcode: string): Promise<{ ok: boolean; error?: string }> => {
+    if (isSubmittingRef.current || isInvalidated || isSuccessRef.current) {
+      return { ok: false };
+    }
 
-    const passcode = digits.join("").trim();
-    if (passcode.length !== 6) {
-      setErrorMsg("Please enter all 6 digits of your authorization passcode.");
-      triggerShake();
-      return;
+    const cleanPasscode = passcode.trim();
+    if (cleanPasscode.length !== 6) {
+      return { ok: false, error: "Please enter all 6 digits of your authorization passcode." };
     }
 
     isSubmittingRef.current = true;
-    setIsSubmitting(true);
     setErrorMsg(null);
     setSuccessMsg(null);
 
@@ -340,7 +245,7 @@ export const AdminOtpForm: React.FC = () => {
       const res = await fetch("/api/admin/auth/otp/fallback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify", passcode }),
+        body: JSON.stringify({ action: "verify", passcode: cleanPasscode }),
       });
 
       const data: AuthFallbackApiResponse = await res.json();
@@ -357,55 +262,35 @@ export const AdminOtpForm: React.FC = () => {
         if (isServerInvalidated) {
           setIsInvalidated(true);
           setRemainingAttempts(0);
-          setErrorMsg(data.error || "Maximum verification attempts exceeded. Redirecting to sign in...");
-          triggerShake();
+          const msg = data.error || "Maximum verification attempts exceeded. Redirecting to sign in...";
+          setErrorMsg(msg);
           scheduleTimeout(() => {
             router.push("/admin/login?error=Challenge+invalidated");
           }, 2500);
-          return;
+          return { ok: false, error: msg };
         }
 
-        setErrorMsg(data.error || "Incorrect authorization passcode. Please try again.");
-        triggerShake();
-        setDigits(["", "", "", "", "", ""]);
-        setTimeout(() => {
-          inputRefs.current[0]?.focus();
-        }, 50);
-        return;
+        const msg = data.error || "Incorrect authorization passcode. Please try again.";
+        setErrorMsg(msg);
+        return { ok: false, error: msg };
       }
 
       // Success via Fallback Passcode (Session already issued by server)
-      isSuccessRef.current = true;
-      setIsSuccess(true);
+      pendingIpVerificationRef.current = false;
       setErrorMsg(null);
+      return { ok: true };
     } catch {
-      setErrorMsg("Connection interrupted. Your attempt was not counted. Please try again.");
-      triggerShake();
+      const msg = "Connection interrupted. Your attempt was not counted. Please try again.";
+      setErrorMsg(msg);
+      return { ok: false, error: msg };
     } finally {
-      if (!isSuccessRef.current) {
-        isSubmittingRef.current = false;
-        setIsSubmitting(false);
-      }
+      isSubmittingRef.current = false;
     }
-  }, [digits, router, triggerShake, scheduleTimeout, isInvalidated]);
+  }, [router, scheduleTimeout, isInvalidated]);
 
-  // 12. Auto-submit when all 6 digits are filled
-  useEffect(() => {
-    const isFilled = digits.every((d) => d.length === 1);
-    if (!isFilled || isSubmitting || isSubmittingRef.current || isSuccess || isSuccessRef.current || isInvalidated) {
-      return;
-    }
-
-    if (stage === "PRIMARY_OTP") {
-      handleVerifyPrimaryOtp();
-    } else if (stage === "FALLBACK_PASSCODE") {
-      handleVerifyFallbackPasscode();
-    }
-  }, [digits, isSubmitting, isSuccess, stage, isInvalidated, handleVerifyPrimaryOtp, handleVerifyFallbackPasscode]);
-
-  // 13. Resend Primary OTP Handler (Server-Confirmed)
-  const handleResendPrimaryOtp = async () => {
-    if (primaryCooldown > 0 || isResending || isInvalidated || isSubmittingRef.current || isSuccess || isSuccessRef.current) return;
+  // 8. Resend Primary OTP Handler (Server-Confirmed)
+  const handleResendPrimaryOtp = async (): Promise<boolean> => {
+    if (primaryCooldown > 0 || isResending || isInvalidated || isSubmittingRef.current || isSuccess || isSuccessRef.current) return false;
 
     setIsResending(true);
     setErrorMsg(null);
@@ -420,7 +305,7 @@ export const AdminOtpForm: React.FC = () => {
           setResendAvailableAt(Date.now() + data.cooldownSeconds * 1000);
         }
         setErrorMsg(data.error || "Failed to resend verification code.");
-        return;
+        return false;
       }
 
       if (data.resendAvailableAt) {
@@ -437,20 +322,18 @@ export const AdminOtpForm: React.FC = () => {
       }
 
       setSuccessMsg(data.message || "A fresh 6-digit verification code has been dispatched to your email.");
-      setDigits(["", "", "", "", "", ""]);
-      setTimeout(() => {
-        inputRefs.current[0]?.focus();
-      }, 50);
+      return true;
     } catch {
       setErrorMsg("Network error connecting to resend service. Please try again.");
+      return false;
     } finally {
       setIsResending(false);
     }
   };
 
-  // 14. Request Fallback Passcode Handler
-  const handleRequestFallbackPasscode = async () => {
-    if (isRequestingFallback || isInvalidated || isSuccessRef.current) return;
+  // 9. Request Fallback Passcode Handler
+  const handleRequestFallbackPasscode = async (): Promise<boolean> => {
+    if (isRequestingFallback || isInvalidated || isSuccessRef.current) return false;
 
     // Immediately stop active polling when fallback is requested
     if (stopPollingFnRef.current) {
@@ -472,7 +355,7 @@ export const AdminOtpForm: React.FC = () => {
 
       if (!res.ok || !data.success) {
         setErrorMsg(data.error || "Failed to request authorization passcode.");
-        return;
+        return false;
       }
 
       // Switch to Fallback Passcode Input View
@@ -480,16 +363,14 @@ export const AdminOtpForm: React.FC = () => {
       if (data.fallbackResendAvailableAt) {
         setFallbackResendAvailableAt(data.fallbackResendAvailableAt);
       }
-      setDigits(["", "", "", "", "", ""]);
       if (typeof data.remainingAttempts === "number") {
         setRemainingAttempts(data.remainingAttempts);
       }
       setSuccessMsg(data.message || "A 6-digit passcode was sent to your registered Superadmin email.");
-      setTimeout(() => {
-        inputRefs.current[0]?.focus();
-      }, 50);
+      return true;
     } catch {
       setErrorMsg("Network error requesting authorization passcode. Please try again.");
+      return false;
     } finally {
       setIsRequestingFallback(false);
     }
@@ -706,12 +587,9 @@ export const AdminOtpForm: React.FC = () => {
             </div>
           ) : (
             /* ========================================================================= */
-            /* STAGE 2 & 3: 6-DIGIT SEGMENTED INPUT FORM (PRIMARY OTP & FALLBACK)        */
+            /* STAGE 2 & 3: 6-DIGIT GOOEY INPUT FORM (PRIMARY OTP & FALLBACK)            */
             /* ========================================================================= */
-            <form
-              onSubmit={stage === "PRIMARY_OTP" ? handleVerifyPrimaryOtp : handleVerifyFallbackPasscode}
-              className="space-y-3 sm:space-y-3.5"
-            >
+            <div className="space-y-3 sm:space-y-3.5">
               {/* Feedback Banners */}
               {errorMsg && (
                 <div
@@ -742,107 +620,46 @@ export const AdminOtpForm: React.FC = () => {
                 </div>
               )}
 
-              {/* 6-Digit Segmented Boxes */}
-              <div
-                className={`flex justify-between items-center gap-1.5 sm:gap-2 transition-transform ${
-                  isShaking ? "animate-shake" : ""
-                }`}
-              >
-                {digits.map((digit, idx) => (
-                  <input
-                    key={idx}
-                    ref={(el) => {
-                      inputRefs.current[idx] = el;
-                    }}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={1}
-                    value={digit}
-                    aria-label={`Digit ${idx + 1} of 6`}
-                    disabled={isInvalidated || isSubmitting || isSuccess}
-                    onChange={(e) => handleDigitChange(idx, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(idx, e)}
-                    onPaste={handlePaste}
-                    className={`w-10 h-12 sm:w-11 sm:h-13 text-center font-admin-mono text-lg sm:text-xl font-bold rounded-xs border transition-all outline-none ${
-                      digit
-                        ? "border-[#7C3AED] bg-[#FDF4FF]/40 text-black shadow-2xs"
-                        : "border-[#CBD5E1] bg-white text-black hover:border-[#94A3B8]"
-                    } focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] disabled:opacity-50 disabled:bg-[#F8FAFC]`}
-                  />
-                ))}
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting || isInvalidated || isSuccess || digits.join("").length !== 6}
-                className="w-full h-10 sm:h-10.5 bg-[#0F172A] hover:bg-[#1E293B] text-white font-admin-sans font-semibold text-xs rounded-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs cursor-pointer"
-              >
-                {isSuccess ? (
-                  <>
-                    <FaCircleNotch className="w-3.5 h-3.5 animate-spin text-[#A78BFA]" />
-                    <span>Verification successful. Loading...</span>
-                  </>
-                ) : isSubmitting ? (
-                  <>
-                    <FaCircleNotch className="w-3.5 h-3.5 animate-spin" />
-                    <span>Verifying code...</span>
-                  </>
-                ) : (
-                  <span>Verify &amp; Continue &rarr;</span>
-                )}
-              </button>
-
-              {/* Resend Passcode & Cooldown */}
-              <div className="pt-1.5 flex items-center justify-between border-t border-[#F1F5F9]">
-                <div className="flex items-center gap-1.5 font-admin-mono text-[11px] text-[#64748B]">
-                  <FaEnvelope className="w-3 h-3 text-[#94A3B8]" />
-                  <span>Didn&apos;t receive code?</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={stage === "PRIMARY_OTP" ? handleResendPrimaryOtp : handleRequestFallbackPasscode}
-                  disabled={
-                    (stage === "PRIMARY_OTP" ? primaryCooldown > 0 : fallbackCooldown > 0) ||
-                    (stage === "PRIMARY_OTP" && resendCount >= 3) ||
-                    isResending ||
-                    isRequestingFallback ||
-                    isInvalidated ||
-                    isSuccess
+              {/* Gooey 6-Digit SplitOtpOnlyField */}
+              <SplitOtpOnlyField
+                key={stage}
+                isDark={false}
+                autoSubmit={true}
+                disabled={isInvalidated || isSuccess}
+                codeLabel={stage === "PRIMARY_OTP" ? "6-Digit Verification Code" : "6-Digit Authorization Passcode"}
+                verifyLabel="Verify & Continue →"
+                verifyingLabel="Verifying code..."
+                verifiedLabel="Verified"
+                onVerifyOtp={stage === "PRIMARY_OTP" ? handleVerifyPrimaryOtp : handleVerifyFallbackPasscode}
+                onDone={() => {
+                  if (pendingIpVerificationRef.current) {
+                    pendingIpVerificationRef.current = false;
+                    setStage("AWAITING_IP");
+                  } else {
+                    isSuccessRef.current = true;
+                    setIsSuccess(true);
                   }
-                  className={`font-admin-mono text-[11px] font-bold flex items-center gap-1.5 transition-colors ${
-                    (stage === "PRIMARY_OTP" ? primaryCooldown > 0 : fallbackCooldown > 0) ||
-                    (stage === "PRIMARY_OTP" && resendCount >= 3) ||
-                    isResending ||
-                    isRequestingFallback ||
-                    isInvalidated ||
-                    isSuccess
-                      ? "text-[#94A3B8] cursor-not-allowed"
-                      : "text-[#7C3AED] hover:text-[#6D28D9] cursor-pointer"
-                  }`}
-                >
-                  {isResending || isRequestingFallback ? (
-                    <>
-                      <FaCircleNotch className="w-3 h-3 animate-spin" />
-                      <span>Sending...</span>
-                    </>
-                  ) : stage === "PRIMARY_OTP" && resendCount >= 3 ? (
-                    <span>Max resends reached</span>
-                  ) : (stage === "PRIMARY_OTP" ? primaryCooldown > 0 : fallbackCooldown > 0) ? (
-                    <span>Resend in {stage === "PRIMARY_OTP" ? primaryCooldown : fallbackCooldown}s</span>
-                  ) : (
-                    <>
-                      <FaArrowRotateRight className="w-2.5 h-2.5" />
-                      <span>Resend code</span>
-                    </>
-                  )}
-                </button>
-              </div>
+                }}
+                onResendOtp={stage === "PRIMARY_OTP" ? handleResendPrimaryOtp : handleRequestFallbackPasscode}
+                resendLabel={
+                  stage === "PRIMARY_OTP" && resendCount >= 3
+                    ? "Max resends reached"
+                    : (stage === "PRIMARY_OTP" ? primaryCooldown > 0 : fallbackCooldown > 0)
+                      ? `Resend in ${stage === "PRIMARY_OTP" ? primaryCooldown : fallbackCooldown}s`
+                      : "Resend code"
+                }
+                resendDisabled={
+                  (stage === "PRIMARY_OTP" ? primaryCooldown > 0 : fallbackCooldown > 0) ||
+                  (stage === "PRIMARY_OTP" && resendCount >= 3) ||
+                  isResending ||
+                  isRequestingFallback ||
+                  isInvalidated ||
+                  isSuccess
+                }
+              />
 
               {/* Challenge Lifetime & Stage Navigation */}
-              <div className="text-center pt-1.5 flex flex-col gap-1">
+              <div className="text-center pt-1.5 flex flex-col gap-1 border-t border-[#F1F5F9]">
                 {challengeExpirySec !== null && challengeExpirySec > 0 && (
                   <p className="font-admin-mono text-[10px] text-[#94A3B8]">
                     Session security window: {Math.floor(challengeExpirySec / 60)}m{" "}
@@ -869,7 +686,7 @@ export const AdminOtpForm: React.FC = () => {
                   &larr; Cancel and return to sign in
                 </Link>
               </div>
-            </form>
+            </div>
           )}
         </div>
       </div>

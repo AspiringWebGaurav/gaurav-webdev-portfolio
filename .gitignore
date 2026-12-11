@@ -226,7 +226,6 @@ Icon?
 all-base-app/
 scratch/
 scripts/*
-!scripts/vault.mjs
 .vault_attempts
 .local-test-otp.json
 *.local-test-otp.json

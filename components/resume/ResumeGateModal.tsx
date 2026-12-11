@@ -5,17 +5,18 @@ import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
 import {
-  IoMailOutline,
-  IoArrowForward,
-  IoRefreshOutline,
   IoSunnyOutline,
   IoMoonOutline,
-  IoArrowBackOutline,
   IoOpenOutline,
   IoAlertCircleOutline,
 } from "react-icons/io5";
 import { getAutocorrectedEmail, checkEmailAbuse } from "@/lib/recruiter/validation";
 import { getTurnstileSiteKey } from "@/lib/security/turnstile-client";
+import {
+  SplitEmailOtpField,
+  SplitFieldPhase,
+  Swap,
+} from "@/components/ui/split-field";
 
 const RESUME_TURNSTILE_SITE_KEY =
   process.env.NEXT_PUBLIC_RESUME_TURNSTILE_SITE_KEY ||
@@ -41,7 +42,6 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
     setMounted(true);
   }, []);
 
-  // Direct, robust theme check derived dynamically from resolvedTheme
   const isDark = resolvedTheme === "dark";
 
   const toggleTheme = () => {
@@ -51,18 +51,26 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
 
   // Step state: "details" -> "otp"
   const [step, setStep] = useState<"details" | "otp">("details");
+  const [splitPhase, setSplitPhase] = useState<SplitFieldPhase>("idle");
   const [isSuccessDismissing, setIsSuccessDismissing] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setIsSuccessDismissing(false);
+      setStep("details");
+      setSplitPhase("idle");
+      setChallengeId(null);
+      setTurnstileToken(null);
+      setIsTurnstileReady(false);
+      setErrorMsg(null);
+      setCountdown(300);
     }
   }, [isOpen]);
 
   // Single email input state
   const [email, setEmail] = useState("");
-  const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
-  const [isShaking, setIsShaking] = useState(false);
+  const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Turnstile state
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -75,11 +83,6 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
   // Status & Challenge state
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(300);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
-
-  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Helper: check both React state and DOM for Cloudflare Turnstile token
   const getEffectiveTurnstileToken = useCallback((): string | null => {
@@ -248,14 +251,12 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
     setEmail(val);
     if (errorMsg) setErrorMsg(null);
 
-    // Live Anti-Abuse Check
     const abuse = checkEmailAbuse(val);
     if (abuse.isAbusive) {
       setErrorMsg(abuse.error || "Abusive or inappropriate email addresses are not accepted.");
       return;
     }
 
-    // Domain typo suggestion (e.g. gmal.com -> gmail.com)
     const corrected = getAutocorrectedEmail(val);
     if (corrected !== val.trim().toLowerCase() && val.includes("@")) {
       setEmailSuggestion(corrected);
@@ -264,21 +265,16 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
     }
   };
 
-  // Automatic domain autocorrect & abuse verification on blur
   const handleEmailBlur = () => {
     const trimmed = email.trim();
     if (!trimmed) return;
 
-    // Check abuse on blur
     const abuse = checkEmailAbuse(trimmed);
     if (abuse.isAbusive) {
       setErrorMsg(abuse.error || "Abusive or inappropriate email addresses are not accepted.");
-      setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 450);
       return;
     }
 
-    // Automatically correct gmal.com -> gmail.com or any known typo
     const corrected = getAutocorrectedEmail(trimmed);
     if (corrected !== trimmed) {
       setEmail(corrected);
@@ -287,29 +283,25 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
   };
 
   // 3. Request OTP Code with anti-abuse enforcement & automatic typo correction
-  const handleRequestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isLoading) return;
-
-    let trimmedEmail = email.trim();
+  const handleRequestOtp = async (
+    submittedEmail: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    let trimmedEmail = submittedEmail.trim();
 
     if (!trimmedEmail || !trimmedEmail.includes("@")) {
-      setErrorMsg("Please enter a valid email address.");
-      setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 450);
-      return;
+      const msg = "Please enter a valid email address.";
+      setErrorMsg(msg);
+      return { ok: false, error: msg };
     }
 
-    // 1. Anti-Abuse Check: Reject abusive, vulgar, or troll email addresses
     const abuse = checkEmailAbuse(trimmedEmail);
     if (abuse.isAbusive) {
-      setErrorMsg(abuse.error || "Abusive or inappropriate email addresses are not accepted.");
-      setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 450);
-      return;
+      const msg =
+        abuse.error || "Abusive or inappropriate email addresses are not accepted.";
+      setErrorMsg(msg);
+      return { ok: false, error: msg };
     }
 
-    // 2. Automatic typo correction before submission (e.g. name@gmal.com -> name@gmail.com)
     const corrected = getAutocorrectedEmail(trimmedEmail);
     if (corrected !== trimmedEmail) {
       trimmedEmail = corrected;
@@ -322,11 +314,11 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
       effectiveToken = "dev_bypass_token";
     }
     if (!effectiveToken) {
-      setErrorMsg("Please complete the verification check.");
-      return;
+      const msg = "Please complete the verification check.";
+      setErrorMsg(msg);
+      return { ok: false, error: msg };
     }
 
-    setIsLoading(true);
     setErrorMsg(null);
 
     try {
@@ -349,11 +341,7 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
       setChallengeId(data.data.challengeId);
       setCountdown(data.data.expiresInSeconds || 300);
       setStep("otp");
-
-      // Auto-focus first box immediately
-      setTimeout(() => {
-        otpInputRefs.current[0]?.focus();
-      }, 100);
+      return { ok: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to send code.";
       setErrorMsg(msg);
@@ -365,72 +353,18 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
           // ignore
         }
       }
-    } finally {
-      setIsLoading(false);
+      return { ok: false, error: msg };
     }
   };
 
-  // 4. Handle OTP Digit Changes & Keyboard Navigation
-  const handleOtpDigitChange = (index: number, val: string) => {
-    if (errorMsg) setErrorMsg(null);
-    const cleaned = val.replace(/\D/g, "");
-    if (!cleaned) {
-      const updated = [...otpDigits];
-      updated[index] = "";
-      setOtpDigits(updated);
-      return;
+  // 4. Verify OTP Code
+  const handleVerifyOtp = async (
+    code: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (code.length !== 6 || !challengeId) {
+      return { ok: false, error: "Invalid verification session. Please resend code." };
     }
 
-    if (cleaned.length === 1) {
-      const updated = [...otpDigits];
-      updated[index] = cleaned;
-      setOtpDigits(updated);
-      if (index < 5) {
-        otpInputRefs.current[index + 1]?.focus();
-      }
-    } else {
-      // Pasting full 6-digit code
-      const digits = cleaned.slice(0, 6).split("");
-      const updated = [...otpDigits];
-      digits.forEach((d, i) => {
-        if (i < 6) updated[i] = d;
-      });
-      setOtpDigits(updated);
-      const nextIndex = Math.min(digits.length, 5);
-      otpInputRefs.current[nextIndex]?.focus();
-    }
-
-    const completeCode =
-      cleaned.length === 1
-        ? otpDigits.map((d, i) => (i === index ? cleaned : d)).join("")
-        : cleaned.slice(0, 6);
-
-    if (completeCode.length === 6) {
-      submitOtpCode(completeCode);
-    }
-  };
-
-  const handleOtpKeyDown = (
-    index: number,
-    e: React.KeyboardEvent<HTMLInputElement>
-  ) => {
-    if (e.key === "Backspace") {
-      if (!otpDigits[index] && index > 0) {
-        otpInputRefs.current[index - 1]?.focus();
-      }
-    } else if (e.key === "ArrowLeft" && index > 0) {
-      otpInputRefs.current[index - 1]?.focus();
-    } else if (e.key === "ArrowRight" && index < 5) {
-      otpInputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  // 5. Submit OTP Verification (with auto-focus on error & shake animation)
-  const submitOtpCode = async (codeToVerify?: string) => {
-    const code = codeToVerify || otpDigits.join("");
-    if (code.length !== 6 || !challengeId) return;
-
-    setIsLoading(true);
     setErrorMsg(null);
 
     try {
@@ -459,25 +393,23 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
         }
       }
 
-      // Immediately dismiss modal to eliminate any visual flash or lingering inputs
-      setIsSuccessDismissing(true);
-      onVerified();
+      return { ok: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Verification failed.";
       setErrorMsg(msg);
-      // Trigger shake animation and reset inputs
-      setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 450);
-      setOtpDigits(["", "", "", "", "", ""]);
-      // Automatically refocus first input box
-      setTimeout(() => {
-        otpInputRefs.current[0]?.focus();
-      }, 60);
-    } finally {
-      setIsLoading(false);
+      return { ok: false, error: msg };
     }
   };
 
+  // 5. Return smoothly to Step 1 so Cloudflare Turnstile issues a fresh single-use token
+  const handleReturnToEmail = useCallback(() => {
+    setStep("details");
+    setErrorMsg(null);
+    setTurnstileToken(null);
+    setIsTurnstileReady(false);
+  }, []);
+
+  // 6. Countdown timer for OTP step
   useEffect(() => {
     if (step !== "otp" || countdown <= 0) return;
     const timer = setInterval(() => {
@@ -496,8 +428,64 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
 
   const hasToken = !!getEffectiveTurnstileToken();
   const isAbusive = email.trim() ? checkEmailAbuse(email).isAbusive : false;
-  const isDetailsSubmitReady = hasToken && !isLoading && !isAbusive && !errorMsg;
-  const isOtpSubmitReady = otpDigits.join("").length === 6 && !isLoading;
+  const canSubmitEmail = hasToken && !isAbusive;
+  const isOtpHeader =
+    splitPhase === "gathering" ||
+    splitPhase === "splitting" ||
+    splitPhase === "code" ||
+    splitPhase === "verifying" ||
+    splitPhase === "rejected" ||
+    splitPhase === "joining" ||
+    splitPhase === "done";
+
+  const turnstileNode = (
+    <div
+      ref={turnstileSlotRef}
+      className="w-full"
+      style={
+        turnstileScale < 1
+          ? { height: `${Math.round(65 * turnstileScale)}px`, overflow: "hidden" }
+          : undefined
+      }
+    >
+      <div
+        style={{
+          width: turnstileScale < 1 ? "300px" : "100%",
+          minHeight: "65px",
+          backgroundColor: isDark ? "#222222" : "#FAFAFA",
+          borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#CBD5E1",
+          transform: turnstileScale < 1 ? `scale(${turnstileScale})` : undefined,
+          transformOrigin: "top left",
+        }}
+        className="relative w-full rounded-xl border overflow-hidden transition-colors duration-150"
+      >
+        {!isTurnstileReady && (
+          <div
+            style={{
+              backgroundColor: isDark ? "rgba(255, 255, 255, 0.03)" : "#F8FAFC",
+              color: isDark ? "#64748B" : "#94A3B8",
+            }}
+            className="absolute inset-0 flex items-center justify-center gap-2 text-xs font-medium pointer-events-none select-none animate-pulse"
+          >
+            <span className="w-2 h-2 rounded-full bg-purple-500/70" />
+            <span>Verifying browser security...</span>
+          </div>
+        )}
+        <div
+          ref={turnstileContainerRef}
+          className="block w-full"
+          style={{
+            width: "calc(100% + 2px)",
+            minHeight: "65px",
+            marginLeft: "-1px",
+            marginTop: "-1px",
+            marginBottom: "-1px",
+            lineHeight: 0,
+          }}
+        />
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -505,15 +493,10 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
-      {/* Ambient subtle radial glow behind the card for luxurious depth */}
+      {/* Ambient subtle radial glow behind the card */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] bg-gradient-to-tr from-purple-500/10 via-indigo-500/10 to-transparent rounded-full blur-[110px] pointer-events-none" />
 
-      {/* 
-        High-End Engineered Card:
-        Precision border reflections, layered specular shadows, and smooth symmetric alignment.
-        Desktop: clamped strictly to 432px max width.
-        Mobile: fluid width fitting cleanly on all screens with symmetric edge-to-edge controls.
-      */}
+      {/* High-End Engineered Card */}
       <div
         style={{
           maxWidth: "432px",
@@ -525,9 +508,7 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
             ? "0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 0 0 rgba(255, 255, 255, 0.12) inset, 0 24px 64px -12px rgba(0, 0, 0, 0.9)"
             : "0 0 0 1px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02), 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 24px 64px -12px rgba(15, 23, 42, 0.14)",
         }}
-        className={`relative my-auto w-full border rounded-2xl sm:rounded-3xl p-4 sm:p-7 transition-all duration-200 ${
-          isShaking ? "animate-shake" : ""
-        }`}
+        className="relative my-auto w-full border rounded-2xl sm:rounded-3xl p-4 sm:p-7 transition-all duration-200"
       >
         {/* Minimal Tactile Theme Switcher */}
         <button
@@ -549,45 +530,47 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
           )}
         </button>
 
-        {/* Clean Header: Prominent Big Name + Subtitle Heading Below + Anti-Spam Notice */}
+        {/* Clean Header with smooth phase swap */}
         <div className="text-center mb-5 pt-1 px-8 sm:px-6">
-          {step === "details" ? (
-            <>
-              <h2
-                style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}
-                className="text-3xl sm:text-[36px] font-black tracking-tight leading-none"
-              >
-                Gaurav Patil
-              </h2>
-              <p
-                style={{ color: isDark ? "#C084FC" : "#7C3AED" }}
-                className="text-xs sm:text-sm font-semibold tracking-wide mt-2"
-              >
-                Full Stack Software Engineer
-              </p>
-              <p
-                style={{ color: isDark ? "#94A3B8" : "#64748B" }}
-                className="text-[11px] sm:text-xs mt-2 leading-relaxed max-w-[290px] sm:max-w-[310px] mx-auto text-balance"
-              >
-                To prevent bot spam, please enter your email to view the resume.
-              </p>
-            </>
-          ) : (
-            <>
-              <h2
-                style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}
-                className="text-3xl sm:text-[34px] font-black tracking-tight leading-none"
-              >
-                Verification Code
-              </h2>
-              <p
-                style={{ color: isDark ? "#94A3B8" : "#64748B" }}
-                className="text-xs sm:text-sm mt-2 leading-relaxed max-w-[300px] mx-auto"
-              >
-                Enter the 6-digit verification code sent to {email}
-              </p>
-            </>
-          )}
+          <Swap id={isOtpHeader ? "otp-header" : "email-header"} className="block">
+            {!isOtpHeader ? (
+              <div>
+                <h2
+                  style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}
+                  className="text-3xl sm:text-[36px] font-black tracking-tight leading-none"
+                >
+                  Gaurav Patil
+                </h2>
+                <p
+                  style={{ color: isDark ? "#C084FC" : "#7C3AED" }}
+                  className="text-xs sm:text-sm font-semibold tracking-wide mt-2"
+                >
+                  Full Stack Software Engineer
+                </p>
+                <p
+                  style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+                  className="text-[11px] sm:text-xs mt-2 leading-relaxed max-w-[290px] sm:max-w-[310px] mx-auto text-balance"
+                >
+                  To prevent bot spam, please enter your email to view the resume.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <h2
+                  style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}
+                  className="text-3xl sm:text-[34px] font-black tracking-tight leading-none"
+                >
+                  Verification Code
+                </h2>
+                <p
+                  style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+                  className="text-xs sm:text-sm mt-2 leading-relaxed max-w-[300px] mx-auto"
+                >
+                  Enter the 6-digit verification code sent to {email}
+                </p>
+              </div>
+            )}
+          </Swap>
         </div>
 
         {sessionExpired && !errorMsg && (
@@ -600,316 +583,41 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
             className="mb-4 p-3 rounded-xl border text-xs flex items-center gap-2 animate-in fade-in duration-150"
           >
             <IoAlertCircleOutline className="w-4 h-4 shrink-0 text-amber-500" />
-            <span>Session expired after 30 minutes for security protection. Please re-enter your email to view.</span>
+            <span>
+              Session expired after 30 minutes for security protection. Please
+              re-enter your email to view.
+            </span>
           </div>
         )}
 
-        {errorMsg && (
-          <div
-            style={{
-              backgroundColor: isDark ? "rgba(127, 29, 29, 0.25)" : "#FEF2F2",
-              borderColor: isDark ? "rgba(185, 28, 28, 0.45)" : "#FECACA",
-              color: isDark ? "#FCA5A5" : "#B91C1C",
-            }}
-            className="mb-4 p-3 rounded-xl border text-xs flex items-center justify-between gap-2 animate-in fade-in duration-150"
-          >
-            <div className="flex items-center gap-2">
-              <IoAlertCircleOutline className="w-4 h-4 shrink-0 text-red-500" />
-              <span>{errorMsg}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Step 1: Email Form */}
-        {step === "details" && (
-          <form onSubmit={handleRequestOtp} className="space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  style={{ color: isDark ? "#E2E8F0" : "#334155" }}
-                  className="text-xs font-semibold tracking-wide"
-                >
-                  Email Address
-                </label>
-                {emailSuggestion && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail(emailSuggestion);
-                      setEmailSuggestion(null);
-                    }}
-                    style={{ color: isDark ? "#C084FC" : "#7C3AED" }}
-                    className="text-[11px] font-medium hover:underline cursor-pointer transition-colors"
-                  >
-                    Did you mean {emailSuggestion}?
-                  </button>
-                )}
-              </div>
-              <div className="relative group">
-                <IoMailOutline
-                  style={{
-                    color: errorMsg
-                      ? isDark
-                        ? "#F87171"
-                        : "#EF4444"
-                      : isDark
-                      ? "#64748B"
-                      : "#94A3B8",
-                  }}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none transition-colors group-focus-within:text-purple-500"
-                />
-                <input
-                  type="email"
-                  required
-                  autoFocus
-                  value={email}
-                  onChange={(e) => handleEmailChange(e.target.value)}
-                  onBlur={handleEmailBlur}
-                  placeholder="recruiter@company.com or personal email"
-                  style={{
-                    backgroundColor: isDark ? "rgba(255, 255, 255, 0.03)" : "#F8FAFC",
-                    borderColor: errorMsg
-                      ? isDark
-                        ? "rgba(239, 68, 68, 0.7)"
-                        : "#FCA5A5"
-                      : isDark
-                      ? "rgba(255, 255, 255, 0.12)"
-                      : "#CBD5E1",
-                    color: isDark ? "#FFFFFF" : "#0F172A",
-                  }}
-                  className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none transition-all duration-150 ${
-                    errorMsg
-                      ? "border-red-500/80 focus:border-red-500 focus:ring-4 focus:ring-red-500/15"
-                      : "focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10"
-                  }`}
-                />
-              </div>
-            </div>
-
-            {/* Cloudflare Turnstile Widget (Full-width flexible widget synced seamlessly with modal surface) */}
-            <div
-              ref={turnstileSlotRef}
-              className="w-full"
-              style={
-                turnstileScale < 1
-                  ? { height: `${Math.round(65 * turnstileScale)}px`, overflow: "hidden" }
-                  : undefined
-              }
-            >
-              <div
-                style={{
-                  width: turnstileScale < 1 ? "300px" : "100%",
-                  minHeight: "65px",
-                  backgroundColor: isDark ? "#222222" : "#FAFAFA",
-                  borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#CBD5E1",
-                  transform: turnstileScale < 1 ? `scale(${turnstileScale})` : undefined,
-                  transformOrigin: "top left",
-                }}
-                className="relative w-full rounded-xl border overflow-hidden transition-colors duration-150"
-              >
-                {!isTurnstileReady && (
-                  <div
-                    style={{
-                      backgroundColor: isDark ? "rgba(255, 255, 255, 0.03)" : "#F8FAFC",
-                      color: isDark ? "#64748B" : "#94A3B8",
-                    }}
-                    className="absolute inset-0 flex items-center justify-center gap-2 text-xs font-medium pointer-events-none select-none animate-pulse"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-purple-500/70" />
-                    <span>Verifying browser security...</span>
-                  </div>
-                )}
-                <div
-                  ref={turnstileContainerRef}
-                  className="block w-full"
-                  style={{
-                    width: "calc(100% + 2px)",
-                    minHeight: "65px",
-                    marginLeft: "-1px",
-                    marginTop: "-1px",
-                    marginBottom: "-1px",
-                    lineHeight: 0,
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Submit Action: Confident, Specular Depth */}
-            <button
-              type="submit"
-              disabled={!isDetailsSubmitReady}
-              style={{
-                backgroundColor: isDetailsSubmitReady
-                  ? isDark
-                    ? "#FFFFFF"
-                    : "#0F172A"
-                  : isDark
-                  ? "#1E1D2A"
-                  : "#F1F5F9",
-                color: isDetailsSubmitReady
-                  ? isDark
-                    ? "#0F172A"
-                    : "#FFFFFF"
-                  : isDark
-                  ? "#71717A"
-                  : "#94A3B8",
-                boxShadow: isDetailsSubmitReady
-                  ? isDark
-                    ? "0 4px 16px -2px rgba(255, 255, 255, 0.2), 0 2px 6px -1px rgba(255, 255, 255, 0.1)"
-                    : "0 4px 16px -2px rgba(15, 23, 42, 0.25), 0 2px 6px -1px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15)"
-                  : "none",
-                border: isDetailsSubmitReady
-                  ? "none"
-                  : isDark
-                  ? "1px solid rgba(255, 255, 255, 0.06)"
-                  : "1px solid #E2E8F0",
-              }}
-              className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed group"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  <span style={{ color: "inherit", fontWeight: 600 }}>Sending code...</span>
-                </>
-              ) : (
-                <>
-                  <span style={{ color: "inherit", fontWeight: 600 }}>Continue</span>
-                  <IoArrowForward
-                    className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                    style={{ color: "inherit" }}
-                  />
-                </>
-              )}
-            </button>
-          </form>
-        )}
-
-        {/* Step 2: 6-Digit OTP */}
-        {step === "otp" && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-6 gap-2 sm:gap-2.5 w-full">
-              {otpDigits.map((digit, i) => (
-                <input
-                  key={i}
-                  ref={(el) => {
-                    otpInputRefs.current[i] = el;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleOtpDigitChange(i, e.target.value)}
-                  onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                  disabled={isLoading}
-                  style={{
-                    backgroundColor: isDark ? "rgba(255, 255, 255, 0.03)" : "#F8FAFC",
-                    borderColor: errorMsg
-                      ? "#EF4444"
-                      : isDark
-                      ? "rgba(255, 255, 255, 0.12)"
-                      : "#CBD5E1",
-                    color: errorMsg
-                      ? "#EF4444"
-                      : isDark
-                      ? "#FFFFFF"
-                      : "#0F172A",
-                    boxShadow: isDark
-                      ? "inset 0 1px 2px rgba(0,0,0,0.4)"
-                      : "inset 0 1px 2px rgba(0,0,0,0.03)",
-                  }}
-                  className="w-full h-11 sm:h-12 text-center font-mono text-lg sm:text-2xl font-bold rounded-xl border transition-all duration-150 focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10"
-                />
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between text-xs px-1">
-              <span
-                style={{ color: isDark ? "#94A3B8" : "#64748B" }}
-                className="flex items-center gap-1.5"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Expires in{" "}
-                <strong
-                  style={{ color: isDark ? "#F1F5F9" : "#0F172A" }}
-                  className="font-mono font-semibold"
-                >
-                  {formatCountdown(countdown)}
-                </strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep("details");
-                  setOtpDigits(["", "", "", "", "", ""]);
-                  setErrorMsg(null);
-                }}
-                style={{ color: isDark ? "#C084FC" : "#7C3AED" }}
-                className="hover:underline flex items-center gap-1 cursor-pointer font-medium transition-colors"
-              >
-                <IoRefreshOutline className="w-3.5 h-3.5" />
-                Resend code
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => submitOtpCode()}
-              disabled={!isOtpSubmitReady}
-              style={{
-                backgroundColor: isOtpSubmitReady
-                  ? isDark
-                    ? "#FFFFFF"
-                    : "#0F172A"
-                  : isDark
-                  ? "#1E1D2A"
-                  : "#F1F5F9",
-                color: isOtpSubmitReady
-                  ? isDark
-                    ? "#0F172A"
-                    : "#FFFFFF"
-                  : isDark
-                  ? "#71717A"
-                  : "#94A3B8",
-                boxShadow: isOtpSubmitReady
-                  ? isDark
-                    ? "0 4px 16px -2px rgba(255, 255, 255, 0.2), 0 2px 6px -1px rgba(255, 255, 255, 0.1)"
-                    : "0 4px 16px -2px rgba(15, 23, 42, 0.25), 0 2px 6px -1px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15)"
-                  : "none",
-                border: isOtpSubmitReady
-                  ? "none"
-                  : isDark
-                  ? "1px solid rgba(255, 255, 255, 0.06)"
-                  : "1px solid #E2E8F0",
-              }}
-              className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  <span style={{ color: "inherit", fontWeight: 600 }}>Verifying...</span>
-                </>
-              ) : (
-                <span style={{ color: "inherit", fontWeight: 600 }}>View Resume</span>
-              )}
-            </button>
-
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setStep("details");
-                  setErrorMsg(null);
-                }}
-                style={{ color: isDark ? "#94A3B8" : "#64748B" }}
-                className="inline-flex items-center gap-1 text-xs hover:underline transition-colors cursor-pointer"
-              >
-                <IoArrowBackOutline className="w-3 h-3" />
-                <span>Change email</span>
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Morphing SplitField Email -> 6-Digit OTP Flow */}
+        <SplitEmailOtpField
+          email={email}
+          onEmailChange={handleEmailChange}
+          onEmailBlur={handleEmailBlur}
+          emailSuggestion={emailSuggestion}
+          onAcceptSuggestion={() => {
+            if (emailSuggestion) {
+              setEmail(emailSuggestion);
+              setEmailSuggestion(null);
+              setErrorMsg(null);
+            }
+          }}
+          onRequestOtp={handleRequestOtp}
+          onVerifyOtp={handleVerifyOtp}
+          onDone={() => {
+            setIsSuccessDismissing(true);
+            onVerified();
+          }}
+          onReturnToEmail={handleReturnToEmail}
+          onPhaseChange={setSplitPhase}
+          canSubmitEmail={canSubmitEmail}
+          isDark={isDark}
+          countdownText={formatCountdown(countdown)}
+          countdownExpired={countdown <= 0}
+          externalError={errorMsg}
+          turnstileNode={turnstileNode}
+        />
 
         {/* Modal Navigation Dock */}
         <div
@@ -928,7 +636,11 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
             className="grid grid-cols-3 gap-1 p-1 rounded-xl border text-[10px] sm:text-[11px] font-medium"
           >
             <a
-              href={mounted ? getSubdomainUrl("https://gauravpatil.site", resolvedTheme) : "https://gauravpatil.site"}
+              href={
+                mounted
+                  ? getSubdomainUrl("https://gauravpatil.site", resolvedTheme)
+                  : "https://gauravpatil.site"
+              }
               target="_blank"
               rel="noopener noreferrer"
               suppressHydrationWarning
@@ -942,7 +654,14 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
             </a>
 
             <a
-              href={mounted ? getSubdomainUrl("https://contact.services.gauravpatil.site", resolvedTheme) : "https://contact.services.gauravpatil.site"}
+              href={
+                mounted
+                  ? getSubdomainUrl(
+                      "https://contact.services.gauravpatil.site",
+                      resolvedTheme
+                    )
+                  : "https://contact.services.gauravpatil.site"
+              }
               target="_blank"
               rel="noopener noreferrer"
               suppressHydrationWarning
@@ -956,7 +675,11 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
             </a>
 
             <a
-              href={mounted ? getSubdomainUrl("https://gauravpatil.site/#contact", resolvedTheme) : "https://gauravpatil.site/#contact"}
+              href={
+                mounted
+                  ? getSubdomainUrl("https://gauravpatil.site/#contact", resolvedTheme)
+                  : "https://gauravpatil.site/#contact"
+              }
               target="_blank"
               rel="noopener noreferrer"
               suppressHydrationWarning

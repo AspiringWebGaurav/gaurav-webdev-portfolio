@@ -2,14 +2,12 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
-  FaArrowRight,
   FaShieldAlt,
   FaCheck,
   FaPhone,
   FaCode,
   FaFilePdf,
   FaExclamationTriangle,
-  FaRedo,
   FaBriefcase,
   FaSearch,
   FaChevronDown,
@@ -17,6 +15,7 @@ import {
 import { validateEmailWithTypo, getAutocorrectedEmail } from "@/lib/recruiter/validation";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { getTurnstileSiteKey } from "@/lib/security/turnstile-client";
+import { SplitEmailOtpField } from "@/components/ui/split-field";
 
 interface CountryOption {
   code: string;
@@ -154,12 +153,11 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
 
   // OTP State
   const [challengeId, setChallengeId] = useState("");
-  const [otpCode, setOtpCode] = useState("");
   const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const verifiedRecruiterRef = useRef<{ name: string; company: string; email: string } | null>(null);
 
   // Status & Feedback
-  const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
@@ -291,21 +289,30 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
     return () => clearInterval(interval);
   }, [resendCooldown]);
 
-  // 1. Submit Access Request -> Validates Inputs & Sends OTP
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // 1. Validate Extra Fields before SplitEmailOtpField submits
+  const handleBeforeEmailSubmit = (): boolean => {
+    setTouched({ name: true, company: true, email: true, phone: true });
+    if (fieldErrors.name || fieldErrors.company || fieldErrors.phone) {
+      setErrorMessage("Please correct the highlighted fields before proceeding.");
+      return false;
+    }
+    return true;
+  };
+
+  // 2. Submit Access Request -> Validates Inputs & Sends OTP
+  const handleRequestOtp = async (submittedEmail: string): Promise<{ ok: boolean; error?: string }> => {
     setTouched({ name: true, company: true, email: true, phone: true });
 
-    // Autocorrect common domain typos like gmal.com -> gmail.com
-    const finalEmail = getAutocorrectedEmail(email.trim());
+    const finalEmail = getAutocorrectedEmail(submittedEmail.trim());
     if (finalEmail !== email) {
       setEmail(finalEmail);
     }
 
     const currentEmailValidation = validateEmailWithTypo(finalEmail);
     if (fieldErrors.name || fieldErrors.company || !currentEmailValidation.isValid || fieldErrors.phone) {
-      setErrorMessage(currentEmailValidation.error || "Please correct the highlighted fields before proceeding.");
-      return;
+      const msg = currentEmailValidation.error || "Please correct the highlighted fields before proceeding.";
+      setErrorMessage(msg);
+      return { ok: false, error: msg };
     }
 
     let effectiveToken = turnstileToken;
@@ -314,12 +321,12 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
     }
 
     if (!effectiveToken) {
-      setErrorMessage("Please complete the Cloudflare security verification below.");
-      return;
+      const msg = "Please complete the Cloudflare security verification below.";
+      setErrorMessage(msg);
+      return { ok: false, error: msg };
     }
 
     setErrorMessage(null);
-    setIsLoading(true);
 
     try {
       const cleanPhone = phoneNumber.trim();
@@ -352,32 +359,32 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
           }
         }
         setTurnstileToken(null);
-        setErrorMessage(data.error || "Failed to send verification code. Please try again.");
-        setIsLoading(false);
-        return;
+        const msg = data.error || "Failed to send verification code. Please try again.";
+        setErrorMessage(msg);
+        return { ok: false, error: msg };
       }
 
       setChallengeId(data.data.challengeId);
       setStep("OTP");
       setResendCooldown(60);
-      setSuccessNotice(`Verification code sent to ${email}`);
+      setSuccessNotice(`Verification code sent to ${finalEmail}`);
+      return { ok: true };
     } catch {
-      setErrorMessage("Network error. Please check your connection and retry.");
-    } finally {
-      setIsLoading(false);
+      const msg = "Network error. Please check your connection and retry.";
+      setErrorMessage(msg);
+      return { ok: false, error: msg };
     }
   };
 
-  // 2. Submit 6-Digit Code -> Verifies OTP & Issues Session Cookie
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otpCode.trim().length !== 6) {
-      setErrorMessage("Please enter the 6-digit access code.");
-      return;
+  // 3. Submit 6-Digit Code -> Verifies OTP & Issues Session Cookie
+  const handleVerifyOtp = async (code: string): Promise<{ ok: boolean; error?: string }> => {
+    if (code.trim().length !== 6) {
+      const msg = "Please enter the 6-digit access code.";
+      setErrorMessage(msg);
+      return { ok: false, error: msg };
     }
 
     setErrorMessage(null);
-    setIsLoading(true);
 
     try {
       const res = await fetch("/api/contact-portal/auth/verify-otp", {
@@ -385,38 +392,37 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           challengeId,
-          code: otpCode.trim(),
+          code: code.trim(),
         }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setErrorMessage(data.error || "Verification failed.");
+        const msg = data.error || "Verification failed.";
+        setErrorMessage(msg);
         if (typeof data.remainingAttempts === "number") {
           setRemainingAttempts(data.remainingAttempts);
         }
-        setIsLoading(false);
-        return;
+        return { ok: false, error: msg };
       }
 
-      // Success! Recruiter verified
-      onSuccess(data.data.recruiter);
+      verifiedRecruiterRef.current = data.data.recruiter;
+      return { ok: true };
     } catch {
-      setErrorMessage("Verification request failed. Please try again.");
-      setIsLoading(false);
+      const msg = "Verification request failed. Please try again.";
+      setErrorMessage(msg);
+      return { ok: false, error: msg };
     }
   };
 
-  // 3. Resend OTP
-  const handleResend = async () => {
-    if (resendCooldown > 0 || isLoading) return;
+  // 4. In-Place Resend OTP
+  const handleResend = async (): Promise<boolean> => {
+    if (resendCooldown > 0) return false;
     setErrorMessage(null);
-    setIsLoading(true);
 
     try {
       const cleanPhone = phoneNumber.trim();
       const fullPhone = cleanPhone ? `${selectedCountry.dialCode} ${cleanPhone}` : undefined;
-
       const finalEmail = getAutocorrectedEmail(email.trim());
 
       const res = await fetch("/api/contact-portal/auth/send-otp", {
@@ -434,18 +440,16 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setErrorMessage(data.error || "Failed to resend code.");
-        setIsLoading(false);
-        return;
+        return false;
       }
 
       setChallengeId(data.data.challengeId);
       setResendCooldown(60);
       setSuccessNotice("New 6-digit code sent!");
-      setOtpCode("");
+      return true;
     } catch {
       setErrorMessage("Failed to resend. Please try again.");
-    } finally {
-      setIsLoading(false);
+      return false;
     }
   };
 
@@ -552,13 +556,6 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
               </p>
             </div>
 
-            {errorMessage && (
-              <div className="mb-2 sm:mb-4 p-2 sm:p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-[11px] sm:text-xs flex items-center gap-2 animate-in fade-in">
-                <FaExclamationTriangle className="text-red-500 shrink-0 text-[10px] sm:text-xs" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
             {successNotice && (
               <div className="mb-2 sm:mb-4 p-2 sm:p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs flex items-center gap-2 animate-in fade-in">
                 <FaCheck className="text-emerald-600 shrink-0 text-[10px] sm:text-xs" />
@@ -566,332 +563,240 @@ export function RecruiterAccessGate({ onSuccess }: RecruiterAccessGateProps) {
               </div>
             )}
 
-            {step === "FORM" ? (
-              <form onSubmit={handleSendOtp} noValidate className="space-y-2.5 sm:space-y-3">
-                <div>
-                  <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider mb-1">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onBlur={() => handleBlur("name")}
-                    placeholder="e.g. John Doe"
-                    className={`w-full h-10 sm:h-10.5 px-3 rounded-lg bg-[#FFFFFF] border text-black placeholder:text-gray-400 text-sm focus:outline-none transition shadow-2xs ${
-                      touched.name && fieldErrors.name
-                        ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-red-50/10"
-                        : "border-[#CBD5E1] focus:border-black focus:ring-1 focus:ring-black"
-                    }`}
-                  />
-                  {touched.name && fieldErrors.name && (
-                    <p className="text-[10px] text-red-600 mt-0.5 flex items-center gap-1 animate-in fade-in duration-150">
-                      <FaExclamationTriangle className="text-[9px] shrink-0" />
-                      <span>{fieldErrors.name}</span>
-                    </p>
-                  )}
-                </div>
+            {step === "OTP" && remainingAttempts !== null && (
+              <div className="mb-2 text-[11px] font-admin-mono text-red-600 text-center">
+                {remainingAttempts} attempt(s) remaining before lockout.
+              </div>
+            )}
 
-                <div>
-                  <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider mb-1">
-                    Company / Organization *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    onBlur={() => handleBlur("company")}
-                    placeholder="e.g. Acme Corp / Company"
-                    className={`w-full h-10 sm:h-10.5 px-3 rounded-lg bg-[#FFFFFF] border text-black placeholder:text-gray-400 text-sm focus:outline-none transition shadow-2xs ${
-                      touched.company && fieldErrors.company
-                        ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-red-50/10"
-                        : "border-[#CBD5E1] focus:border-black focus:ring-1 focus:ring-black"
-                    }`}
-                  />
-                  {touched.company && fieldErrors.company && (
-                    <p className="text-[10px] text-red-600 mt-0.5 flex items-center gap-1 animate-in fade-in duration-150">
-                      <FaExclamationTriangle className="text-[9px] shrink-0" />
-                      <span>{fieldErrors.company}</span>
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider">
-                      Email or Work Email *
+            <SplitEmailOtpField
+              email={email}
+              onEmailChange={(val) => {
+                setEmail(val);
+                setErrorMessage(null);
+              }}
+              onEmailBlur={() => {
+                handleBlur("email");
+                const corrected = getAutocorrectedEmail(email);
+                if (corrected !== email) {
+                  setEmail(corrected);
+                }
+              }}
+              emailSuggestion={
+                email.trim().length > 4 && !emailValidation.isValid && emailValidation.suggestion
+                  ? emailValidation.suggestion
+                  : null
+              }
+              onAcceptSuggestion={() => {
+                if (emailValidation.suggestion) {
+                  setEmail(emailValidation.suggestion);
+                  setTouched((prev) => ({ ...prev, email: false }));
+                  setErrorMessage(null);
+                }
+              }}
+              beforeEmailSubmit={handleBeforeEmailSubmit}
+              onRequestOtp={handleRequestOtp}
+              onVerifyOtp={handleVerifyOtp}
+              onDone={() => {
+                if (verifiedRecruiterRef.current) {
+                  onSuccess(verifiedRecruiterRef.current);
+                }
+              }}
+              onReturnToEmail={() => {
+                setStep("FORM");
+                setTurnstileToken(null);
+                setErrorMessage(null);
+                setSuccessNotice(null);
+              }}
+              canSubmitEmail={
+                !fieldErrors.name &&
+                !fieldErrors.company &&
+                !fieldErrors.phone &&
+                email.trim().includes("@") &&
+                (Boolean(turnstileToken) || process.env.NODE_ENV === "development")
+              }
+              isDark={false}
+              autoSubmit={false}
+              showCountdown={false}
+              externalError={errorMessage}
+              emailLabel="Email or Work Email *"
+              emailPlaceholder="john.doe@company.com or personal email"
+              codeLabel="Enter 6-Digit Verification Code"
+              submitLabel="Get Verification Code →"
+              submittingLabel="Sending Code..."
+              verifyLabel="View Candidate Info & Chat →"
+              verifyingLabel="Verifying Code..."
+              verifiedLabel="Verified"
+              backLabel="Edit Details"
+              onResendOtp={handleResend}
+              resendLabel={resendCooldown > 0 ? `Resend (${resendCooldown}s)` : "Resend Code"}
+              resendDisabled={resendCooldown > 0}
+              extraFieldsNode={
+                <div className="space-y-2.5 sm:space-y-3 pb-1">
+                  <div>
+                    <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider mb-1">
+                      Full Name *
                     </label>
-                    {email.trim().length > 4 && !emailValidation.isValid && emailValidation.suggestion && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmail(emailValidation.suggestion!);
-                          setTouched((prev) => ({ ...prev, email: false }));
-                        }}
-                        className="text-[10px] sm:text-xs font-semibold text-[#7C3AED] hover:underline cursor-pointer flex items-center gap-1 animate-pulse"
-                      >
-                        Use {emailValidation.suggestion}?
-                      </button>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      onBlur={() => handleBlur("name")}
+                      placeholder="e.g. John Doe"
+                      className={`w-full h-10 sm:h-10.5 px-3 rounded-lg bg-[#FFFFFF] border text-black placeholder:text-gray-400 text-sm focus:outline-none transition shadow-2xs ${
+                        touched.name && fieldErrors.name
+                          ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-red-50/10"
+                          : "border-[#CBD5E1] focus:border-black focus:ring-1 focus:ring-black"
+                      }`}
+                    />
+                    {touched.name && fieldErrors.name && (
+                      <p className="text-[10px] text-red-600 mt-0.5 flex items-center gap-1 animate-in fade-in duration-150">
+                        <FaExclamationTriangle className="text-[9px] shrink-0" />
+                        <span>{fieldErrors.name}</span>
+                      </p>
                     )}
                   </div>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onBlur={() => {
-                      handleBlur("email");
-                      const corrected = getAutocorrectedEmail(email);
-                      if (corrected !== email) {
-                        setEmail(corrected);
-                      }
-                    }}
-                    placeholder="john.doe@company.com or personal email"
-                    className={`w-full h-10 sm:h-10.5 px-3 rounded-lg bg-[#FFFFFF] border text-black placeholder:text-gray-400 text-sm focus:outline-none transition shadow-2xs ${
-                      (touched.email || (email.trim().length > 3 && (email.includes("@") || email.includes(".")))) && fieldErrors.email
-                        ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-red-50/10"
-                        : "border-[#CBD5E1] focus:border-black focus:ring-1 focus:ring-black"
-                    }`}
-                  />
-                  {(touched.email || (email.trim().length > 3 && (email.includes("@") || email.includes(".")))) && fieldErrors.email && (
-                    <div className="mt-1 flex items-start justify-between gap-1 text-[10px] leading-tight">
-                      <p className="text-red-600 flex items-start gap-1">
-                        <FaExclamationTriangle className="text-[9px] shrink-0 mt-0.5" />
-                        <span>{fieldErrors.email}</span>
+
+                  <div>
+                    <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider mb-1">
+                      Company / Organization *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      onBlur={() => handleBlur("company")}
+                      placeholder="e.g. Acme Corp / Company"
+                      className={`w-full h-10 sm:h-10.5 px-3 rounded-lg bg-[#FFFFFF] border text-black placeholder:text-gray-400 text-sm focus:outline-none transition shadow-2xs ${
+                        touched.company && fieldErrors.company
+                          ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-red-50/10"
+                          : "border-[#CBD5E1] focus:border-black focus:ring-1 focus:ring-black"
+                      }`}
+                    />
+                    {touched.company && fieldErrors.company && (
+                      <p className="text-[10px] text-red-600 mt-0.5 flex items-center gap-1 animate-in fade-in duration-150">
+                        <FaExclamationTriangle className="text-[9px] shrink-0" />
+                        <span>{fieldErrors.company}</span>
                       </p>
-                      {emailValidation.suggestion && (
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider mb-1">
+                      Phone / Mobile (Optional)
+                    </label>
+                    <div className="relative" ref={countryDropdownRef}>
+                      <div
+                        className={`w-full h-10 sm:h-10.5 rounded-lg bg-[#FFFFFF] border flex items-center shadow-2xs transition overflow-hidden ${
+                          touched.phone && fieldErrors.phone
+                            ? "border-red-500 focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500 bg-red-50/10"
+                            : "border-[#CBD5E1] focus-within:border-black focus-within:ring-1 focus-within:ring-black"
+                        }`}
+                      >
                         <button
                           type="button"
                           onClick={() => {
-                            setEmail(emailValidation.suggestion!);
-                            setTouched((prev) => ({ ...prev, email: false }));
+                            setIsCountryDropdownOpen((prev) => !prev);
+                            setCountrySearch("");
                           }}
-                          className="text-[#7C3AED] font-semibold underline shrink-0 hover:text-[#6D28D9] cursor-pointer ml-1"
+                          className="h-full px-2.5 sm:px-3 bg-[#F8FAFC] border-r border-[#CBD5E1] flex items-center gap-1.5 text-xs sm:text-sm font-medium text-black hover:bg-[#F1F5F9] transition focus:outline-none shrink-0"
+                          title="Select Country Code"
                         >
-                          Use {emailValidation.suggestion}
+                          <span className="text-sm sm:text-base leading-none">{selectedCountry.flag}</span>
+                          <span className="font-admin-mono text-xs font-semibold">{selectedCountry.dialCode}</span>
+                          <FaChevronDown
+                            className={`text-[8px] text-gray-500 transition-transform ${
+                              isCountryDropdownOpen ? "rotate-180" : ""
+                            }`}
+                          />
                         </button>
+
+                        <input
+                          type="tel"
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value)}
+                          onBlur={() => handleBlur("phone")}
+                          placeholder={selectedCountry.placeholder}
+                          className="flex-1 h-full px-3 bg-transparent text-black placeholder:text-gray-400 text-sm focus:outline-none"
+                        />
+                      </div>
+
+                      {isCountryDropdownOpen && (
+                        <div className="absolute top-full left-0 mt-1.5 w-64 max-w-[90vw] bg-white border border-[#CBD5E1] rounded-md shadow-2xl z-50 overflow-hidden animate-in fade-in duration-100 flex flex-col">
+                          <div className="p-2 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-2">
+                            <FaSearch className="text-gray-400 text-xs shrink-0 ml-1" />
+                            <input
+                              ref={searchInputRef}
+                              type="text"
+                              value={countrySearch}
+                              onChange={(e) => setCountrySearch(e.target.value)}
+                              placeholder="Search country or code..."
+                              className="w-full bg-transparent text-xs text-black placeholder:text-gray-400 focus:outline-none"
+                            />
+                            {countrySearch && (
+                              <button
+                                type="button"
+                                onClick={() => setCountrySearch("")}
+                                className="text-gray-400 hover:text-black text-xs px-1"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="max-h-48 overflow-y-auto py-1">
+                            {filteredCountries.length > 0 ? (
+                              filteredCountries.map((c) => (
+                                <button
+                                  key={c.code}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedCountry(c);
+                                    setIsCountryDropdownOpen(false);
+                                    setCountrySearch("");
+                                  }}
+                                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between text-xs transition ${
+                                    selectedCountry.code === c.code
+                                      ? "bg-[#F5F3FF] text-[#7C3AED] font-semibold"
+                                      : "text-gray-700 hover:bg-[#F8FAFC] hover:text-black"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 truncate pr-2">
+                                    <span className="text-sm shrink-0">{c.flag}</span>
+                                    <span className="truncate">{c.name}</span>
+                                  </div>
+                                  <span className="font-admin-mono text-[11px] text-gray-500 shrink-0">
+                                    {c.dialCode}
+                                  </span>
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-3 py-4 text-center text-xs text-gray-400 font-admin-sans">
+                                No matching country
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[11px] sm:text-xs font-semibold text-gray-700 uppercase font-admin-mono tracking-wider mb-1">
-                    Phone / Mobile (Optional)
-                  </label>
-                  <div className="relative" ref={countryDropdownRef}>
-                    <div
-                      className={`w-full h-10 sm:h-10.5 rounded-lg bg-[#FFFFFF] border flex items-center shadow-2xs transition overflow-hidden ${
-                        touched.phone && fieldErrors.phone
-                          ? "border-red-500 focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500 bg-red-50/10"
-                          : "border-[#CBD5E1] focus-within:border-black focus-within:ring-1 focus-within:ring-black"
-                      }`}
-                    >
-                      {/* Custom Searchable Country Trigger */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsCountryDropdownOpen((prev) => !prev);
-                          setCountrySearch("");
-                        }}
-                        className="h-full px-2.5 sm:px-3 bg-[#F8FAFC] border-r border-[#CBD5E1] flex items-center gap-1.5 text-xs sm:text-sm font-medium text-black hover:bg-[#F1F5F9] transition focus:outline-none shrink-0"
-                        title="Select Country Code"
-                      >
-                        <span className="text-sm sm:text-base leading-none">{selectedCountry.flag}</span>
-                        <span className="font-admin-mono text-xs font-semibold">{selectedCountry.dialCode}</span>
-                        <FaChevronDown
-                          className={`text-[8px] text-gray-500 transition-transform ${
-                            isCountryDropdownOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-
-                      <input
-                        type="tel"
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        onBlur={() => handleBlur("phone")}
-                        placeholder={selectedCountry.placeholder}
-                        className="flex-1 h-full px-3 bg-transparent text-black placeholder:text-gray-400 text-sm focus:outline-none"
-                      />
-                    </div>
-
-                    {/* Popover Dropdown (Opens downwards with search box, unclipped) */}
-                    {isCountryDropdownOpen && (
-                      <div className="absolute top-full left-0 mt-1.5 w-64 max-w-[90vw] bg-white border border-[#CBD5E1] rounded-md shadow-2xl z-50 overflow-hidden animate-in fade-in duration-100 flex flex-col">
-                        {/* Search Input Header */}
-                        <div className="p-2 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-2">
-                          <FaSearch className="text-gray-400 text-xs shrink-0 ml-1" />
-                          <input
-                            ref={searchInputRef}
-                            type="text"
-                            value={countrySearch}
-                            onChange={(e) => setCountrySearch(e.target.value)}
-                            placeholder="Search country or code..."
-                            className="w-full bg-transparent text-xs text-black placeholder:text-gray-400 focus:outline-none"
-                          />
-                          {countrySearch && (
-                            <button
-                              type="button"
-                              onClick={() => setCountrySearch("")}
-                              className="text-gray-400 hover:text-black text-xs px-1"
-                            >
-                              ×
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Scrollable Country List */}
-                        <div className="max-h-48 overflow-y-auto py-1">
-                          {filteredCountries.length > 0 ? (
-                            filteredCountries.map((c) => (
-                              <button
-                                key={c.code}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedCountry(c);
-                                  setIsCountryDropdownOpen(false);
-                                  setCountrySearch("");
-                                }}
-                                className={`w-full px-3 py-1.5 text-left flex items-center justify-between text-xs transition ${
-                                  selectedCountry.code === c.code
-                                    ? "bg-[#F5F3FF] text-[#7C3AED] font-semibold"
-                                    : "text-gray-700 hover:bg-[#F8FAFC] hover:text-black"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 truncate pr-2">
-                                  <span className="text-sm shrink-0">{c.flag}</span>
-                                  <span className="truncate">{c.name}</span>
-                                </div>
-                                <span className="font-admin-mono text-[11px] text-gray-500 shrink-0">
-                                  {c.dialCode}
-                                </span>
-                              </button>
-                            ))
-                          ) : (
-                            <div className="px-3 py-4 text-center text-xs text-gray-400 font-admin-sans">
-                              No matching country
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                    {touched.phone && fieldErrors.phone && (
+                      <p className="text-[10px] text-red-600 mt-0.5 flex items-center gap-1 animate-in fade-in duration-150">
+                        <FaExclamationTriangle className="text-[9px] shrink-0" />
+                        <span>{fieldErrors.phone}</span>
+                      </p>
                     )}
                   </div>
-                  {touched.phone && fieldErrors.phone && (
-                    <p className="text-[10px] text-red-600 mt-0.5 flex items-center gap-1 animate-in fade-in duration-150">
-                      <FaExclamationTriangle className="text-[9px] shrink-0" />
-                      <span>{fieldErrors.phone}</span>
-                    </p>
-                  )}
                 </div>
-
-                {/* Turnstile Container - Exactly 65px pre-allocated fixed space so nothing flexes or shifts */}
+              }
+              turnstileNode={
                 <div
                   ref={turnstileContainerRef}
                   className="w-full h-[65px] min-h-[65px] max-h-[65px] flex items-center justify-center my-1 shrink-0 overflow-hidden"
                 />
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full h-11 bg-black hover:bg-neutral-800 text-white font-semibold text-xs sm:text-sm rounded-lg transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2 text-xs">
-                      <div className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                      <span>Sending Code...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <span>Get Verification Code</span>
-                      <FaArrowRight className="text-xs" />
-                    </>
-                  )}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-3 sm:space-y-4 my-auto">
-                <div className="md:hidden text-center mb-1">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#7C3AED] text-[10px] font-semibold tracking-wide uppercase mb-1">
-                    <FaShieldAlt className="text-[9px]" />
-                    <span>Security Verification</span>
-                  </div>
-                  <h1 className="text-xl font-bold tracking-tight text-black leading-tight">
-                    Enter Verification Code<span className="text-[#7C3AED]">.</span>
-                  </h1>
-                </div>
-
-                <div className="p-3 sm:p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-center">
-                  <div className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-1">
-                    Enter 6-Digit Code
-                  </div>
-                  <p className="text-xs text-gray-600 leading-relaxed">
-                    We sent a verification code to{" "}
-                    <strong className="text-black font-semibold">{email}</strong>.
-                  </p>
-                </div>
-
-                <div>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    autoFocus
-                    required
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                    placeholder="123456"
-                    className="w-full h-12 sm:h-13 text-center text-xl sm:text-2xl font-mono tracking-[0.4em] font-bold bg-[#FFFFFF] border border-[#CBD5E1] text-black focus:outline-none focus:border-black focus:ring-1 focus:ring-black rounded-lg shadow-2xs"
-                  />
-                  {remainingAttempts !== null && (
-                    <div className="text-[11px] font-admin-mono text-red-600 mt-1 text-center">
-                      {remainingAttempts} attempt(s) remaining before lockout.
-                    </div>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading || otpCode.length !== 6}
-                  className="w-full h-11 bg-black hover:bg-neutral-800 text-white font-semibold text-xs sm:text-sm rounded-lg transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2 text-xs">
-                      <div className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                      <span>Verifying Code...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <span>View Candidate Info & Chat</span>
-                      <FaArrowRight className="text-xs" />
-                    </>
-                  )}
-                </button>
-
-                <div className="flex items-center justify-between pt-1 text-xs font-admin-mono text-gray-500">
-                  <button
-                    type="button"
-                    onClick={() => setStep("FORM")}
-                    className="hover:text-black underline underline-offset-2 transition"
-                  >
-                    ← Edit Details
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={resendCooldown > 0 || isLoading}
-                    onClick={handleResend}
-                    className="hover:text-black transition flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    <FaRedo className={`text-[10px] ${resendCooldown > 0 ? "animate-spin" : ""}`} />
-                    <span>
-                      {resendCooldown > 0 ? `Resend (${resendCooldown}s)` : "Resend Code"}
-                    </span>
-                  </button>
-                </div>
-              </form>
-            )}
+              }
+            />
           </div>
         </div>
       </main>

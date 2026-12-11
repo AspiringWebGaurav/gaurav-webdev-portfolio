@@ -5,16 +5,15 @@ import { motion } from "motion/react";
 import {
   IoShieldCheckmark,
   IoClose,
-  IoAlertCircle,
   IoRefresh,
   IoMailOutline,
-  IoKeyOutline,
   IoArrowBack,
   IoWarningOutline,
 } from "react-icons/io5";
 import { CgSpinner } from "react-icons/cg";
 import { useTheme } from "@/lib/theme";
 import { getTurnstileSiteKey } from "@/lib/security/turnstile-client";
+import { SplitEmailOtpField } from "@/components/ui/split-field";
 
 interface DragCoordinates {
   x: number;
@@ -77,8 +76,6 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
   // Fallback OTP State
   const [fallbackEmail, setFallbackEmail] = useState("");
   const [fallbackChallengeId, setFallbackChallengeId] = useState("");
-  const [fallbackOtp, setFallbackOtp] = useState(["", "", "", "", "", ""]);
-  const [fallbackLoading, setFallbackLoading] = useState(false);
   const [fallbackError, setFallbackError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
 
@@ -91,7 +88,6 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const scriptLoadedRef = useRef(false);
-  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
   const onVerifiedRef = useRef(onVerified);
@@ -370,21 +366,21 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
   };
 
   // Fallback: Send OTP
-  const handleSendFallbackOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!EMAIL_REGEX.test(fallbackEmail.trim())) {
-      setFallbackError("Please enter a valid email address.");
-      return;
+  const handleSendFallbackOtp = async (submittedEmail: string): Promise<{ ok: boolean; error?: string }> => {
+    const trimmed = submittedEmail.trim();
+    if (!EMAIL_REGEX.test(trimmed)) {
+      const msg = "Please enter a valid email address.";
+      setFallbackError(msg);
+      return { ok: false, error: msg };
     }
 
-    setFallbackLoading(true);
     setFallbackError(null);
 
     try {
       const res = await fetch("/api/assistant/auth/turnstile-fallback/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: fallbackEmail.trim() }),
+        body: JSON.stringify({ email: trimmed }),
       });
 
       const data = await res.json();
@@ -392,25 +388,27 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
         setFallbackChallengeId(data.challengeId);
         setSubView("FALLBACK_OTP");
         setCountdown(60);
+        return { ok: true };
       } else {
-        setFallbackError(data.message || "Failed to dispatch verification code.");
+        const msg = data.message || "Failed to dispatch verification code.";
+        setFallbackError(msg);
+        return { ok: false, error: msg };
       }
     } catch {
-      setFallbackError("Network error. Please try again.");
-    } finally {
-      setFallbackLoading(false);
+      const msg = "Network error. Please try again.";
+      setFallbackError(msg);
+      return { ok: false, error: msg };
     }
   };
 
   // Fallback: Verify OTP
-  const handleVerifyFallbackOtp = async (codeToVerify?: string) => {
-    const fullOtp = codeToVerify || fallbackOtp.join("");
-    if (fullOtp.length !== 6) {
-      setFallbackError("Please enter the complete 6-digit code.");
-      return;
+  const handleVerifyFallbackOtp = async (codeToVerify: string): Promise<{ ok: boolean; error?: string }> => {
+    if (codeToVerify.length !== 6) {
+      const msg = "Please enter the complete 6-digit code.";
+      setFallbackError(msg);
+      return { ok: false, error: msg };
     }
 
-    setFallbackLoading(true);
     setFallbackError(null);
 
     try {
@@ -420,98 +418,34 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
         body: JSON.stringify({
           challengeId: fallbackChallengeId || "ch_preview",
           email: fallbackEmail.trim() || "visitor@example.com",
-          otp: fullOtp,
+          otp: codeToVerify,
         }),
       });
 
       const data = await res.json();
       if (res.ok && data.ok) {
-        setStatus("SUCCESS");
-        setSubView("TURNSTILE");
         if (typeof window !== "undefined") {
           sessionStorage.setItem("gaurav_assistant_turnstile_verified_at", Date.now().toString());
           sessionStorage.removeItem("gaurav_cf_circuit_broken"); // Reset circuit breaker on success
         }
-        setTimeout(() => {
-          cleanupWidget();
-          onVerified();
-        }, 400);
+        return { ok: true };
       } else {
-        // Clear all 6 boxes and refocus index 0 on error
-        setFallbackOtp(["", "", "", "", "", ""]);
-        otpInputRefs.current[0]?.focus();
-        setFallbackError(data.message || "Incorrect verification code. Please try again.");
+        const msg = data.message || "Incorrect verification code. Please try again.";
+        setFallbackError(msg);
+        return { ok: false, error: msg };
       }
     } catch {
-      // Clear all 6 boxes and refocus index 0 on network error
-      setFallbackOtp(["", "", "", "", "", ""]);
-      otpInputRefs.current[0]?.focus();
-      setFallbackError("Network error during verification.");
-    } finally {
-      setFallbackLoading(false);
+      const msg = "Network error during verification.";
+      setFallbackError(msg);
+      return { ok: false, error: msg };
     }
   };
 
-  const handleOtpBoxChange = (index: number, val: string) => {
-    if (fallbackLoading) return;
-    const cleanVal = val.replace(/\D/g, "");
-
-    if (cleanVal.length > 1) {
-      const pastedDigits = cleanVal.slice(0, 6).split("");
-      const next = [...fallbackOtp];
-      pastedDigits.forEach((d, i) => {
-        if (index + i < 6) next[index + i] = d;
-      });
-      setFallbackOtp(next);
-      const nextIndex = Math.min(index + pastedDigits.length, 5);
-      otpInputRefs.current[nextIndex]?.focus();
-      if (next.every((d) => d !== "")) {
-        handleVerifyFallbackOtp(next.join(""));
-      }
-      return;
-    }
-
-    const newOtp = [...fallbackOtp];
-    newOtp[index] = cleanVal;
-    setFallbackOtp(newOtp);
-
-    if (cleanVal && index < 5) {
-      otpInputRefs.current[index + 1]?.focus();
-    }
-
-    if (newOtp.every((digit) => digit !== "")) {
-      handleVerifyFallbackOtp(newOtp.join(""));
-    }
-  };
-
-  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    if (fallbackLoading) return;
-    const pastedText = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!pastedText) return;
-
-    const newOtp = pastedText.split("");
-    while (newOtp.length < 6) {
-      newOtp.push("");
-    }
-    setFallbackOtp(newOtp);
-
-    if (pastedText.length === 6) {
-      handleVerifyFallbackOtp(pastedText);
-    } else {
-      const nextIndex = Math.min(pastedText.length, 5);
-      otpInputRefs.current[nextIndex]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !fallbackOtp[index] && index > 0) {
-      otpInputRefs.current[index - 1]?.focus();
-    } else if (e.key === "ArrowLeft" && index > 0) {
-      otpInputRefs.current[index - 1]?.focus();
-    } else if (e.key === "ArrowRight" && index < 5) {
-      otpInputRefs.current[index + 1]?.focus();
-    }
+  // Fallback: In-place Resend OTP
+  const handleResendFallbackOtp = async (): Promise<boolean> => {
+    if (countdown > 0) return false;
+    const res = await handleSendFallbackOtp(fallbackEmail);
+    return res.ok;
   };
 
   // 6. Dynamic Position Calculation (Anchored above bubble, responsive for all screens)
@@ -630,14 +564,14 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
 
           {/* Robust Multi-Tier Error Lifecycle */}
           {(activeStatus === "ERROR" || activeStatus === "TIMEOUT") && (
-            <div className="w-full space-y-2 pt-1 animate-in fade-in duration-150">
+            <div className="w-full space-y-2 p-2.5 rounded-2xl bg-white/95 dark:bg-[#000319]/95 backdrop-blur-xl border border-slate-200 dark:border-white/[0.15] shadow-[0_16px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.7)] animate-in fade-in duration-150">
               {activeFailureCount <= 1 ? (
                 <>
-                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs flex items-start gap-2 text-left">
-                    <IoWarningOutline className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                  <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/25 text-amber-900 dark:text-amber-300 text-xs flex items-start gap-2 text-left">
+                    <IoWarningOutline className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                     <div>
-                      <div className="font-semibold text-amber-200">Connection hiccup (Attempt 1 of 2)</div>
-                      <div className="text-[11px] text-amber-300/80 mt-0.5">
+                      <div className="font-semibold text-amber-900 dark:text-amber-200">Connection hiccup (Attempt 1 of 2)</div>
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300/80 mt-0.5">
                         {activeErrorMessage || "Unable to connect. Click retry to try again."}
                       </div>
                     </div>
@@ -647,7 +581,7 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
                     <button
                       type="button"
                       onClick={handleRetry}
-                      className="w-full py-2.5 sm:py-1.5 px-3 rounded-lg bg-white/[0.1] hover:bg-white/[0.18] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-white/[0.1] min-h-[40px]"
+                      className="w-full py-2.5 sm:py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.1] dark:hover:bg-white/[0.18] text-slate-900 dark:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-slate-300 dark:border-white/[0.1] min-h-[40px]"
                     >
                       <IoRefresh className="w-3.5 h-3.5 text-[#f38020]" />
                       <span>Retry (1 left)</span>
@@ -661,7 +595,7 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
                           setSubView("FALLBACK_EMAIL");
                           setFallbackError(null);
                         }}
-                        className="text-[11px] text-neutral-400 hover:text-purple transition-colors cursor-pointer py-1"
+                        className="text-[11px] text-slate-600 hover:text-purple-700 dark:text-neutral-400 dark:hover:text-purple transition-colors cursor-pointer py-1"
                       >
                         Or skip directly to Email code &rarr;
                       </button>
@@ -671,11 +605,11 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
               ) : (
                 /* Stage 2: Threshold Exceeded (failureCount >= 2) - Hard Handover / Kill Switch for Cloudflare */
                 <>
-                  <div className="p-2.5 rounded-xl bg-purple/15 border border-purple/30 text-white text-xs flex items-start gap-2 text-left">
-                    <IoShieldCheckmark className="w-4 h-4 shrink-0 text-purple mt-0.5" />
+                  <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple/15 border border-purple-200 dark:border-purple/30 text-slate-900 dark:text-white text-xs flex items-start gap-2 text-left">
+                    <IoShieldCheckmark className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple mt-0.5" />
                     <div>
-                      <div className="font-semibold text-[#CBACF9]">Connection unavailable</div>
-                      <div className="text-[11px] text-neutral-300 mt-0.5 leading-relaxed">
+                      <div className="font-semibold text-purple-900 dark:text-[#CBACF9]">Connection unavailable</div>
+                      <div className="text-[11px] text-slate-700 dark:text-neutral-300 mt-0.5 leading-relaxed">
                         Looks like there is a temporary connection conflict. Don&apos;t worry &mdash; continue directly via Email code!
                       </div>
                     </div>
@@ -700,7 +634,7 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
                       <button
                         type="button"
                         onClick={handleRetry}
-                        className="w-full py-1.5 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-neutral-400 hover:text-white text-[11px] font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer min-h-[36px]"
+                        className="w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-slate-700 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white border border-slate-200 dark:border-transparent text-[11px] font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer min-h-[36px]"
                       >
                         <IoRefresh className="w-3 circular-spin h-3" />
                         <span>Try Once More</span>
@@ -714,121 +648,45 @@ export const AssistantTurnstileGate: React.FC<AssistantTurnstileGateProps> = ({
         </div>
       )}
 
-          {/* VIEW 2: Fallback Email Intake View */}
-          {activeSubView === "FALLBACK_EMAIL" && (
-            <form onSubmit={handleSendFallbackOtp} className="space-y-3 pt-1 animate-in fade-in duration-150">
-              <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
-                Enter your email to receive a 6-digit verification code:
-              </p>
-
-              <div className="relative">
-                <input
-                  type="email"
-                  value={fallbackEmail}
-                  onChange={(e) => setFallbackEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  disabled={fallbackLoading}
-                  className="w-full py-2.5 px-3 pl-8 rounded-xl bg-slate-50 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.15] text-base sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] min-h-[42px]"
-                  autoFocus
-                />
-                <IoMailOutline className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              </div>
-
-              {fallbackError && (
-                <div className="text-[11px] text-rose-500 dark:text-rose-400 flex items-center gap-1">
-                  <IoAlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{fallbackError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={fallbackLoading || !fallbackEmail.trim()}
-                className="w-full py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer min-h-[42px]"
-              >
-                {fallbackLoading ? (
-                  <>
-                    <CgSpinner className="w-4 h-4 animate-spin" />
-                    <span>Sending Code...</span>
-                  </>
-                ) : (
-                  <>
-                    <IoKeyOutline className="w-3.5 h-3.5" />
-                    <span>Send Verification Code</span>
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-
-          {/* VIEW 3: Fallback 6-Digit OTP Verification View */}
-          {activeSubView === "FALLBACK_OTP" && (
-            <div className="space-y-3 pt-1 animate-in fade-in duration-150">
-              <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
-                Code sent to <span className="font-mono text-purple font-semibold break-all">{fallbackEmail}</span>:
-              </p>
-
-              {/* 6 Digit Input Boxes - Optimized for all screen sizes */}
-              <div className="flex items-center justify-between gap-1 sm:gap-1.5">
-                {fallbackOtp.map((digit, idx) => (
-                  <input
-                    key={idx}
-                    ref={(el) => {
-                      otpInputRefs.current[idx] = el;
-                    }}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleOtpBoxChange(idx, e.target.value)}
-                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                    onPaste={handleOtpPaste}
-                    disabled={fallbackLoading}
-                    className="w-9 sm:w-10 h-11 sm:h-11 text-center font-mono font-bold text-base sm:text-sm bg-slate-50 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.15] focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] rounded-xl text-slate-900 dark:text-white focus:outline-none"
-                    autoFocus={idx === 0}
-                  />
-                ))}
-              </div>
-
-              {fallbackError && (
-                <div className="text-[11px] text-rose-400 flex items-center gap-1">
-                  <IoAlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{fallbackError}</span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleVerifyFallbackOtp()}
-                disabled={fallbackLoading || fallbackOtp.some((d) => !d)}
-                className="w-full py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] disabled:bg-neutral-800 disabled:text-neutral-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer min-h-[42px]"
-              >
-                {fallbackLoading ? (
-                  <>
-                    <CgSpinner className="w-4 h-4 animate-spin" />
-                    <span>Verifying Code...</span>
-                  </>
-                ) : (
-                  <>
-                    <IoShieldCheckmark className="w-3.5 h-3.5" />
-                    <span>Verify &amp; Open Assistant</span>
-                  </>
-                )}
-              </button>
-
-              <div className="text-center text-[10px] text-neutral-400 font-mono">
-                {countdown > 0 ? (
-                  <span>Resend available in {countdown}s</span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleSendFallbackOtp}
-                    className="text-purple hover:underline cursor-pointer py-1"
-                  >
-                    Resend Code
-                  </button>
-                )}
-              </div>
+          {/* VIEW 2 & 3: Unified Morphing Fallback Email -> 6-Digit OTP View */}
+          {(activeSubView === "FALLBACK_EMAIL" || activeSubView === "FALLBACK_OTP") && (
+            <div className="pt-1 animate-in fade-in duration-150">
+              <SplitEmailOtpField
+                email={fallbackEmail}
+                onEmailChange={(val) => {
+                  setFallbackEmail(val);
+                  if (fallbackError) setFallbackError(null);
+                }}
+                onRequestOtp={handleSendFallbackOtp}
+                onVerifyOtp={handleVerifyFallbackOtp}
+                onDone={() => {
+                  setStatus("SUCCESS");
+                  setSubView("TURNSTILE");
+                  cleanupWidget();
+                  onVerified();
+                }}
+                onReturnToEmail={() => {
+                  setSubView("FALLBACK_EMAIL");
+                  setFallbackError(null);
+                }}
+                canSubmitEmail={EMAIL_REGEX.test(fallbackEmail.trim())}
+                isDark={isDark}
+                autoSubmit={true}
+                showCountdown={false}
+                externalError={fallbackError}
+                emailLabel="Enter your email for a 6-digit code"
+                emailPlaceholder="name@example.com"
+                codeLabel="6-Digit Verification Code"
+                submitLabel="Send Verification Code"
+                submittingLabel="Sending Code..."
+                verifyLabel="Verify & Open Assistant"
+                verifyingLabel="Verifying Code..."
+                verifiedLabel="Verified"
+                backLabel="Change email"
+                onResendOtp={handleResendFallbackOtp}
+                resendLabel={countdown > 0 ? `Resend in ${countdown}s` : "Resend Code"}
+                resendDisabled={countdown > 0}
+              />
             </div>
           )}
     </motion.div>

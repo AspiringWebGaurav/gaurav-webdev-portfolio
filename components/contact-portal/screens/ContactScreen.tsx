@@ -10,12 +10,12 @@ import {
   FaLock,
   FaCheckCircle,
   FaSpinner,
-  FaArrowLeft,
   FaCopy,
   FaCheck,
   FaExternalLinkAlt,
 } from "react-icons/fa";
 import type { ProtectedContactPayload } from "@/types/recruiter";
+import { SplitOtpOnlyField } from "@/components/ui/split-field";
 
 interface ContactScreenProps {
   recruiter: { name: string; company: string; email: string };
@@ -226,13 +226,11 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
   // OTP Unmask State
   const [isEnteringOtp, setIsEnteringOtp] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
-  const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState<number>(0);
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const pendingUnmaskedRef = useRef<ProtectedContactPayload | null>(null);
 
   // Email Copy State
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
@@ -335,13 +333,6 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Focus first OTP input when entering OTP mode
-  useEffect(() => {
-    if (isEnteringOtp && inputRefs.current[0]) {
-      inputRefs.current[0]?.focus();
-    }
-  }, [isEnteringOtp]);
-
   // Request Phone Unmask OTP
   const handleRequestOtp = async () => {
     setIsSendingOtp(true);
@@ -373,7 +364,6 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
 
         setChallengeId(json.data.challengeId);
         setIsEnteringOtp(true);
-        setOtpDigits(["", "", "", "", "", ""]);
         setResendCooldown(60);
       } else {
         setOtpError(json.error || "Failed to send access code. Please try again.");
@@ -386,11 +376,11 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
   };
 
   // Verify Phone Unmask OTP
-  const handleVerifyOtp = async (codeToVerify?: string) => {
-    const code = codeToVerify || otpDigits.join("");
-    if (code.length !== 6 || !challengeId) return;
+  const handleVerifyOtp = async (code: string): Promise<{ ok: boolean; error?: string }> => {
+    if (code.length !== 6 || !challengeId) {
+      return { ok: false, error: "Please enter the full 6-digit code." };
+    }
 
-    setIsVerifyingOtp(true);
     setOtpError(null);
 
     try {
@@ -423,31 +413,23 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
           secondaryPhoneDisplay: json.data.secondaryPhoneDisplay || "",
         };
 
-        setContactData(unmasked);
-        if (typeof window !== "undefined") {
-          try {
-            sessionStorage.setItem("recruiter_phone_unmasked", "true");
-            sessionStorage.setItem("recruiter_contact_payload", JSON.stringify(unmasked));
-          } catch {
-            // ignore
-          }
-        }
-        setIsEnteringOtp(false);
+        pendingUnmaskedRef.current = unmasked;
+        return { ok: true };
       } else {
-        setOtpError(json.error || "Verification failed. Please check the code.");
-        setOtpDigits(["", "", "", "", "", ""]);
-        inputRefs.current[0]?.focus();
+        const msg = json.error || "Verification failed. Please check the code.";
+        setOtpError(msg);
+        return { ok: false, error: msg };
       }
     } catch {
-      setOtpError("Network error verifying code. Please try again.");
-    } finally {
-      setIsVerifyingOtp(false);
+      const msg = "Network error verifying code. Please try again.";
+      setOtpError(msg);
+      return { ok: false, error: msg };
     }
   };
 
   // Resend OTP
-  const handleResendOtp = async () => {
-    if (resendCooldown > 0 || !challengeId || isResending) return;
+  const handleResendOtp = async (): Promise<boolean> => {
+    if (resendCooldown > 0 || !challengeId || isResending) return false;
     setIsResending(true);
     setOtpError(null);
 
@@ -461,63 +443,22 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
 
       if (res.ok && json.ok) {
         setResendCooldown(60);
-        setOtpDigits(["", "", "", "", "", ""]);
-        inputRefs.current[0]?.focus();
+        return true;
       } else {
         setOtpError(json.error || "Failed to resend code.");
+        return false;
       }
     } catch {
       setOtpError("Network error resending verification code.");
+      return false;
     } finally {
       setIsResending(false);
-    }
-  };
-
-  // OTP Input event handlers
-  const handleDigitChange = (index: number, val: string) => {
-    const char = val.replace(/\D/g, "").slice(-1);
-    const newDigits = [...otpDigits];
-    newDigits[index] = char;
-    setOtpDigits(newDigits);
-
-    if (char && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-
-    if (newDigits.every((d) => d !== "")) {
-      handleVerifyOtp(newDigits.join(""));
-    }
-  };
-
-  const handleDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleDigitPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!pasted) return;
-
-    const newDigits = [...otpDigits];
-    for (let i = 0; i < 6; i++) {
-      newDigits[i] = pasted[i] || "";
-    }
-    setOtpDigits(newDigits);
-
-    if (pasted.length === 6) {
-      handleVerifyOtp(pasted);
-    } else {
-      const nextFocus = Math.min(pasted.length, 5);
-      inputRefs.current[nextFocus]?.focus();
     }
   };
 
   const handleCancelOtp = () => {
     setIsEnteringOtp(false);
     setOtpError(null);
-    setOtpDigits(["", "", "", "", "", ""]);
   };
 
   return (
@@ -721,78 +662,46 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
                 {/* Inline OTP Verification Box */}
                 {isEnteringOtp && (
                   <div className="mt-2 mb-2 p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                    <p className="text-xs text-gray-600 mb-2">
+                    <p className="text-xs text-gray-600 mb-3">
                       Enter the 6-digit access code sent to <strong className="text-black font-semibold">{recruiter.email}</strong> to unlock both numbers:
                     </p>
 
-                    <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-2.5">
-                      {otpDigits.map((digit, idx) => (
-                        <input
-                          key={idx}
-                          ref={(el) => {
-                            inputRefs.current[idx] = el;
-                          }}
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={1}
-                          value={digit}
-                          onChange={(e) => handleDigitChange(idx, e.target.value)}
-                          onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                          onPaste={handleDigitPaste}
-                          disabled={isVerifyingOtp}
-                          className="w-9 sm:w-10 h-10 text-center text-lg font-bold font-mono bg-white border border-[#CBD5E1] rounded text-black focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 transition"
-                        />
-                      ))}
-                    </div>
-
-                    {otpError && (
-                      <div className="text-[11px] font-admin-mono text-red-600 bg-red-50 border border-red-200 rounded p-1.5 mb-2.5 text-center">
-                        {otpError}
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyOtp()}
-                      disabled={isVerifyingOtp || otpDigits.join("").length !== 6}
-                      className="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded text-center transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50 mb-2"
-                    >
-                      {isVerifyingOtp ? (
-                        <>
-                          <FaSpinner className="text-xs animate-spin" />
-                          <span>Verifying code...</span>
-                        </>
-                      ) : (
-                        <>
-                          <FaCheckCircle className="text-xs" />
-                          <span>Verify &amp; Unlock Both Numbers</span>
-                        </>
-                      )}
-                    </button>
-
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <button
-                        type="button"
-                        onClick={handleResendOtp}
-                        disabled={resendCooldown > 0 || isResending}
-                        className="font-admin-mono text-[11px] text-[#7C3AED] hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer"
-                      >
-                        {resendCooldown > 0
+                    <SplitOtpOnlyField
+                      isDark={false}
+                      autoSubmit={false}
+                      codeLabel="6-Digit Access Code"
+                      verifyLabel="Verify & Unlock Both Numbers"
+                      verifyingLabel="Verifying code..."
+                      verifiedLabel="Verified"
+                      externalError={otpError}
+                      onVerifyOtp={handleVerifyOtp}
+                      onDone={() => {
+                        const unmasked = pendingUnmaskedRef.current;
+                        if (unmasked) {
+                          setContactData(unmasked);
+                          if (typeof window !== "undefined") {
+                            try {
+                              sessionStorage.setItem("recruiter_phone_unmasked", "true");
+                              sessionStorage.setItem("recruiter_contact_payload", JSON.stringify(unmasked));
+                            } catch {
+                              // ignore
+                            }
+                          }
+                        }
+                        setIsEnteringOtp(false);
+                      }}
+                      onBack={handleCancelOtp}
+                      backLabel="Back"
+                      onResendOtp={handleResendOtp}
+                      resendLabel={
+                        resendCooldown > 0
                           ? `Resend code in ${resendCooldown}s`
                           : isResending
-                          ? "Resending..."
-                          : "Resend code"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleCancelOtp}
-                        className="font-admin-mono text-[11px] text-gray-500 hover:text-black flex items-center gap-1 cursor-pointer"
-                      >
-                        <FaArrowLeft className="text-[9px]" /> Back
-                      </button>
-                    </div>
+                            ? "Resending..."
+                            : "Resend code"
+                      }
+                      resendDisabled={resendCooldown > 0 || isResending}
+                    />
                   </div>
                 )}
               </div>
