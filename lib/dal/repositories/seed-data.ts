@@ -1308,12 +1308,12 @@ export const SEED_TERMS_DOCUMENT: LegalDocument = {
   id: "terms_active",
   docType: "TERMS",
   title: "Terms of Service",
-  publishedVersion: "1.2.0",
-  publishedAt: "2026-12-06T00:00:00.000Z",
+  publishedVersion: "1.3.0",
+  publishedAt: "2026-12-12T00:00:00.000Z",
   effectiveDate: "January 1, 2026",
-  lastUpdatedDate: "December 6, 2026",
+  lastUpdatedDate: "December 12, 2026",
   jurisdiction: "Standard Global",
-  version: 3,
+  version: 4,
   updatedAt: new Date().toISOString(),
   sections: [
     {
@@ -1421,6 +1421,13 @@ export const SEED_TERMS_DOCUMENT: LegalDocument = {
       order: 15,
       contentMarkdown: "For contract proposals, bespoke engineering consulting, or professional engagement agreements across any subdomain:\n\n- **Direct Professional Line:** [gaurav@gauravpatil.site](mailto:gaurav@gauravpatil.site) *(Reserved strictly for professional proposals, consulting contracts, and executive recruiter correspondence)*\n- **General Inquiries & Notices:** [hello@gauravpatil.site](mailto:hello@gauravpatil.site)",
     },
+    {
+      id: "support-payments-refunds",
+      heading: "16. Support Coffee, Razorpay Payments & Refund Policy",
+      filterMode: "all",
+      order: 16,
+      contentMarkdown: "Voluntary contributions made through the companion **Support Coffee** gateway are processed securely via **Razorpay Standard Checkout** (supporting UPI, Credit/Debit Cards, NetBanking, and Wallets) in INR or USD:\n\n- **Voluntary Support Scope:** Coffee contributions are voluntary appreciation gifts supporting free, ad-free desktop utilities and open-source tools. They do not constitute a commercial purchase of physical goods or paid SLA software licenses unless separately agreed in writing.\n- **Server-Side Signature Verification:** Every payment is verified server-side using Razorpay HMAC-SHA256 signature validation before a receipt is confirmed.\n- **Refund & Cancellation Policy:** Because contributions are voluntary digital support, completed payments are generally non-refundable once captured. However, in the event of a duplicate charge, technical error, or unauthorized transaction, you may request a refund within **7 calendar days** via [gauravpatil.site/contact-portal](https://gauravpatil.site/contact-portal) or [hello@gauravpatil.site](mailto:hello@gauravpatil.site) with your Payment ID and Order ID. Approved refunds are processed through Razorpay back to the original payment method within **5–7 business days**.",
+    },
   ],
 };
 
@@ -1428,12 +1435,12 @@ export const SEED_PRIVACY_DOCUMENT: LegalDocument = {
   id: "privacy_active",
   docType: "PRIVACY",
   title: "Privacy Policy",
-  publishedVersion: "1.1.0",
-  publishedAt: "2026-12-06T00:00:00.000Z",
+  publishedVersion: "1.2.0",
+  publishedAt: "2026-12-12T00:00:00.000Z",
   effectiveDate: "January 1, 2026",
-  lastUpdatedDate: "December 6, 2026",
+  lastUpdatedDate: "December 12, 2026",
   jurisdiction: "Privacy-First",
-  version: 2,
+  version: 3,
   updatedAt: new Date().toISOString(),
   sections: [
     {
@@ -1505,6 +1512,13 @@ export const SEED_PRIVACY_DOCUMENT: LegalDocument = {
       filterMode: "all",
       order: 10,
       contentMarkdown: "For formal privacy inquiries, data deletion requests, or direct professional communication:\n\n- **Direct Professional & Controller Inquiries:** [gaurav@gauravpatil.site](mailto:gaurav@gauravpatil.site) *(Reserved strictly for professional proposals, consulting contracts, and data controller requests)*\n- **General Inquiries:** [hello@gauravpatil.site](mailto:hello@gauravpatil.site)",
+    },
+    {
+      id: "support-payments-privacy",
+      heading: "11. Support Coffee Payments, Razorpay Checkout & Receipt Emails",
+      filterMode: "all",
+      order: 11,
+      contentMarkdown: "When you choose to support Gaurav Patil via **Support Coffee** using **Razorpay**:\n\n- **PCI-DSS Payment Isolation:** Card numbers, CVVs, UPI PINs, and banking credentials are entered exclusively inside Razorpay's PCI-DSS compliant Checkout modal and are **never** collected, transmitted through, or stored on portfolio or support-coffee servers.\n- **Minimal Transaction Metadata:** Only your chosen amount, currency, coffee count, optional supporter name, optional note, and Razorpay verification identifiers (`razorpay_payment_id`, `razorpay_order_id`) are processed to verify payment integrity.\n- **Optional Thank-You Email:** Providing an email address at checkout is completely optional. If provided, it is used solely to prefill Razorpay Checkout and send a one-time thank-you confirmation email from `no-reply@gauravpatil.site` (no marketing enrollment).",
     },
   ],
 };
