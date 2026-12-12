@@ -120,6 +120,10 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
         const el = document.getElementById(targetId);
         if (el) {
           el.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (!el.hasAttribute("tabindex")) {
+            el.setAttribute("tabindex", "-1");
+          }
+          el.focus({ preventScroll: true });
         }
       };
 

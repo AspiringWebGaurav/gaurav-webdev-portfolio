@@ -1308,7 +1308,7 @@ export const SEED_TERMS_DOCUMENT: LegalDocument = {
   id: "terms_active",
   docType: "TERMS",
   title: "Terms of Service",
-  publishedVersion: "1.3.0",
+  publishedVersion: "1.3.1",
   publishedAt: "2026-12-12T00:00:00.000Z",
   effectiveDate: "January 1, 2026",
   lastUpdatedDate: "December 12, 2026",
@@ -1423,10 +1423,10 @@ export const SEED_TERMS_DOCUMENT: LegalDocument = {
     },
     {
       id: "support-payments-refunds",
-      heading: "16. Support Coffee, Razorpay Payments & Refund Policy",
+      heading: "16. Buy Me a Coffee (Support Coffee), Razorpay Payments & Refund Policy",
       filterMode: "all",
       order: 16,
-      contentMarkdown: "Voluntary contributions made through the companion **Support Coffee** gateway are processed securely via **Razorpay Standard Checkout** (supporting UPI, Credit/Debit Cards, NetBanking, and Wallets) in INR or USD:\n\n- **Voluntary Support Scope:** Coffee contributions are voluntary appreciation gifts supporting free, ad-free desktop utilities and open-source tools. They do not constitute a commercial purchase of physical goods or paid SLA software licenses unless separately agreed in writing.\n- **Server-Side Signature Verification:** Every payment is verified server-side using Razorpay HMAC-SHA256 signature validation before a receipt is confirmed.\n- **Refund & Cancellation Policy:** Because contributions are voluntary digital support, completed payments are generally non-refundable once captured. However, in the event of a duplicate charge, technical error, or unauthorized transaction, you may request a refund within **7 calendar days** via [gauravpatil.site/contact-portal](https://gauravpatil.site/contact-portal) or [hello@gauravpatil.site](mailto:hello@gauravpatil.site) with your Payment ID and Order ID. Approved refunds are processed through Razorpay back to the original payment method within **5–7 business days**.",
+      contentMarkdown: "Voluntary contributions made through the companion **Buy Me a Coffee / Support Coffee** gateway (`coffee.gauravpatil.site` / `support.gauravpatil.site`) are processed securely via **Razorpay Standard Checkout** (supporting UPI, Credit/Debit Cards, NetBanking, and Wallets) and direct UPI (`pedator5737@slc`) in INR or USD:\n\n- **Voluntary Appreciation Scope:** Coffee contributions are strictly voluntary appreciation gifts supporting free, ad-free desktop utilities, open-source software, and hosting costs. They do not constitute a commercial purchase of physical goods, equity, or paid SLA software licenses unless separately agreed in writing.\n- **Server-Side Signature Verification:** Every Razorpay payment is verified server-side using HMAC-SHA256 signature validation before a digital receipt is confirmed and issued.\n- **Supporter Notes & Attribution:** Optional supporter names and notes submitted with a coffee are subject to moderation; Gaurav Patil reserves the right to decline, redact, or remove abusive, spam, or unlawful notes.\n- **Refund & Cancellation Policy:** Because coffee contributions are voluntary digital support, completed payments are generally non-refundable once captured. However, in the event of a duplicate charge, technical error, or unauthorized transaction, you may request a refund within **7 calendar days** via [gauravpatil.site/#contact](https://gauravpatil.site/#contact) or [hello@gauravpatil.site](mailto:hello@gauravpatil.site) with your Payment ID and Order ID. Approved refunds are processed through Razorpay back to the original payment method within **5–7 business days**.",
     },
   ],
 };
@@ -1435,7 +1435,7 @@ export const SEED_PRIVACY_DOCUMENT: LegalDocument = {
   id: "privacy_active",
   docType: "PRIVACY",
   title: "Privacy Policy",
-  publishedVersion: "1.2.0",
+  publishedVersion: "1.2.1",
   publishedAt: "2026-12-12T00:00:00.000Z",
   effectiveDate: "January 1, 2026",
   lastUpdatedDate: "December 12, 2026",
@@ -1515,10 +1515,10 @@ export const SEED_PRIVACY_DOCUMENT: LegalDocument = {
     },
     {
       id: "support-payments-privacy",
-      heading: "11. Support Coffee Payments, Razorpay Checkout & Receipt Emails",
+      heading: "11. Buy Me a Coffee (Support Coffee) Payments, Razorpay Checkout & Receipt Privacy",
       filterMode: "all",
       order: 11,
-      contentMarkdown: "When you choose to support Gaurav Patil via **Support Coffee** using **Razorpay**:\n\n- **PCI-DSS Payment Isolation:** Card numbers, CVVs, UPI PINs, and banking credentials are entered exclusively inside Razorpay's PCI-DSS compliant Checkout modal and are **never** collected, transmitted through, or stored on portfolio or support-coffee servers.\n- **Minimal Transaction Metadata:** Only your chosen amount, currency, coffee count, optional supporter name, optional note, and Razorpay verification identifiers (`razorpay_payment_id`, `razorpay_order_id`) are processed to verify payment integrity.\n- **Optional Thank-You Email:** Providing an email address at checkout is completely optional. If provided, it is used solely to prefill Razorpay Checkout and send a one-time thank-you confirmation email from `no-reply@gauravpatil.site` (no marketing enrollment).",
+      contentMarkdown: "When you choose to support Gaurav Patil via **Buy Me a Coffee / Support Coffee** (`coffee.gauravpatil.site` / `support.gauravpatil.site`) using **Razorpay** or direct **UPI**:\n\n- **PCI-DSS Payment Isolation:** Card numbers, CVVs, UPI PINs, and banking credentials are entered exclusively inside Razorpay's PCI-DSS compliant Checkout modal or your UPI app and are **never** collected, transmitted through, or stored on portfolio or support-coffee servers.\n- **Minimal Transaction & Supporter Metadata:** Only your chosen amount, currency (INR/USD), coffee count, optional supporter name, optional note, and Razorpay verification identifiers (`razorpay_payment_id`, `razorpay_order_id`) are processed to verify payment integrity and generate your digital receipt.\n- **Transactional Receipt & Thank-You Emails:** Providing an email address at checkout is completely optional. If provided, it is used solely to prefill Razorpay Checkout and send a one-time thank-you confirmation email from `receipts@gauravpatil.site` / `no-reply@gauravpatil.site` via Brevo (zero marketing enrollment).\n- **Data Access & Deletion Rights:** You may request access to or deletion of your optional supporter name, note, or receipt email record at any time via [hello@gauravpatil.site](mailto:hello@gauravpatil.site) or [gauravpatil.site/#contact](https://gauravpatil.site/#contact).",
     },
   ],
 };
