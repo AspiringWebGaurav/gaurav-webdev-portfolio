@@ -90,6 +90,8 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
       ? "assistant-terms"
       : focusParam === "contact"
       ? "anonymity"
+      : focusParam === "payments"
+      ? "support-payments-refunds"
       : null
   );
 
@@ -107,6 +109,8 @@ function TermsContentInner({ initialData, initialFocus }: TermsOfServiceContentP
         ? "assistant-terms"
         : focusParam === "contact"
         ? "anonymity"
+        : focusParam === "payments"
+        ? "support-payments-refunds"
         : null);
 
     if (targetId) {

@@ -74,6 +74,8 @@ function PrivacyContentInner({ initialData, initialFocus }: PrivacyPolicyContent
       ? "assistant-privacy"
       : focusParam === "contact"
       ? "anonymity"
+      : focusParam === "payments"
+      ? "support-payments-privacy"
       : null
   );
 
@@ -89,6 +91,8 @@ function PrivacyContentInner({ initialData, initialFocus }: PrivacyPolicyContent
         ? "assistant-privacy"
         : focusParam === "contact"
         ? "anonymity"
+        : focusParam === "payments"
+        ? "support-payments-privacy"
         : null);
 
     if (targetId) {
