@@ -411,19 +411,44 @@ export function generateInternalNotificationHtml(
   const safeTextEmail = escapeHtml(rawEmail);
   const safeRole = escapeHtml(params.role?.trim() || "Visitor / Other");
   const safeMessage = escapeHtml(params.message.trim()).replace(/\n/g, "<br />");
-  const leadTag = params.leadNumber ? `#${params.leadNumber}` : "";
+  const leadTag = params.leadNumber ? `Lead #${params.leadNumber}` : "Inquiry";
 
   const bodyContentHtml = `
-    <p style="${EMAIL_SPACING.greetingMargin}font-weight:600;color:${EMAIL_TYPOGRAPHY.colorHeading};">Hi Gaurav,</p>
-    <p style="${EMAIL_SPACING.keyValMargin}font-size:${EMAIL_TYPOGRAPHY.sizeSmall};color:${EMAIL_TYPOGRAPHY.colorBody};"><strong>From:</strong> ${safeName} <span style="color:${EMAIL_TYPOGRAPHY.colorMuted};">(${safeRole})</span></p>
-    <p style="${EMAIL_SPACING.keyValMargin}font-size:${EMAIL_TYPOGRAPHY.sizeSmall};color:${EMAIL_TYPOGRAPHY.colorBody};"><strong>Email:</strong> <a href="mailto:${safeAttrEmail}" style="color:${EMAIL_TYPOGRAPHY.colorLink};text-decoration:none;">${safeTextEmail}</a></p>
-    <p style="${EMAIL_SPACING.keyValMargin}font-size:${EMAIL_TYPOGRAPHY.sizeSmall};color:${EMAIL_TYPOGRAPHY.colorMuted};"><strong>Received:</strong> ${formattedTime}${leadTag ? ` &nbsp;&bull;&nbsp; <strong>Lead ${leadTag}</strong>` : ""}</p>
-    <p style="margin:10px 0 3px 0;font-weight:700;font-size:${EMAIL_TYPOGRAPHY.sizeSmall};color:${EMAIL_TYPOGRAPHY.colorHeading};">Message:</p>
-    <p style="margin:0 0 10px 0;font-size:${EMAIL_TYPOGRAPHY.sizeBody};color:${EMAIL_TYPOGRAPHY.colorHeading};line-height:${EMAIL_TYPOGRAPHY.lineHeightBody};">${safeMessage}</p>
-  `;
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;table-layout:fixed;border-collapse:collapse;">
+<tr>
+<td align="left" style="vertical-align:middle;">
+<strong style="font-size:14px;color:${EMAIL_TYPOGRAPHY.colorHeading};font-weight:600;">Portfolio Inquiry</strong><span style="margin-left:5px;font-family:${EMAIL_TYPOGRAPHY.fontMono};font-size:10.5px;color:${EMAIL_TYPOGRAPHY.colorMuted};">${leadTag}</span>
+</td>
+<td align="right" style="vertical-align:middle;">
+<span style="display:inline-block;background-color:#FFF1EE;border:1px solid #FFD8CF;color:${EMAIL_TYPOGRAPHY.colorAccent};font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap;">New Lead</span>
+</td>
+</tr>
+</table>
+<hr style="border:none;border-top:1px solid ${EMAIL_TYPOGRAPHY.colorDivider};margin:0 0 9px 0;" />
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 8px 0;font-size:${EMAIL_TYPOGRAPHY.sizeSmall};">
+<tr>
+<td style="width:60px;padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorMuted};vertical-align:top;">From</td>
+<td style="padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorHeading};font-weight:500;">${safeName}</td>
+</tr>
+<tr>
+<td style="width:60px;padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorMuted};vertical-align:top;">Email</td>
+<td style="padding:1px 0;"><a href="mailto:${safeAttrEmail}" style="color:${EMAIL_TYPOGRAPHY.colorAccent};text-decoration:none;word-break:break-all;">${safeTextEmail}</a></td>
+</tr>
+<tr>
+<td style="width:60px;padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorMuted};vertical-align:top;">Role</td>
+<td style="padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorHeading};">${safeRole}</td>
+</tr>
+<tr>
+<td style="width:60px;padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorMuted};vertical-align:top;">Time</td>
+<td style="padding:1px 0;color:${EMAIL_TYPOGRAPHY.colorMuted};">${formattedTime}</td>
+</tr>
+</table>
+<div style="margin:0;padding:8px 12px;border-left:2px solid ${EMAIL_TYPOGRAPHY.colorAccent};background-color:#F8F9FA;border-radius:0 6px 6px 0;font-size:${EMAIL_TYPOGRAPHY.sizeBody};color:${EMAIL_TYPOGRAPHY.colorHeading};line-height:1.45;word-break:break-word;">
+${safeMessage}
+</div>`;
 
   return renderCompactEmailLayout({
-    title: `New Lead ${leadTag}`,
+    title: `New ${leadTag}`,
     bodyContentHtml,
     footerType: "LEAD_ALERT",
     footerContext: { replyToEmail: rawEmail },
@@ -440,14 +465,25 @@ export function generateVisitorAutoReplyHtml(
   const safeName = escapeHtml(rawFirstName.trim());
 
   const bodyContentHtml = `
-    <p style="${EMAIL_SPACING.greetingMargin}font-weight:600;color:${EMAIL_TYPOGRAPHY.colorHeading};">Hi ${safeName},</p>
-    <p style="${EMAIL_SPACING.paragraphMargin}color:${EMAIL_TYPOGRAPHY.colorBody};">Thanks for reaching out through my portfolio. I've received your message and will get back to you as soon as possible.</p>
-    <p style="${EMAIL_SPACING.paragraphMargin}font-size:${EMAIL_TYPOGRAPHY.sizeSmall};color:${EMAIL_TYPOGRAPHY.colorMuted};">If your inquiry is urgent, you can reply directly to this email.</p>
-    <p style="${EMAIL_SPACING.signoffMargin}font-size:${EMAIL_TYPOGRAPHY.sizeSmall};color:${EMAIL_TYPOGRAPHY.colorBody};">
-      <strong>Gaurav Patil</strong><br />
-      <span style="color:${EMAIL_TYPOGRAPHY.colorMuted};">Developer &amp; Backend Services</span>
-    </p>
-  `;
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;table-layout:fixed;border-collapse:collapse;">
+<tr>
+<td align="left" style="vertical-align:middle;">
+<a href="https://gauravpatil.site" style="text-decoration:none;font-size:15px;font-weight:600;color:${EMAIL_TYPOGRAPHY.colorHeading};letter-spacing:-0.02em;">Gaurav Patil</a><span style="margin-left:5px;font-size:11px;color:${EMAIL_TYPOGRAPHY.colorMuted};">&middot;&nbsp;Portfolio</span>
+</td>
+<td align="right" style="vertical-align:middle;">
+<span style="font-size:10.5px;color:${EMAIL_TYPOGRAPHY.colorFooter};font-weight:500;white-space:nowrap;">Receipt of Delivery</span>
+</td>
+</tr>
+</table>
+<hr style="border:none;border-top:1px solid ${EMAIL_TYPOGRAPHY.colorDivider};margin:0 0 14px 0;" />
+<p style="margin:0 0 9px 0;font-family:${EMAIL_TYPOGRAPHY.fontDisplay};font-size:20px;font-weight:400;line-height:1.25;letter-spacing:-0.01em;color:${EMAIL_TYPOGRAPHY.colorHeading};">Hi ${safeName},</p>
+<p style="margin:0 0 14px 0;font-size:${EMAIL_TYPOGRAPHY.sizeBody};line-height:1.58;color:${EMAIL_TYPOGRAPHY.colorBody};">Thanks for reaching out through my portfolio. I&rsquo;ve received your message and will get back to you as soon as possible.</p>
+<div style="margin:0 0 6px 0;font-size:${EMAIL_TYPOGRAPHY.sizeSmall};line-height:1.55;color:${EMAIL_TYPOGRAPHY.colorBody};">
+Best regards,<br />
+<strong style="color:${EMAIL_TYPOGRAPHY.colorHeading};font-weight:600;">Gaurav Patil</strong><br />
+<span style="color:${EMAIL_TYPOGRAPHY.colorMuted};font-size:11.5px;">Full-Stack Developer &amp; UI Engineer</span><br />
+<a href="https://gauravpatil.site" style="color:${EMAIL_TYPOGRAPHY.colorHeading};font-size:11.5px;text-decoration:none;font-weight:500;">gauravpatil.site</a>
+</div>`;
 
   return renderCompactEmailLayout({
     title: "Thanks for reaching out",
