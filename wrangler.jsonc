@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "beta-portfolio",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Uncomment and set the real database_id after running:
+  //   npx wrangler d1 create beta-portfolio-db
+  //   npx wrangler d1 migrations apply beta-portfolio-db --remote
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "beta-portfolio-db",
+  //     "database_id": "00000000-0000-0000-0000-000000000000",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1
+  }
+}

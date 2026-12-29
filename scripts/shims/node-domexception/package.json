@@ -1,0 +1,9 @@
+{
+  "name": "node-domexception",
+  "version": "1.0.0",
+  "description": "Native globalThis.DOMException shim replacing deprecated node-domexception@1.0.0",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  }
+}

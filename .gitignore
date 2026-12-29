@@ -1,252 +1,41 @@
-# ==========================================
 # Dependencies
-# ==========================================
 node_modules/
-/.pnp
-.pnp.*
-.pnpm-store/
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# ==========================================
-# Next.js Build, Compilers & Output
-# ==========================================
+# Next.js / build outputs
 .next/
+.open-next/
+.wrangler/
+.vercel
 out/
 build/
 dist/
-.turbo/
-.swc/
-.cache/
-.parcel-cache/
-.rollup.cache/
-*.tsbuildinfo
-tsconfig.tsbuildinfo
+target/
 next-env.d.ts
+tsconfig.tsbuildinfo
+*.log
 
-# ==========================================
-# Environment Variables & Secrets (CRITICAL)
-# ==========================================
+# Environment variables & local-only files (never push to GitHub)
 .env
 .env.*
 .env*.local
 *.env
-.env.vault
+*.local
+.local/
+!.env.example
+
+# Vaults, keys & credentials
 *.vault
 vault/
 .vault_attempts
-!.env.example
 *.pem
 *.key
-*.cert
-*.crt
-*.pfx
 *.p12
-*.keystore
-*.jks
 serviceAccountKey*.json
-service-account*.json
-*service-account*.json
-*service_account*.json
-firebase-admin*.json
-credentials*.json
-*.credential
-*.credentials
-google-services*.json
-client_secret*.json
-client_secrets*.json
-*secret*.json
-*.secret
-*.token
-*.tokens
-.dev.vars
-id_rsa*
-id_ed25519*
-*.kdbx
 
-# ==========================================
-# AI Agent Workspaces, Artifacts, Metadata & Rules (Local Only)
-# ==========================================
+# Agent, reference & scratch directories
 .agents/
 .gemini/
 .claude/
-.antigravity/
-.cursor/
-.windsurf/
-.cline/
-.roo/
-.codeium/
-.aide/
-.devin/
-.continue/
-.copilot/
-.augment/
-.trae/
-.cody/
-.qodo/
-.void/
-.chat/
-agent_history/
-brain/
-.system_generated/
-.user_uploaded/
 scratch/
-**/scratch/**
-*.local.md
-*.local.*
-*.scratch.*
-*.prompt.md
-agent*.log
-*.agent.log
-
-# ==========================================
-# Vercel, Firebase & Cloud Deployment Platforms
-# ==========================================
-.vercel/
-.netlify/
-.serverless/
-.firebase/
-.wrangler/
-.mf/
-.sst/
-
-# ==========================================
-# Logs & Diagnostic Dumps
-# ==========================================
-logs/
-*.log
-*.log*
-firebase-debug.log*
-firestore-debug.log*
-ui-debug.log*
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-*.pid
-*.seed
-*.pid.lock
-
-# ==========================================
-# Testing, Coverage & Playwright Local Suites (Strictly Local)
-# ==========================================
-coverage/
-.nyc_output/
-playwright-report/
-playwright-results/
-test-results/
-.playwright/
-playwright/
-playwright/.cache/
-playwright.config.*
-playwright.config.ts
-playwright.config.js
-playwright.config.mjs
-tests/
-test/
-e2e/
-videos/
-screenshots/
-test-artifacts/
-.vitest/
-.jest/
-*.lcov
-*.test.*
-*.spec.*
-*.log
-
-# ==========================================
-# IDE, Editor & Tooling Workspaces
-# ==========================================
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-.idea/
-.zed/
-*.code-workspace
-.project
-.classpath
-.settings/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-*.swp
-*.swo
-*.sublime-workspace
-*.sublime-project
-
-# ==========================================
-# Temporary Files, Dumps & Backups
-# ==========================================
-tmp/
-temp/
-*.tmp
-*.temp
-*.bak
-*.backup
-*.old
-*.orig
-*.rej
-*.patch
-*~
-
-# ==========================================
-# Operating System & Filesystem Garbage
-# ==========================================
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-Thumbs.db:encryptable
-desktop.ini
-$RECYCLE.BIN/
-Icon?
-*.lnk
-
-# ==========================================
-# Linter & Formatting Caches
-# ==========================================
-.eslintcache
-.stylelintcache
-.prettiercache
-.hintrc
-
-# Scratch, Local QA & Temporary Testing Artifacts
-all-base-app/
-scratch/
-scripts/*
-.vault_attempts
-.local-test-otp.json
-*.local-test-otp.json
-*.local.json
-.local*
-test-results/
-playwright-report/
-app/temp-contact/
-temp-contact/
-tsconfig.tsbuildinfo
-*.tsbuildinfo
-
-# Archives, Local Runners & Backups
-run-local.bat
-*.bat
-*.zip
-*.tar.gz
-*.tgz
-*.bak
-*.old
-.vercel
-.env*
-
-
+refrence-only
+refrence-only/

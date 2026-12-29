@@ -1,58 +1,50 @@
-# Project Development Rules
+# Beta-Portfolio Folder Rules
 
-## 1. Token Preservation & Verification Policy
-- **DO NOT run `tsc`, `npm run lint`, `npm run build`, or automated test suites (Playwright/Jest) after making edits.**
-- Only run lint, build, typecheck, or test commands when the user explicitly requests it.
-- Keep agent responses concise, focused, and token-efficient.
+## Strictly Read-Only Reference Folders
 
-## 2. Dev Server & Port Ownership
-- The user owns `http://localhost:3000` and runs their own local dev server.
-- The assistant must NOT start lingering background servers. Any temporary process must be terminated immediately.
+The following directory inside `c:\GITHUB\beta-portfolio` (and all three subfolders inside it) is **strictly read-only reference material** and MUST NEVER be altered:
 
-## 3. Local-Only Development & Privacy
-- All testing and development remain 100% local.
-- Never push to GitHub or trigger remote deployment without explicit confirmation.
-- Keep recruiter secrets strictly isolated in local environment variables.
+- `c:\GITHUB\beta-portfolio\refrence-only`
+  1. `c:\GITHUB\beta-portfolio\refrence-only\biolerplate-read only`
+  2. `c:\GITHUB\beta-portfolio\refrence-only\refrence-template-read-only`
+  3. `c:\GITHUB\beta-portfolio\refrence-only\source`
 
-## 4. Pure Subdomain Architecture (Local & Production)
-- Strictly enforce pure subdomain routing across both local development and production.
-- NEVER serve or leave portal routes on path prefixes (e.g. `localhost:3000/apps` or `gauravpatil.site/apps`).
-- In local development, all apps and services MUST resolve and redirect to their respective `*.localhost:3000` addresses:
-  - Apps Hub: `http://apps.localhost:3000` (`apps.gauravpatil.site`)
-  - Downex: `http://downex.apps.localhost:3000` (`downex.apps.gauravpatil.site`)
-  - Send2Me: `http://s2m.apps.localhost:3000` (`s2m.apps.gauravpatil.site`)
-  - CP Engine: `http://cp.apps.localhost:3000` (`cp.apps.gauravpatil.site`)
-  - ScheduleMe: `http://sm.apps.localhost:3000` (`sm.apps.gauravpatil.site`)
-  - GPN Notes: `http://gpn.apps.localhost:3000` (`gpn.apps.gauravpatil.site`)
-  - Services Hub: `http://services.localhost:3000` (`services.gauravpatil.site`)
-  - Resume Portal: `http://resume.services.localhost:3000` (`resume.services.localhost` / `resume.services.gauravpatil.site`)
-  - Talk Command Hub: `http://talk.services.localhost:3000` (`talk.services.gauravpatil.site`)
-  - Recruiter Portal: `http://contact.services.localhost:3000` (`contact.services.gauravpatil.site`)
-- Any request hitting path prefixes (`/apps`, `/services`, `/resume`, `/talk`, `/cp`, `/downex`, `/download`, `/sm`, `/gpn`, `/send2me`, `/s2m`, `/contact-portal`) on the root domain must immediately redirect (307 in dev, 301 in prod) to the proper subdomain URL.
+### Mandatory Constraints
+- **No Modifications**: Never edit, overwrite, append, format, or refactor any file inside these three folders.
+- **No Additions or Deletions**: Never create new files/folders, move, rename, or delete anything inside these three folders.
+- **No Build/Install Artifacts**: Never run `npm install`, `npm run build`, `next build`, or any command that writes `node_modules`, `.next`, or lockfiles inside these three folders.
+- **Reference Only**: Only read from these folders to inspect code, structure, patterns, or assets, and place any new work outside of them (as directed by the user).
 
-## 5. Project & Ecosystem Directories Reference
-- **Portfolio & Ecosystem Backend (`c:\GITHUB\gaurav-webdev-portfolio`)**:
-  - `app/` — Next.js App Router pages, portals (`app/send2me/`, `app/downex/`, `app/cp/`, `app/sm/`, `app/gpn/`, `app/apps/`), and API route handlers (`app/api/`).
-  - `app/api/send2me/` & `app/api/downex/` — Desktop client attestation & SSE endpoints (`stream/[hwid]/route.ts`, `attest/route.ts`, OTP auth).
-  - `app/api/admin/` — Admin session, machine management, directive dispatch, notices, and admin SSE stream endpoints.
-  - `lib/ecosystem/` — Shared real-time SSE hub (`sse-hub.ts`), route handlers (`handlers.ts`), app config (`app-admin.ts`), and admin UI config (`admin-ui-config.ts`).
-  - `lib/admin/` & `lib/dal/` — Firebase Admin initialization (`firebase-admin.ts`), RTDB data source (`datasource/rtdb.ts`), auth, and DAL repositories.
-  - `components/` — Reusable UI components (`components/apps/`, `components/admin/`, `components/portfolio/`, etc.).
-  - `middleware.ts` — Edge subdomain routing, canonical redirects, AI markdown negotiation, and `/admin` gatekeeping.
-- **Sibling Workspace Repositories**:
-  - `c:\GITHUB\send2me-rust-app` — Send2Me desktop/core Rust + Tauri workspace (`apps/desktop`, `crates/`).
-  - `c:\GITHUB\downex` — Downex desktop Rust + Tauri workspace (`src-tauri/`, `src/`).
-  - `c:\GITHUB\cp`, `c:\GITHUB\scheduleme`, `c:\GITHUB\gpn`, `c:\GITHUB\gphost`, `c:\GITHUB\all-base-app` — Companion ecosystem apps, release/storage host, and immutable base installers.
+## Footer & Responsive UI Standards
 
-## 6. Vercel Fluid Compute & Event-Based Architecture Rule (Zero CPU Burn)
-- **Strictly Event-Based & Silent (No Dumb Polling or Short SSE Reconnect Storms)**:
-  - Never implement client/server `setInterval` polling where native events or SSE can push state silently.
-  - On Vercel Hobby Fluid Compute SSE routes (`app/api/*/stream/**/route.ts`), always configure `export const maxDuration = 300;` (the Hobby Fluid Compute ceiling) and pair with long rotation in `lib/ecosystem/sse-hub.ts` (`STREAM_ROTATE_MS = 275_000`, `KEEPALIVE_INTERVAL_MS = 95_000`, `retry: 15000`/`10000`). **Never** revert to short `52s`–`60s` rotations that cause continuous reconnect churn and Fluid Active CPU burn.
-- **Shared Listener Multiplexing & Presence Debounce (`lib/ecosystem/sse-hub.ts`)**:
-  - Keep `sharedChannels` lingering for `CHANNEL_LINGER_MS` (`30_000ms`) after the last subscriber disconnects before calling `ref.off()` so reconnecting clients reuse warm Firebase RTDB listeners and cached serialized snapshots with zero redundant RTDB reads or JSON normalization.
-  - Debounce RTDB presence `once("value")` / `update(...)` checks in memory (`PRESENCE_STALE_MS = 600_000`) so routine SSE rotations skip database round-trips when the client IP and connection state are unchanged.
-  - Pause Admin UI SSE connections when the browser tab is hidden (`document.visibilityState === "hidden"`).
-- **Direct CDN / Object Storage for Binaries**:
-  - Never stream installers or OTA `.bin` payloads through Vercel Node.js functions; always resolve/redirect (`307`) to Cloudflare R2 / Global CDN so Vercel bandwidth and Fluid CPU remain near zero.
+All UI/UX changes in `beta-portfolio` must remain responsive across all screen sizes (`320px` mobile, tablet, and desktop) with `min-w-0` / `overflow-hidden` guards so no dynamic state or typography overflows its container:
 
+1. **Slim Footer Version Capsule (`src/components/update-control.tsx`)**:
+   - Keep the slim `WEBSITE VERSION` / `V0.0.1` capsule strictly in the middle of `#footer .footer__legal` (not in the top navbar, and with no `Check updates` button).
+   - Use `SpotlightCard` (`w-fit min-w-0 max-w-full rounded-full p-0.5`) and `.update-pill` (`h-6 w-full min-w-0 max-w-full gap-2.5 overflow-hidden rounded-full px-2.5 text-[10.5px]`).
+   - Constrain all dynamic OTA stage transitions (`checking`, `available`, `downloading`, `verifying`, `queued`, `patching`, `installing`, `restarting`, `up-to-date`, error/standby) inside the same capsule with `shrink-0` on `.ver-slot`, `min-w-0 truncate` on `.status-slot`, and `inset-x-2 bottom-0 rounded-full` on the download progress track.
 
+2. **Responsive Footer Legal Bar (`src/app/globals.css`)**:
+   - Below `960px`: stacked centered flex column (`gap: 14px`, `margin-top: 24px`, `padding-top: 20px`) with `#footer .footer__legal-ota` set to `width: auto; min-width: 0; max-width: 100%`.
+   - At `>= 960px`: `grid-template-columns: 1fr auto 1fr` with `min-width: 0` on all tracks so copyright, center capsule, and subview links stay balanced without overflow.
+
+3. **Responsive Footer Wordmark (`#footer .footer__mark` in `src/app/globals.css`)**:
+   - Set `container-type: inline-size` on `#footer` and center `#footer .footer__mark` (`width: 100%; text-align: center;`) with `letter-spacing: 0.015em`, `word-spacing: 0.14em`, and `font-size: calc(100cqw / (var(--len) * 0.76))` at `font-variation-settings: "wdth" 125` so `GAURAV PATIL` has clean letter separation (including `T I L`) and fits symmetrically across all viewports.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
