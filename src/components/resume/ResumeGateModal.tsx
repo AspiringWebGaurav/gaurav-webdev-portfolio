@@ -496,9 +496,11 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
 
   const showModal = isOpen && !isSuccessDismissing;
 
+  const trimmedEmail = email.trim();
+  const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
   const hasToken = !!getEffectiveTurnstileToken();
-  const isAbusive = email.trim() ? checkEmailAbuse(email).isAbusive : false;
-  const canSubmitEmail = hasToken && !isAbusive;
+  const isAbusive = trimmedEmail ? checkEmailAbuse(email).isAbusive : false;
+  const canSubmitEmail = hasValidEmail && hasToken && !isAbusive;
   const isOtpHeader =
     splitPhase === "gathering" ||
     splitPhase === "splitting" ||
@@ -514,28 +516,29 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
       className="w-full"
       style={
         turnstileScale < 1
-          ? { height: `${Math.round(68 * turnstileScale)}px` }
+          ? { height: `${Math.round(66 * turnstileScale)}px` }
           : undefined
       }
     >
       <div
         style={{
           width: turnstileScale < 1 ? "300px" : "100%",
-          minHeight: "65px",
-          backgroundColor: isDark ? "#222222" : "#FAFAFA",
-          borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#CBD5E1",
+          height: "65px",
+          backgroundColor: isDark ? "#232323" : "#FAFAFA",
           transform: turnstileScale < 1 ? `scale(${turnstileScale})` : undefined,
           transformOrigin: "top left",
         }}
-        className="relative w-full rounded-xl border transition-colors duration-150 flex items-center justify-center"
+        className={`relative block w-full rounded-[10px] overflow-hidden ring-1 transition-colors duration-150 ${
+          isDark ? "ring-white/15" : "ring-slate-300/90"
+        }`}
       >
         {!isTurnstileReady && (
           <div
             style={{
-              backgroundColor: isDark ? "rgba(255, 255, 255, 0.03)" : "#F8FAFC",
-              color: isDark ? "#64748B" : "#94A3B8",
+              backgroundColor: isDark ? "rgba(255, 255, 255, 0.04)" : "#F8FAFC",
+              color: isDark ? "#94A3B8" : "#64748B",
             }}
-            className="absolute inset-0 flex items-center justify-center gap-2 rounded-xl text-xs font-medium pointer-events-none select-none animate-pulse"
+            className="absolute inset-0 flex items-center justify-center gap-2 text-xs font-medium pointer-events-none select-none animate-pulse"
           >
             <span className="w-2 h-2 rounded-full bg-[#FF4D1F]/70" />
             <span>Verifying browser security...</span>
@@ -543,9 +546,12 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
         )}
         <div
           ref={turnstileContainerRef}
-          className="flex w-full min-w-0 items-center justify-center"
+          className="block"
           style={{
-            minHeight: "65px",
+            width: "calc(100% + 2px)",
+            marginLeft: "-1px",
+            marginTop: "-1px",
+            minHeight: "67px",
             lineHeight: 0,
           }}
         />
