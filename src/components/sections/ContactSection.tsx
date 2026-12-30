@@ -78,7 +78,8 @@ type InquiryPhase = "idle" | "verifying" | "sending" | "sent" | "error";
 const DRAFT_STORAGE_KEY = "proto_contact_draft_v1";
 const SESSION_LOCK_KEY = "proto_contact_submitted_session_v1";
 const TURNSTILE_SCRIPT_ID = "cf-turnstile-script";
-const TURNSTILE_WATCHDOG_MS = 12000;
+const TURNSTILE_WATCHDOG_MS = 25000;
+const TURNSTILE_ERROR_GRACE_MS = 3500;
 
 const SUCCESS_SPARKS = [
   { angle: 0, dist: 46, delay: 0.02 },
@@ -120,7 +121,11 @@ export function ContactSection() {
     setCaptchaMounted(Boolean(el));
   }, []);
   const pendingSubmitRef = useRef<PendingPayload | null>(null);
+  const verifiedTokenRef = useRef<string | null>(null);
+  const errorGraceTimerRef = useRef<number | null>(null);
+  const scriptPollRef = useRef<number | null>(null);
   const watchdogRef = useRef<number | null>(null);
+  const [widgetEpoch, setWidgetEpoch] = useState(0);
   const briefTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const infoRectRef = useRef<DOMRect | null>(null);
   const draftHydratedRef = useRef(false);
@@ -152,10 +157,10 @@ export function ContactSection() {
   // or saved draft from localStorage once on mount (async microtask avoids hydration mismatch)
   useEffect(() => {
     if (draftHydratedRef.current) return;
-    draftHydratedRef.current = true;
     let cancelled = false;
     queueMicrotask(() => {
-      if (cancelled) return;
+      if (cancelled || draftHydratedRef.current) return;
+      draftHydratedRef.current = true;
       try {
         const lockedRaw = window.sessionStorage.getItem(SESSION_LOCK_KEY);
         if (lockedRaw) {
@@ -215,9 +220,18 @@ export function ContactSection() {
       window.clearTimeout(watchdogRef.current);
       watchdogRef.current = null;
     }
+    if (errorGraceTimerRef.current !== null) {
+      window.clearTimeout(errorGraceTimerRef.current);
+      errorGraceTimerRef.current = null;
+    }
+    if (scriptPollRef.current !== null) {
+      window.clearInterval(scriptPollRef.current);
+      scriptPollRef.current = null;
+    }
   }, []);
 
   const removeTurnstileWidget = useCallback(() => {
+    verifiedTokenRef.current = null;
     if (widgetIdRef.current && window.turnstile) {
       try {
         window.turnstile.remove(widgetIdRef.current);
@@ -238,9 +252,29 @@ export function ContactSection() {
       setScriptLoaded(true);
       return;
     }
+    const startPoll = () => {
+      if (scriptPollRef.current !== null) return;
+      let attempts = 0;
+      scriptPollRef.current = window.setInterval(() => {
+        attempts += 1;
+        if (window.turnstile) {
+          if (scriptPollRef.current !== null) {
+            window.clearInterval(scriptPollRef.current);
+            scriptPollRef.current = null;
+          }
+          setScriptLoaded(true);
+        } else if (attempts >= 50) {
+          if (scriptPollRef.current !== null) {
+            window.clearInterval(scriptPollRef.current);
+            scriptPollRef.current = null;
+          }
+        }
+      }, 150);
+    };
     const existing = document.getElementById(TURNSTILE_SCRIPT_ID) as HTMLScriptElement | null;
     if (existing) {
       existing.addEventListener("load", () => setScriptLoaded(true), { once: true });
+      startPoll();
       return;
     }
     const script = document.createElement("script");
@@ -252,12 +286,12 @@ export function ContactSection() {
     script.addEventListener("error", () => {
       if (pendingSubmitRef.current) {
         clearWatchdog();
-        pendingSubmitRef.current = null;
         setInquiryPhase("error");
         setErrorMessage("Could not load Cloudflare security check. Please retry.");
       }
     });
     document.head.appendChild(script);
+    startPoll();
   }, [clearWatchdog]);
 
   const submitWithToken = useCallback(
@@ -366,29 +400,47 @@ export function ContactSection() {
       size: "flexible",
       action: "contact_inquiry",
       callback: (token: string) => {
+        if (errorGraceTimerRef.current !== null) {
+          window.clearTimeout(errorGraceTimerRef.current);
+          errorGraceTimerRef.current = null;
+        }
+        verifiedTokenRef.current = token;
         setTurnstileVerified(true);
+        setErrorMessage(null);
         const payload = pendingSubmitRef.current;
         if (payload) {
           pendingSubmitRef.current = null;
+          verifiedTokenRef.current = null;
           void submitWithToken(token, payload);
         }
       },
       "expired-callback": () => {
+        verifiedTokenRef.current = null;
         setTurnstileVerified(false);
         clearWatchdog();
-        pendingSubmitRef.current = null;
         setInquiryPhase("error");
         setErrorMessage("Security check expired. Please verify again.");
       },
       "error-callback": () => {
+        verifiedTokenRef.current = null;
         setTurnstileVerified(false);
-        clearWatchdog();
-        pendingSubmitRef.current = null;
-        setInquiryPhase("error");
-        setErrorMessage("Security verification failed. Please retry.");
+        // Turnstile fires transient error-callback events before auto-retrying.
+        // Give it a short grace window while keeping pendingSubmitRef alive so
+        // if Turnstile recovers, submission completes automatically without dropping the token.
+        if (errorGraceTimerRef.current !== null) {
+          window.clearTimeout(errorGraceTimerRef.current);
+        }
+        errorGraceTimerRef.current = window.setTimeout(() => {
+          errorGraceTimerRef.current = null;
+          if (!verifiedTokenRef.current && pendingSubmitRef.current) {
+            clearWatchdog();
+            setInquiryPhase("error");
+            setErrorMessage("Security verification failed. Please retry.");
+          }
+        }, TURNSTILE_ERROR_GRACE_MS);
       },
     });
-  }, [captchaMounted, clearWatchdog, inquiryPhase, scriptLoaded, submitWithToken]);
+  }, [captchaMounted, clearWatchdog, inquiryPhase, scriptLoaded, submitWithToken, widgetEpoch]);
 
   // Unmount cleanup
   useEffect(() => {
@@ -425,9 +477,24 @@ export function ContactSection() {
   const showTurnstileSlot =
     inquiryPhase === "verifying" || inquiryPhase === "sending" || inquiryPhase === "error";
 
-  const startVerification = (payload: PendingPayload) => {
+  const startVerification = (payload: PendingPayload, forceRemount = false) => {
     setErrorMessage(null);
     setPrepared(null);
+
+    // Reuse a valid already-verified token immediately (prevents watchdog/retry race drops)
+    if (!forceRemount && verifiedTokenRef.current) {
+      const token = verifiedTokenRef.current;
+      verifiedTokenRef.current = null;
+      pendingSubmitRef.current = null;
+      void submitWithToken(token, payload);
+      return;
+    }
+
+    if (forceRemount) {
+      removeTurnstileWidget();
+      setWidgetEpoch((prev) => prev + 1);
+    }
+
     setTurnstileVerified(false);
     pendingSubmitRef.current = payload;
     setInquiryPhase("verifying");
@@ -435,11 +502,10 @@ export function ContactSection() {
 
     clearWatchdog();
     watchdogRef.current = window.setTimeout(() => {
-      if (pendingSubmitRef.current) {
-        pendingSubmitRef.current = null;
+      if (pendingSubmitRef.current && !verifiedTokenRef.current) {
         setInquiryPhase("error");
         setErrorMessage(
-          "Security verification took longer than expected. Please retry."
+          "Security verification took longer than expected. Click retry to continue."
         );
       }
     }, TURNSTILE_WATCHDOG_MS);
@@ -450,9 +516,6 @@ export function ContactSection() {
     if (isBusy) return;
     setMobilePanel("form");
     setTouched({ name: true, email: true, brief: true });
-    if (inquiryPhase === "error") {
-      removeTurnstileWidget();
-    }
 
     const cleanName = name.trim();
     const cleanEmail = email.trim();
@@ -491,18 +554,21 @@ export function ContactSection() {
       subject
     )}&body=${encodeURIComponent(plainBrief)}`;
 
-    startVerification({
-      name: cleanName,
-      email: cleanEmail,
-      topic: cleanTopic,
-      brief: cleanBrief,
-      mailtoUrl,
-      plainBrief,
-    });
+    const forceRemount = inquiryPhase === "error" && !verifiedTokenRef.current;
+    startVerification(
+      {
+        name: cleanName,
+        email: cleanEmail,
+        topic: cleanTopic,
+        brief: cleanBrief,
+        mailtoUrl,
+        plainBrief,
+      },
+      forceRemount
+    );
   };
 
   const handleRetryVerification = () => {
-    removeTurnstileWidget();
     const cleanName = name.trim();
     const cleanEmail = email.trim();
     const cleanBrief = brief.trim();
@@ -523,14 +589,17 @@ export function ContactSection() {
     const mailtoUrl = `mailto:${SITE_META.email}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(plainBrief)}`;
-    startVerification({
-      name: cleanName,
-      email: cleanEmail,
-      topic: cleanTopic,
-      brief: cleanBrief,
-      mailtoUrl,
-      plainBrief,
-    });
+    startVerification(
+      {
+        name: cleanName,
+        email: cleanEmail,
+        topic: cleanTopic,
+        brief: cleanBrief,
+        mailtoUrl,
+        plainBrief,
+      },
+      !verifiedTokenRef.current
+    );
   };
 
   const handleCopyBrief = async () => {

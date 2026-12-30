@@ -99,6 +99,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${pliant.variable} ${redditSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
       <body>
         <PortfolioLoader />

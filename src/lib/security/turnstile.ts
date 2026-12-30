@@ -18,22 +18,52 @@ export interface TurnstileVerificationResult {
   action?: string;
 }
 
-function resolveTurnstileSecret(
+function stripWrappingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+async function readCloudflareEnvValue(key: string): Promise<string> {
+  try {
+    const mod = await import("@opennextjs/cloudflare");
+    if (typeof mod.getCloudflareContext !== "function") return "";
+    const ctx = await mod.getCloudflareContext({ async: true });
+    const env = (ctx?.env ?? null) as Record<string, unknown> | null;
+    const raw = env?.[key];
+    return typeof raw === "string" ? stripWrappingQuotes(raw) : "";
+  } catch {
+    return "";
+  }
+}
+
+async function resolveTurnstileSecret(
   hostnameHint?: string,
   secretKeyOverride?: string,
   token?: string
-): string {
-  const configured =
+): Promise<string> {
+  const configured = stripWrappingQuotes(
     secretKeyOverride?.trim() ||
-    process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY ||
-    process.env.TURNSTILE_SECRET ||
-    process.env.TURNSTILE_SECRET_KEY ||
-    "";
+      process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY ||
+      process.env.TURNSTILE_SECRET ||
+      process.env.TURNSTILE_SECRET_KEY ||
+      (await readCloudflareEnvValue("CLOUDFLARE_TURNSTILE_SECRET_KEY")) ||
+      (await readCloudflareEnvValue("TURNSTILE_SECRET")) ||
+      (await readCloudflareEnvValue("TURNSTILE_SECRET_KEY")) ||
+      ""
+  );
 
+  const cleanHint = hostnameHint?.trim().toLowerCase() ?? "";
   const isLocalHost =
-    hostnameHint === "localhost" ||
-    hostnameHint === "127.0.0.1" ||
-    hostnameHint === "0.0.0.0";
+    cleanHint === "localhost" ||
+    cleanHint === "127.0.0.1" ||
+    cleanHint === "0.0.0.0" ||
+    cleanHint.endsWith(".localhost");
 
   if (
     isLocalHost &&
@@ -78,7 +108,7 @@ export async function verifyTurnstileToken(
     };
   }
 
-  const secret = resolveTurnstileSecret(hostnameHint, secretKeyOverride, cleanToken);
+  const secret = await resolveTurnstileSecret(hostnameHint, secretKeyOverride, cleanToken);
   if (!secret) {
     return {
       success: false,

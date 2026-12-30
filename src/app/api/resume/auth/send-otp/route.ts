@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
       process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
 
     const turnstileResult = await verifyTurnstileToken(turnstileToken, clientIp, {
+      hostnameHint: req.nextUrl.hostname,
       secretKeyOverride: activeResumeSecret,
       expectedAction: ["resume_gate", "resume", "contact"],
     });

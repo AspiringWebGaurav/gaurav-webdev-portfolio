@@ -122,10 +122,8 @@ export const SITE_META = {
 export const NAV_LINKS: NavLinkItem[] = [
   { label: "Projects", href: "#projects" },
   { label: "Apps", href: "#apps" },
-  { label: "Principles", href: "#promises" },
   { label: "Experience", href: "#experience" },
-  { label: "Engagement", href: "#engagement" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Resume", href: "https://resume.services.gauravpatil.site", external: true },
   { label: "Live Chat", href: "#live-chat" },
 ];
 
@@ -143,6 +141,11 @@ export const MOBILE_MENU_LINKS: NavLinkItem[] = [
   {
     label: "Resume Portal",
     href: "https://resume.services.gauravpatil.site",
+    external: true,
+  },
+  {
+    label: "Contact Portal",
+    href: "https://contact.services.gauravpatil.site",
     external: true,
   },
   {

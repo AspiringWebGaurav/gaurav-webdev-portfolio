@@ -4620,12 +4620,30 @@ body:has([data-admin="true"]),
   outline-offset: 2px;
 }
 
-[data-admin="true"] .font-admin-sans {
+[data-admin="true"] .font-admin-sans,
+[data-portal="true"] .font-admin-sans {
   font-family: var(--font-admin-sans), "Geist", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-[data-admin="true"] .font-admin-mono {
+[data-admin="true"] .font-admin-mono,
+[data-portal="true"] .font-admin-mono {
   font-family: var(--font-admin-mono), "Geist Mono", "JetBrains Mono", Menlo, monospace;
+}
+
+@keyframes resume-progress {
+  0% {
+    width: 0%;
+  }
+  50% {
+    width: 65%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-resume-progress {
+  animation: resume-progress 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes skeletonShimmer {

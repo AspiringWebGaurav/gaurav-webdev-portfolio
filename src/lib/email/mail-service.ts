@@ -538,8 +538,8 @@ async function dispatchSingleAttempt(
       adminLogger.info(
         "dispatchAdminMail:FallbackToResend",
         isBrevoSmtpKey
-          ? "BREVO_API_KEY is an SMTP key (xsmtpsib-); routing directly via Resend"
-          : "BREVO_API_KEY absent; routing via Resend",
+          ? "Primary email provider unavailable; routing directly via Resend"
+          : "Primary email provider absent; routing via Resend",
         { idempotencyKey }
       );
       return dispatchViaResend(params);
@@ -548,8 +548,8 @@ async function dispatchSingleAttempt(
       success: false,
       status: "FAILED",
       error: isBrevoSmtpKey
-        ? "BREVO_API_KEY is an SMTP key (xsmtpsib-) rather than a REST API key."
-        : "BREVO_API_KEY is not configured in server environment.",
+        ? "Email provider configuration error: Brevo REST API key mismatch."
+        : "Email provider is not configured in server environment.",
     };
   }
 

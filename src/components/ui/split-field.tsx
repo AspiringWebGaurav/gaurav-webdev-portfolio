@@ -890,6 +890,7 @@ export interface SplitEmailOtpFieldProps {
   backLabel?: string
   beforeEmailSubmit?: () => boolean
   length?: number
+  initialPhase?: "idle" | "code"
 }
 
 /**
@@ -934,19 +935,32 @@ export function SplitEmailOtpField({
   backLabel = "Change email",
   beforeEmailSubmit,
   length = 6,
+  initialPhase = "idle",
 }: SplitEmailOtpFieldProps) {
   const n = Math.max(3, Math.min(8, Math.round(length)))
   const reduced = useReducedMotion() ?? false
   const id = React.useId()
 
-  const [phase, setPhaseState] = React.useState<SplitFieldPhase>("idle")
-  const phaseRef = React.useRef<SplitFieldPhase>("idle")
+  const [phase, setPhaseState] = React.useState<SplitFieldPhase>(initialPhase)
+  const phaseRef = React.useRef<SplitFieldPhase>(initialPhase)
   const now = (): SplitFieldPhase => phaseRef.current
   const setPhase = (next: SplitFieldPhase) => {
     phaseRef.current = next
     setPhaseState(next)
     onPhaseChange?.(next)
   }
+
+  React.useEffect(() => {
+    if (initialPhase === "code" && phaseRef.current === "idle") {
+      emailInput.current?.blur()
+      phaseRef.current = "code"
+      setPhaseState("code")
+      onPhaseChange?.("code")
+      const focusTimer = setTimeout(() => codeInput.current?.focus(), 60)
+      return () => clearTimeout(focusTimer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPhase])
 
   const [code, setCodeState] = React.useState("")
   const codeRef = React.useRef("")

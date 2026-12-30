@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
       process.env.RECRUITER_TURNSTILE_SECRET_KEY ||
       process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
     const turnstileResult = await verifyTurnstileToken(turnstileToken, clientIp, {
+      hostnameHint: req.nextUrl.hostname,
       secretKeyOverride: recruiterTurnstileSecret,
       expectedAction: ["contact_portal", "recruiter", "contact"],
     });

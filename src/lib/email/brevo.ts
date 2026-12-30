@@ -215,12 +215,6 @@ export async function sendTransactionalEmail(
   // the 401 error and 2-5 second failover latency.
   if (primaryProvider === "RESEND" || !apiKey || (isBrevoSmtpKey && resendApiKey)) {
     if (resendApiKey) {
-      if (isBrevoSmtpKey && primaryProvider !== "RESEND") {
-        console.warn(
-          "[Email Engine] BREVO_API_KEY is an SMTP key ('xsmtpsib-...') rather than a REST API v3 key ('xkeysib-...'). " +
-          "Routing directly to Resend to eliminate HTTP 401 failover latency."
-        );
-      }
       const resendRes = await sendResendEmail({
         from: `${options.senderName?.trim() || senderIdentity.name} <${senderIdentity.email}>`,
         to: options.to.map((rec) => ({ email: rec.email.trim().toLowerCase(), name: rec.name?.trim() || undefined })),
@@ -239,8 +233,8 @@ export async function sendTransactionalEmail(
     return {
       success: false,
       error: isBrevoSmtpKey
-        ? "BREVO_API_KEY is an SMTP key (xsmtpsib-...) and RESEND_API_KEY is not configured."
-        : "BREVO_API_KEY is not configured in server environment.",
+        ? "Email provider configuration error: Brevo REST API key mismatch and fallback provider is unavailable."
+        : "Email provider is not configured in server environment.",
     };
   }
 
