@@ -32,6 +32,17 @@ All UI/UX changes in `beta-portfolio` must remain responsive across all screen s
 3. **Responsive Footer Wordmark (`#footer .footer__mark` in `src/app/globals.css`)**:
    - Set `container-type: inline-size` on `#footer` and center `#footer .footer__mark` (`width: 100%; text-align: center;`) with `letter-spacing: 0.015em`, `word-spacing: 0.14em`, and `font-size: calc(100cqw / (var(--len) * 0.76))` at `font-variation-settings: "wdth" 125` so `GAURAV PATIL` has clean letter separation (including `T I L`) and fits symmetrically across all viewports.
 
+## Cloudflare Workers Deployment Config
+
+- **Worker name:** `gaurav-webdev-portfolio`
+- **Git repository:** `AspiringWebGaurav/gaurav-webdev-portfolio`
+- **Production branch:** `main`
+- **Root directory:** `/`
+- **Build command:** `npx @opennextjs/cloudflare build` *(matches `npm run build:cf` in `package.json`; run on Cloudflare CI / Linux / WSL since Windows hits `EPERM` symlink error on `node-domexception`)*
+- **Deploy command:** `npx wrangler deploy`
+- **Disable builds:** `OFF` (auto-deploy enabled on `main`)
+- **Runtime secrets note:** Keep Turnstile (`NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY`, `CLOUDFLARE_TURNSTILE_SECRET_KEY`) in **Workers & Pages → `gaurav-webdev-portfolio` → Settings → Variables and Secrets** (Runtime, with secret key set as **Secret**).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
