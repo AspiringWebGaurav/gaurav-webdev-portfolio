@@ -37,6 +37,7 @@
   ],
   "exclude": [
     "node_modules",
-    "refrence-only"
+    "refrence-only",
+    "source-read-only"
   ]
 }

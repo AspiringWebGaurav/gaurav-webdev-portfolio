@@ -39,3 +39,5 @@ serviceAccountKey*.json
 scratch/
 refrence-only
 refrence-only/
+source-read-only
+source-read-only/

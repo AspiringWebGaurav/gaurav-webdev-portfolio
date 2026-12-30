@@ -33,6 +33,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "refrence-only/**",
+    "source-read-only/**",
   ]),
 ]);
 

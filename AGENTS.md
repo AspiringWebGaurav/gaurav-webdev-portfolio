@@ -8,11 +8,12 @@ The following directory inside `c:\GITHUB\beta-portfolio` (and all three subfold
   1. `c:\GITHUB\beta-portfolio\refrence-only\biolerplate-read only`
   2. `c:\GITHUB\beta-portfolio\refrence-only\refrence-template-read-only`
   3. `c:\GITHUB\beta-portfolio\refrence-only\source`
+- `c:\GITHUB\gaurav-webdev-portfolio\source-read-only` (local-only, gitignored source of old code)
 
 ### Mandatory Constraints
-- **No Modifications**: Never edit, overwrite, append, format, or refactor any file inside these three folders.
-- **No Additions or Deletions**: Never create new files/folders, move, rename, or delete anything inside these three folders.
-- **No Build/Install Artifacts**: Never run `npm install`, `npm run build`, `next build`, or any command that writes `node_modules`, `.next`, or lockfiles inside these three folders.
+- **No Modifications**: Never edit, overwrite, append, format, or refactor any file inside these folders.
+- **No Additions or Deletions**: Never create new files/folders, move, rename, or delete anything inside these folders.
+- **No Build/Install Artifacts**: Never run `npm install`, `npm run build`, `next build`, or any command that writes `node_modules`, `.next`, or lockfiles inside these folders.
 - **Reference Only**: Only read from these folders to inspect code, structure, patterns, or assets, and place any new work outside of them (as directed by the user).
 
 ## Footer & Responsive UI Standards
