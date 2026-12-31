@@ -20,9 +20,51 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://gauravpatil.site"),
   title: "GN Console — Gaurav Newsletter",
-  description: "Gaurav Newsletter console for composing and issuing emails.",
-  robots: { index: false, follow: false },
+  description:
+    "Quiet, single-owner newsletter dispatch console crafted by Gaurav Patil. Zero ads, zero trackers, instant 1-click unsubscribe, and adaptive edge delivery.",
+  keywords: [
+    "Gaurav Patil",
+    "Gaurav Newsletter",
+    "GN Console",
+    "newsletter console",
+    "Cloudflare Workers",
+    "Next.js",
+  ],
+  authors: [{ name: "Gaurav Patil", url: "https://gauravpatil.site" }],
+  creator: "Gaurav Patil",
+  publisher: "Gaurav Patil",
+  alternates: {
+    canonical: "/gn",
+  },
+  openGraph: {
+    type: "website",
+    url: "https://gauravpatil.site/gn",
+    siteName: "Gaurav Patil",
+    title: "GN Console — Gaurav Newsletter",
+    description:
+      "Quiet, single-owner newsletter dispatch console crafted by Gaurav Patil. Zero ads, zero trackers, and adaptive 3G/4G/Wi-Fi edge rendering.",
+    images: [
+      {
+        url: "/brand/gp-avatar-512.png",
+        width: 512,
+        height: 512,
+        alt: "Gaurav Patil — GN Console",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "GN Console — Gaurav Newsletter",
+    description:
+      "Quiet, single-owner newsletter dispatch console crafted by Gaurav Patil. Zero ads, zero trackers, and adaptive edge rendering.",
+    images: ["/brand/gp-avatar-512.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default async function GnLayout({
