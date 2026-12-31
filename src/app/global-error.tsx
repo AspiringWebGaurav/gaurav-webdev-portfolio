@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportRuntimeError } from "@/lib/observability/error-reporter";
+
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +10,9 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportRuntimeError("app:global-error-boundary", error);
+  }, [error]);
   return (
     <html lang="en">
       <body

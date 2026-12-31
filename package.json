@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
     "audit:links": "node scripts/audit-links.mjs"
   },
   "dependencies": {

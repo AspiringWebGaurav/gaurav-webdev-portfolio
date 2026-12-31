@@ -21,6 +21,7 @@ import { adminLogger } from "@/lib/admin/logger";
 import { createExportSignature } from "@/lib/whatsapp/export/generator";
 import { getWhatsAppBaseUrl } from "@/lib/whatsapp/config/whatsapp.config";
 import { sanitizeText } from "@/lib/whatsapp/security/sanitizer";
+import { redisDataSource } from "@/lib/dal/datasource/redis";
 import type { MetaWebhookPayload } from "@/lib/whatsapp/types";
 
 export const dynamic = "force-dynamic";
@@ -73,10 +74,15 @@ const MAX_DEDUP_CACHE_SIZE = 2000;
 const DEDUP_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const processedMessageIds = new Map<string, number>();
 
-function isDuplicateMessage(msgId: string): boolean {
+async function isDuplicateMessage(msgId: string): Promise<boolean> {
   if (!msgId) return false;
   const processedAt = processedMessageIds.get(msgId);
   if (processedAt && Date.now() - processedAt < DEDUP_TTL_MS) {
+    return true;
+  }
+  const redisHit = await redisDataSource.getKey(`wa:dedup:${msgId}`);
+  if (redisHit) {
+    processedMessageIds.set(msgId, Date.now());
     return true;
   }
   return false;
@@ -85,6 +91,7 @@ function isDuplicateMessage(msgId: string): boolean {
 function markMessageProcessed(msgId: string): void {
   if (!msgId) return;
   processedMessageIds.set(msgId, Date.now());
+  void redisDataSource.setKeyWithTtl(`wa:dedup:${msgId}`, "1", Math.floor(DEDUP_TTL_MS / 1000));
   if (processedMessageIds.size > MAX_DEDUP_CACHE_SIZE) {
     const now = Date.now();
     for (const [id, time] of processedMessageIds.entries()) {
@@ -331,9 +338,9 @@ export async function POST(req: NextRequest): Promise<Response> {
           const from = msg.from;
           if (!from) continue;
 
-          // Deduplication: Meta message ID check (prevents replay attacks & retry double-charging)
+          // Deduplication: Meta message ID check (Redis-backed across isolates with L1 memory cache)
           const msgId = msg.id;
-          if (msgId && isDuplicateMessage(msgId)) {
+          if (msgId && (await isDuplicateMessage(msgId))) {
             adminLogger.info("WhatsApp:DuplicateIgnored", "Ignored retried Meta message ID", { msgId, from });
             continue;
           }

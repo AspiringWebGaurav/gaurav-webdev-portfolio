@@ -84,7 +84,7 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
     if (typeof window !== "undefined") {
       const stored = sessionStorage.getItem("contact_turnstile_verified");
       if (stored === "true") {
-        setIsTurnstileVerified(true);
+        queueMicrotask(() => setIsTurnstileVerified(true));
       }
     }
   }, []);
@@ -260,7 +260,9 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
   };
 
   const contactDataRef = useRef(contactData);
-  contactDataRef.current = contactData;
+  useEffect(() => {
+    contactDataRef.current = contactData;
+  }, [contactData]);
 
   // Fetch initial protected contact payload
   useEffect(() => {

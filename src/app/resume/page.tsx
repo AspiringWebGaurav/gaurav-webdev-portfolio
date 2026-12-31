@@ -57,7 +57,11 @@ export default function ResumePage() {
 
   const expiresAtRef = useRef<number | null>(null);
   const logoutTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const lastActivityRef = useRef<number>(Date.now());
+  const lastActivityRef = useRef<number>(0);
+
+  useEffect(() => {
+    lastActivityRef.current = Date.now();
+  }, []);
 
   // Invalidate session, purge verified data from memory, and re-lock
   const handleLogout = useCallback(async (isExpired = true) => {

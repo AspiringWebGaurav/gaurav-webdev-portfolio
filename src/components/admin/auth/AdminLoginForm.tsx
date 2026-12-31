@@ -104,6 +104,7 @@ export const AdminLoginForm: React.FC = () => {
     clearNotificationParam();
 
     // Direct in-tab browser navigation to official Google OAuth gateway
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- OAuth API gateway requires full browser navigation
     window.location.href = "/api/admin/auth/google";
   };
 

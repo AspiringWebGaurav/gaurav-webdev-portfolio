@@ -72,7 +72,7 @@ export default function ContactPortalPage() {
     if (typeof window === "undefined") return;
     const initial = getInitialSection();
     if (initial !== activeSection) {
-      setActiveSection(initial);
+      queueMicrotask(() => setActiveSection(initial));
     }
 
     const handleHashChange = () => {
@@ -132,12 +132,15 @@ export default function ContactPortalPage() {
 
     // If initial check was already completed in this page session, do not re-run
     if (moduleInitialCheckDone) {
-      if (moduleCachedSession?.authenticated && moduleCachedSession.recruiter) {
-        setRecruiter(moduleCachedSession.recruiter);
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
-      }
+      queueMicrotask(() => {
+        if (!isMounted) return;
+        if (moduleCachedSession?.authenticated && moduleCachedSession.recruiter) {
+          setRecruiter(moduleCachedSession.recruiter);
+          setIsAuthenticated(true);
+        } else {
+          setIsAuthenticated(false);
+        }
+      });
       return;
     }
 

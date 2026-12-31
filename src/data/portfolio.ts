@@ -171,7 +171,7 @@ export const HERO_OPENING = {
     label: "Read engineering principles",
     href: "#promises",
   },
-  visualImage: "/screenshots/hero-gpops.png",
+  visualImage: "/screenshots/hero-gpops.webp",
   visualAlt:
     "GPOPS Ecosystem Apps directory showing Downex, Send2Me, CP, BLE, ScheduleMe, GPN, SC, and GSI by Gaurav Patil",
 } as const;
@@ -191,7 +191,7 @@ export const FEATURED_SYSTEMS: FeaturedSystem[] = [
     title: "Send2Me",
     summary:
       "Up to 10GB direct P2P transfer & folder sync across web and native Rust/Tauri Windows apps with zero cloud storage.",
-    image: "/screenshots/send2me.png",
+    image: "/screenshots/send2me.webp",
     imageAlt: "Send2Me peer-to-peer file transfer and live folder sync interface",
     tags: ["WebRTC", "Rust + Tauri", "Zero Cloud"],
     liveUrl: "https://send2me.eu.cc/",
@@ -204,7 +204,7 @@ export const FEATURED_SYSTEMS: FeaturedSystem[] = [
     title: "Switchyy",
     summary:
       "Instant Live/Maintenance mode control for web applications without redeployments or server restarts.",
-    image: "/screenshots/switchyy.png",
+    image: "/screenshots/switchyy.webp",
     imageAlt: "Switchyy real-time application mode orchestration dashboard",
     tags: ["Edge SSE", "Sub-100ms", "22 Modes"],
     liveUrl: "https://switchyy.eu.cc/",
@@ -217,7 +217,7 @@ export const FEATURED_SYSTEMS: FeaturedSystem[] = [
     title: "DareToSend",
     summary:
       "Moderation-first anonymous feedback platform built for honest team and creator insights without the noise.",
-    image: "/screenshots/daretosend.png",
+    image: "/screenshots/daretosend.webp",
     imageAlt: "DareToSend anonymous feedback workspace and moderation panel",
     tags: ["Zero Login", "Moderation", "Edge Guard"],
     liveUrl: "https://daretosend.eu.cc/",
@@ -230,7 +230,7 @@ export const FEATURED_SYSTEMS: FeaturedSystem[] = [
     title: "XURL",
     summary:
       "Sub-millisecond smart URL shortener with three-tier edge caching, SSRF defense, and real-time analytics.",
-    image: "/screenshots/xurl.png",
+    image: "/screenshots/xurl.webp",
     imageAlt: "XURL edge URL shortener and analytics dashboard",
     tags: ["3-Tier Cache", "SSRF Guard", "Analytics"],
     liveUrl: "https://xurl.eu.cc/",
@@ -254,7 +254,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "32-connection download manager in Rust & Tauri with sequential FIFO queues, Chromium auto-catch, and 4 GB low-RAM Eco mode.",
-    image: "/screenshots/app-downex.png",
+    image: "/screenshots/app-downex.webp",
     imageAlt: "Downex native Windows download manager preview",
     downloadUrl: "https://gphost.eu.cc/raw/downex-desktop?stream=true",
     docsUrl: "https://gpops.eu.cc/apps/downex",
@@ -267,7 +267,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "Direct peer-to-peer file transfer and live folder sync powered by Iroh QUIC transport and silent atomic OTA updates.",
-    image: "/screenshots/app-send2me.png",
+    image: "/screenshots/app-send2me.webp",
     imageAlt: "Send2Me Desktop P2P transfer dashboard",
     downloadUrl: "https://gphost.eu.cc/raw/send2me-desktop",
     docsUrl: "https://gpops.eu.cc/apps/send2me",
@@ -280,7 +280,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "Hardware-accelerated Rust clipboard and file copy engine starting under 15 MB RAM with zero bloatware.",
-    image: "/screenshots/app-cp.png",
+    image: "/screenshots/app-cp.webp",
     imageAlt: "CP Engine Windows file and clipboard utility preview",
     downloadUrl: "https://gphost.eu.cc/raw/cp-desktop",
     docsUrl: "https://gpops.eu.cc/apps/cp",
@@ -293,7 +293,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "Battery Lock Engine talking directly to laptop hardware controllers from the Windows tray to cap charge levels.",
-    image: "/screenshots/app-ble.png",
+    image: "/screenshots/app-ble.webp",
     imageAlt: "BLE Battery Lock Engine tray utility preview",
     downloadUrl: "https://gphost.eu.cc/raw/ble-desktop",
     docsUrl: "https://gpops.eu.cc/apps/ble",
@@ -306,7 +306,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "Distraction-free Windows shutdown, restart, and power scheduler in Rust & Tauri with instant pure binary handoff.",
-    image: "/screenshots/app-sm.png",
+    image: "/screenshots/app-sm.webp",
     imageAlt: "ScheduleMe Windows power scheduler preview",
     downloadUrl: "https://gphost.eu.cc/raw/scheduleme-desktop",
     docsUrl: "https://gpops.eu.cc/apps/sm",
@@ -319,7 +319,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows, Android & Web",
     summary:
       "Private local-first personal notes across Windows, Android, and Web engineered for instant capture and clean sync.",
-    image: "/screenshots/app-gpn.png",
+    image: "/screenshots/app-gpn.webp",
     imageAlt: "GPN Notes encrypted workspace preview",
     downloadUrl: "https://gphost.eu.cc/raw/gpn-desktop",
     docsUrl: "https://gpops.eu.cc/apps/gpn",
@@ -332,7 +332,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "Pure Rust & Win32 screen capture utility grabbing monitors 100% in RAM with Ctrl+Shift+G for zero SSD wear.",
-    image: "/screenshots/app-sc.png",
+    image: "/screenshots/app-sc.webp",
     imageAlt: "SC Capture zero-SSD-wear screen capture utility",
     downloadUrl: "https://gphost.eu.cc/raw/sc-desktop",
     docsUrl: "https://gpops.eu.cc/apps/sc",
@@ -345,7 +345,7 @@ export const ECOSYSTEM_APPS: EcosystemAppItem[] = [
     platform: "Windows 10/11 x64",
     summary:
       "Taskbar network speed indicator and daily data tracker in Rust & Direct2D sitting cleanly beside the system tray.",
-    image: "/screenshots/app-gsi.png",
+    image: "/screenshots/app-gsi.webp",
     imageAlt: "GSI Windows taskbar speed indicator interface",
     downloadUrl: "https://gphost.eu.cc/raw/gsi-desktop",
     docsUrl: "https://gpops.eu.cc/apps/gsi",
@@ -568,7 +568,7 @@ export const CLIENT_VOICES: ClientVoice[] = [
       "Gaurav engineered a robust client portal and digital workflow system for Vatvruksha Engineering. His technical precision and proactive communication made a substantial impact on our operations.",
     author: "Saurabh Patil",
     role: "Founder & Technical Director, Vatvruksha Engineering",
-    avatar: "/testimonials/saurabh-patil.png",
+    avatar: "/testimonials/saurabh-patil.webp",
   },
   {
     id: "test_02",
@@ -576,7 +576,7 @@ export const CLIENT_VOICES: ClientVoice[] = [
       "Partnering with Gaurav gave Gurudatta Group of Services a modern digital platform and automated tracking workflows. He took full architectural ownership with zero compromise on delivery timelines.",
     author: "Akash Ekshinge",
     role: "Managing Director, Gurudatta Group of Services",
-    avatar: "/testimonials/akash-ekshinge.png",
+    avatar: "/testimonials/akash-ekshinge.webp",
   },
   {
     id: "test_03",
@@ -584,7 +584,7 @@ export const CLIENT_VOICES: ClientVoice[] = [
       "Gaurav modernized our presence with a fast responsive web app, digital menu architecture, and table reservation flows for Palash Resto and FineDine. Guests love the fluid UX.",
     author: "Shubham Patil",
     role: "Managing Partner, Palash Resto and FineDine",
-    avatar: "/testimonials/shubham-patil.png",
+    avatar: "/testimonials/shubham-patil.webp",
   },
   {
     id: "test_04",

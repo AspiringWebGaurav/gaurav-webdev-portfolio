@@ -49,6 +49,7 @@ export const AdminSessionProvider: React.FC<AdminSessionProviderProps> = ({
         // Automatic client-side detachment upon expiry
         clearClientAdminSession();
         if (typeof window !== "undefined") {
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Full reload clears in-memory admin session state on expiry
           window.location.href = "/admin/login?signedOut=true";
         }
       }

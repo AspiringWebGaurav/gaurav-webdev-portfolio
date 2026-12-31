@@ -334,12 +334,15 @@ export function LiveChatScreen({
 
   // 2. Zero-Burn Polling Scheduler with State-Aware Cadence
   useEffect(() => {
-    fetchMessages();
-    resetIdleState();
-
     let timeoutId: NodeJS.Timeout | null = null;
     let sessionPauseTimer: NodeJS.Timeout | null = null;
     let isDisposed = false;
+
+    queueMicrotask(() => {
+      if (isDisposed) return;
+      void fetchMessages();
+      resetIdleState();
+    });
 
     // Auto-pause polling after 25 minutes of continuous idle
     const armSessionPauseTimer = () => {

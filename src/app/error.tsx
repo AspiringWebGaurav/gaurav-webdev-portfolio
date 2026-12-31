@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { FullPageShell } from "@/components/layout/FullPageShell";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { reportRuntimeError } from "@/lib/observability/error-reporter";
 
 export default function AppError({
   error,
@@ -12,7 +13,7 @@ export default function AppError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("App route error boundary:", error);
+    reportRuntimeError("app:error-boundary", error);
   }, [error]);
 
   return (

@@ -6,7 +6,6 @@ import {
   PRIMARY_ADMIN_EMAIL,
   PRIMARY_ADMIN_NAME,
   PRIMARY_ADMIN_ROLE,
-  ADMIN_SESSION_MAX_AGE_SECONDS,
   DOWNEX_SESSION_TTL_MS,
 } from "./constants";
 
@@ -76,22 +75,33 @@ export interface AuthFallbackApiResponse {
   error?: string;
 }
 
-const SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET ||
-  process.env.FIREBASE_ADMIN_PRIVATE_KEY ||
-  "gaurav_portfolio_superadmin_session_secret_2026";
+function getAdminSessionSecret(): string {
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("ADMIN_SESSION_SECRET environment variable is required in production.");
+  }
+  return "dev_only_local_admin_session_secret_do_not_use_in_prod";
+}
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
+let cachedSecretValue: string | null = null;
 let cachedSignKeyPromise: Promise<CryptoKey> | null = null;
 let cachedVerifyKeyPromise: Promise<CryptoKey> | null = null;
 
 function getAdminHmacKey(usage: "sign" | "verify"): Promise<CryptoKey> {
+  const currentSecret = getAdminSessionSecret();
+  if (cachedSecretValue !== currentSecret) {
+    cachedSecretValue = currentSecret;
+    cachedSignKeyPromise = null;
+    cachedVerifyKeyPromise = null;
+  }
   if (usage === "sign") {
     if (!cachedSignKeyPromise) {
       cachedSignKeyPromise = crypto.subtle.importKey(
         "raw",
-        textEncoder.encode(SESSION_SECRET),
+        textEncoder.encode(currentSecret),
         { name: "HMAC", hash: "SHA-256" },
         false,
         ["sign"]
@@ -102,7 +112,7 @@ function getAdminHmacKey(usage: "sign" | "verify"): Promise<CryptoKey> {
   if (!cachedVerifyKeyPromise) {
     cachedVerifyKeyPromise = crypto.subtle.importKey(
       "raw",
-      textEncoder.encode(SESSION_SECRET),
+      textEncoder.encode(currentSecret),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["verify"]
@@ -247,19 +257,6 @@ export async function verifyAdminSession(token?: string | null): Promise<AdminSe
   } catch {
     return null;
   }
-}
-
-/**
- * Client-Side Helper: Sets the admin_session cookie with the centralized TTL.
- */
-export async function setClientAdminSession(session: AdminSession): Promise<void> {
-  if (typeof document === "undefined") return;
-  const signed = await signAdminSession(session);
-  const maxAge = ADMIN_SESSION_MAX_AGE_SECONDS;
-  const isSecure = typeof window !== "undefined" && window.location.protocol === "https:";
-  document.cookie = `${ADMIN_COOKIE_NAME}=${signed}; path=/; max-age=${maxAge}; SameSite=Lax${
-    isSecure ? "; Secure" : ""
-  }`;
 }
 
 /**

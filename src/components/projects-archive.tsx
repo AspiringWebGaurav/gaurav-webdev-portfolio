@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import {
   AnimatePresence,
@@ -128,7 +128,8 @@ export function ProjectsArchive({
     }
   });
 
-  const normalizedQuery = normalize(query);
+  const deferredQuery = useDeferredValue(query);
+  const normalizedQuery = normalize(deferredQuery);
 
   const webItems = useMemo(() => {
     if (!normalizedQuery) return featuredSystems;

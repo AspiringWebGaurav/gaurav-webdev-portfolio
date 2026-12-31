@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
+
+const emptyMountedSubscribe = () => () => {};
 import { useTheme } from "@/lib/theme";
 import { getSubdomainUrl } from "@/lib/theme/navigation";
 import { writeThemeCookieSync } from "@/lib/theme/cookie";
@@ -45,11 +47,7 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
 }) => {
   const { resolvedTheme, setTheme } = useTheme();
   const prefersReducedMotion = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(emptyMountedSubscribe, () => true, () => false);
 
   const isDark = isDarkOverride ?? resolvedTheme === "dark";
 
@@ -67,40 +65,6 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
   const [splitPhase, setSplitPhase] = useState<SplitFieldPhase>("idle");
   const [isSuccessDismissing, setIsSuccessDismissing] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setIsSuccessDismissing(false);
-
-    // Restore active OTP challenge across page refreshes in the same tab (until expired or cleared)
-    try {
-      const raw = typeof window !== "undefined" ? window.sessionStorage.getItem(RESUME_OTP_STATE_KEY) : null;
-      if (raw) {
-        const saved = JSON.parse(raw) as { email?: string; challengeId?: string; expiresAt?: number };
-        const secsLeft = saved?.expiresAt ? Math.floor((saved.expiresAt - Date.now()) / 1000) : 0;
-        if (saved.email && saved.challengeId && secsLeft > 0) {
-          setEmail(saved.email);
-          setChallengeId(saved.challengeId);
-          setCountdown(secsLeft);
-          setStep("otp");
-          setSplitPhase("code");
-          setErrorMsg(null);
-          return;
-        }
-        window.sessionStorage.removeItem(RESUME_OTP_STATE_KEY);
-      }
-    } catch {
-      // ignore corrupted sessionStorage
-    }
-
-    setStep("details");
-    setSplitPhase("idle");
-    setChallengeId(null);
-    setTurnstileToken(null);
-    setIsTurnstileReady(false);
-    setErrorMsg(null);
-    setCountdown(300);
-  }, [isOpen]);
-
   // Single email input state
   const [email, setEmail] = useState("");
   const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
@@ -117,6 +81,42 @@ export const ResumeGateModal: React.FC<ResumeGateModalProps> = ({
   // Status & Challenge state
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(300);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    queueMicrotask(() => {
+      setIsSuccessDismissing(false);
+
+      // Restore active OTP challenge across page refreshes in the same tab (until expired or cleared)
+      try {
+        const raw = typeof window !== "undefined" ? window.sessionStorage.getItem(RESUME_OTP_STATE_KEY) : null;
+        if (raw) {
+          const saved = JSON.parse(raw) as { email?: string; challengeId?: string; expiresAt?: number };
+          const secsLeft = saved?.expiresAt ? Math.floor((saved.expiresAt - Date.now()) / 1000) : 0;
+          if (saved.email && saved.challengeId && secsLeft > 0) {
+            setEmail(saved.email);
+            setChallengeId(saved.challengeId);
+            setCountdown(secsLeft);
+            setStep("otp");
+            setSplitPhase("code");
+            setErrorMsg(null);
+            return;
+          }
+          window.sessionStorage.removeItem(RESUME_OTP_STATE_KEY);
+        }
+      } catch {
+        // ignore corrupted sessionStorage
+      }
+
+      setStep("details");
+      setSplitPhase("idle");
+      setChallengeId(null);
+      setTurnstileToken(null);
+      setIsTurnstileReady(false);
+      setErrorMsg(null);
+      setCountdown(300);
+    });
+  }, [isOpen]);
 
   // Helper: check both React state and DOM for Cloudflare Turnstile token
   const getEffectiveTurnstileToken = useCallback((): string | null => {

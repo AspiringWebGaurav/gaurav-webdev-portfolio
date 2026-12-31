@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Pliant, Reddit_Sans } from "next/font/google";
 import { PortfolioLoader } from "@/components/motion/PortfolioLoader";
+import { ToastProvider } from "@/components/ui/toast";
 import { loadPortfolioData } from "@/lib/db/portfolio-repo";
 import {
   DEFAULT_OG_IMAGE,
@@ -99,8 +100,10 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: homeJsonLd }}
         />
-        <PortfolioLoader />
-        {children}
+        <ToastProvider>
+          <PortfolioLoader />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

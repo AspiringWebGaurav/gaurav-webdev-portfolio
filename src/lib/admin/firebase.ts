@@ -12,7 +12,7 @@ import { getDatabase, Database } from "firebase/database";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "dummy-api-key",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "gaurav-portfolio-improved.firebaseapp.com",
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "gaurav-portfolio-improved",
   databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "https://gaurav-portfolio-improved-default-rtdb.asia-southeast1.firebasedatabase.app/",
