@@ -9,7 +9,7 @@ export function AppsTrack({
   items?: EcosystemAppItem[];
 }) {
   return (
-    <section id="apps" data-8b-section="apps" aria-labelledby="apps-title">
+    <section id="apps" className="is-tracking" data-8b-section="apps" aria-labelledby="apps-title">
       <BeamsBackground intensity="subtle" palette="brand" className="z-0" />
       <div className="apps__stage">
         <div className="apps__rail">

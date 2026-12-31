@@ -888,7 +888,6 @@ export function ScrollChoreography() {
         lag();
 
         return () => {
-          section.classList.remove("is-tracking");
           bigs.forEach((big) => big.style.removeProperty("transform"));
         };
       });
