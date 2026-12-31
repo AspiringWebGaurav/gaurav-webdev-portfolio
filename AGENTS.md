@@ -32,6 +32,29 @@ All UI/UX changes in `beta-portfolio` must remain responsive across all screen s
 3. **Responsive Footer Wordmark (`#footer .footer__mark` in `src/app/globals.css`)**:
    - Set `container-type: inline-size` on `#footer` and center `#footer .footer__mark` (`width: 100%; text-align: center;`) with `letter-spacing: 0.015em`, `word-spacing: 0.14em`, and `font-size: calc(100cqw / (var(--len) * 0.76))` at `font-variation-settings: "wdth" 125` so `GAURAV PATIL` has clean letter separation (including `T I L`) and fits symmetrically across all viewports.
 
+## GN Console Integration (`/gn` — Gaurav Newsletter)
+
+Standalone `gn` has been merged directly into this repository and removed:
+
+- **Routes:**
+  - `/gn` (`src/app/gn/{layout.tsx,gn.css,page.tsx}`) — Scoped `[data-gn-scope]` Paper/Light/Dark themes, `JetBrains_Mono` font (`display: "block"`, `preload: true`), OpenGraph/Twitter SEO metadata, and zero-flash `<Script id="gn-lock-guard" strategy="beforeInteractive">`.
+  - `/gn/unsubscribe` (`src/app/gn/unsubscribe/page.tsx`) — Safe 2-step read-only GET confirmation unsubscribe page.
+  - `/terms` & `/privacy` (`src/app/{terms,privacy}/page.tsx`) — Canonical redirects to `/?view=terms` / `/?view=privacy` (preserving query params like `?focus=whatsapp`).
+  - `/api/gn/*` — `auth/{send-otp,verify-otp,session,logout}`, `subscribers`, `subscribers/sync`, `issue`, `history`, `unsubscribe`.
+- **Modules:**
+  - `src/components/gn/*` (normalized to `motion/react`; includes `TemplateGallery`, `HistoryLog`, `SubscriberList`, `AboutGnModal`, `CosmicPoster`, `CooldownRing`, `GooeyOtpField`, `TemporalLoom`).
+  - `src/lib/gn/*` (pure Web APIs + `fetch` + `crypto.subtle`; reuses `src/lib/utils.ts`; leaves `src/lib/newsletter/auto-bind.ts` untouched).
+- **Network-Adaptive & Free-Quota Safety:**
+  - `src/lib/gn/adaptive-engine.ts` chooses `static` / `lite` (0KB animated CSS `CosmicPoster` on phones/3G/2G/`Save-Data`) / `balanced` (`medium` 3D) / `ultra` (`high` 3D) with zero polling or speed-test requests.
+  - `TemporalLoom` uses `powerPreference: "default"`, `256` cubemap (`128` low), `4`-octave fBM, and pauses on `visibilitychange` / reduced-motion to prevent Windows extended-monitor DWM stalls.
+- **Security:**
+  - Owner gate password stored strictly in `OWNER_GATE_PASSWORD` (Cloudflare secret); never in client bundles.
+  - `POST /api/gn/auth/send-otp` enforces constant-time SHA-256 verification and **2-attempt exponential `20×` lockout** (`10m` → `200m` → `4000m`, capped `30d`) via Upstash Redis + `HttpOnly` `gn_gate_lock_until` cookie + `localStorage` mirror.
+  - `429` responses omit timing/strike metadata; `CooldownRing` uses `hideTime` (`Lock` icon + `LOCKED`).
+  - All `/api/gn/*` routes send `Cache-Control: private, no-store, max-age=0`.
+- **Live Cloudflare Secrets Synced (15 keys — names only):**
+  - `OWNER_GATE_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_SESSION_TTL_HOURS`, `APP_URL`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `RESEND_API_KEY`, `FIREBASE_DATABASE_URL`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_ADMIN_PROJECT_ID`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RESUME_SESSION_SECRET`.
+
 ## Cloudflare Workers Deployment Config
 
 - **Worker name:** `gaurav-webdev-portfolio`

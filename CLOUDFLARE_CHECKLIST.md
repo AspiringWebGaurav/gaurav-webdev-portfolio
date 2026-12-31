@@ -43,7 +43,7 @@
 ---
 
 ## 3. Cloudflare Deployment Checklist
-- Copy all **59 live keys** from `.env.cloudflare` into **Cloudflare Dashboard → Workers & Pages → Settings → Variables and Secrets** (38 Text Variables + 21 Secrets).
+- Copy all **60 live keys** from `.env.local` (including `OWNER_GATE_PASSWORD` for `/gn`) into **Cloudflare Dashboard → Workers & Pages → Settings → Variables and Secrets**. *(15 GN-critical secrets are already pushed live via `wrangler secret bulk`.)*
 - Update `wrangler.jsonc` `database_id` if using D1 (`npx wrangler d1 create beta-portfolio-db`) and apply `migrations/0001_initial_schema.sql`.
 - Update Google Cloud Console OAuth authorized redirect URIs:
   - `https://gauravpatil.site/api/admin/auth/callback`
