@@ -123,6 +123,12 @@ export const LEGAL_DOCS: Record<Exclude<SubViewId, "steps">, LegalDocConfig> = {
         summary: "Voluntary contributions on coffee.patilgaurav.cv help cover hosting for free, ad-free tools.",
         body: "Optional support payments are processed separately through Razorpay or UPI at https://coffee.patilgaurav.cv. Contributions are voluntary appreciation gifts and do not create commercial service obligations or SLA licenses.",
       },
+      {
+        id: "terms-newsletter",
+        heading: "5. Service Updates & Newsletter",
+        summary: "Using verified portfolio services binds your email to Gaurav's Newsletter and policy-update notices.",
+        body: "When you verify your email to use any portfolio service (Contact inquiries, Resume Portal, Recruiter Portal, Live Chat, or Talk), your email address is added to Gaurav's Newsletter list for ecosystem releases and important policy updates. Every email includes a quiet Unsubscribe link so you can opt out at any time.",
+      },
     ],
   },
   privacy: {
@@ -158,6 +164,12 @@ export const LEGAL_DOCS: Record<Exclude<SubViewId, "steps">, LegalDocConfig> = {
         heading: "4. Optional Support Gateway",
         summary: "No card, bank, or UPI credentials are collected or stored on portfolio servers.",
         body: "When you visit https://coffee.patilgaurav.cv to leave optional support, payments are handled directly by Razorpay or your UPI app under their own privacy policies.",
+      },
+      {
+        id: "privacy-newsletter",
+        heading: "5. Verified Service Emails & Unsubscribe",
+        summary: "Service emails are stored securely for newsletter & policy updates — never sold or shared with advertisers.",
+        body: "When you verify your email through any portfolio service (Contact, Resume, Recruiter, Live Chat, or Talk), it is stored permanently in the newsletter database to deliver release notes and policy updates. You may opt out at any time using the Unsubscribe link in any email; once unsubscribed, future service syncs will not re-subscribe you.",
       },
     ],
   },

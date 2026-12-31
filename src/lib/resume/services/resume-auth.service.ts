@@ -18,6 +18,7 @@ import {
   dispatchResumeOtpEmail,
   dispatchResumeViewedAdminNotification,
 } from "@/lib/email/brevo";
+import { bindPortfolioUserToNewsletter } from "@/lib/newsletter/auto-bind";
 import type {
   ResumeVisitorSession,
   ResumeOtpChallengePayload,
@@ -364,6 +365,11 @@ export async function verifyResumeOtpChallenge(params: {
   };
 
   const sessionToken = signResumeSessionToken(session);
+
+  // Permanently bind verified resume viewer into the GN newsletter list
+  bindPortfolioUserToNewsletter(session.email, "resume").catch((err) => {
+    console.warn("Resume newsletter bind warning:", err);
+  });
 
   // Dispatch background notification to Gaurav
   dispatchResumeViewedAdminNotification({

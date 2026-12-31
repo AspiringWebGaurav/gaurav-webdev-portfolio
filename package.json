@@ -15,6 +15,7 @@
     "audit:links": "node scripts/audit-links.mjs"
   },
   "dependencies": {
+    "@types/three": "^0.188.0",
     "clsx": "^2.1.1",
     "firebase": "^13.5.1",
     "firebase-admin": "^14.7.0",
@@ -28,6 +29,7 @@
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
     "tailwind-merge": "^3.7.3",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

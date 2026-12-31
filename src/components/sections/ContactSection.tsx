@@ -959,7 +959,7 @@ export function ContactSection() {
             </AnimatePresence>
 
             <div className="contact__legal-note">
-              <span>You have the right to stay anonymous &amp; confidential.</span>
+              <span>Verified emails receive updates &amp; policy notices (unsubscribe anytime).</span>
               <span className="contact__legal-links">
                 <NewTabLink href="/?view=terms">Terms</NewTabLink>
                 <span aria-hidden="true">·</span>
