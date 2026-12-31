@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { AssistantWindow } from "./AssistantWindow";
-import { AssistantTurnstileGate } from "./auth/AssistantTurnstileGate";
 import type { AssistantBubbleProps, AssistantPositionMode, AssistantView } from "./types";
 
 const DRAG_THRESHOLD_PX = 10;
@@ -27,7 +26,6 @@ interface PointerOrigin {
 export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isWindowMounted, setIsWindowMounted] = useState(false);
-  const [isTurnstileGateOpen, setIsTurnstileGateOpen] = useState(false);
   const [initialView, setInitialView] = useState<AssistantView>("home");
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [customPosition, setCustomPosition] = useState<DragCoordinates | null>(null);
@@ -56,41 +54,6 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
     config?.avatarUrl && config.avatarUrl.trim() !== "" ? config.avatarUrl.trim() : undefined;
   const positionMode: AssistantPositionMode =
     config?.positionMode === "draggable" ? "draggable" : "fixed";
-
-  // Lazy Turnstile preload on idle or explicit user intent (never blocks initial paint)
-  const ensureTurnstileScript = useCallback(() => {
-    if (typeof window === "undefined" || window.turnstile) return;
-    if (document.getElementById("cf-turnstile-script")) return;
-    const script = document.createElement("script");
-    script.id = "cf-turnstile-script";
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    script.async = true;
-    script.defer = true;
-    script.dataset.turnstileState = "loading";
-    script.onload = () => {
-      script.dataset.turnstileState = "loaded";
-    };
-    script.onerror = () => {
-      script.dataset.turnstileState = "error";
-    };
-    document.head.appendChild(script);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    if (typeof idleWindow.requestIdleCallback === "function") {
-      const id = idleWindow.requestIdleCallback(() => ensureTurnstileScript(), { timeout: 4500 });
-      return () => idleWindow.cancelIdleCallback?.(id);
-    }
-
-    const timer = window.setTimeout(() => ensureTurnstileScript(), 4000);
-    return () => window.clearTimeout(timer);
-  }, [ensureTurnstileScript]);
 
   // Continuous scroll & wheel listener: tracks active scrolling and maintains 120ms lockout buffer
   useEffect(() => {
@@ -193,19 +156,6 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
     return () => window.removeEventListener("contact-modal-state", handleContactModalState);
   }, []);
 
-  const isTurnstileSessionValid = useCallback((): boolean => {
-    if (typeof window === "undefined") return true;
-    try {
-      const verifiedAtStr = sessionStorage.getItem("gaurav_assistant_turnstile_verified_at");
-      if (!verifiedAtStr) return false;
-      const verifiedAt = parseInt(verifiedAtStr, 10);
-      if (isNaN(verifiedAt)) return false;
-      return Date.now() - verifiedAt < 30 * 60 * 1000;
-    } catch {
-      return true;
-    }
-  }, []);
-
   // Deep-link ?chat=open or #live-chat detection
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -232,14 +182,9 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
         window.history.replaceState({}, "", cleanUrl);
         queueMicrotask(() => {
           if (cancelled) return;
-          ensureTurnstileScript();
-          if (isTurnstileSessionValid()) {
-            setInitialView("home");
-            setIsWindowMounted(true);
-            setIsOpen(true);
-          } else {
-            setIsTurnstileGateOpen(true);
-          }
+          setInitialView("home");
+          setIsWindowMounted(true);
+          setIsOpen(true);
         });
       }
     } catch {
@@ -248,51 +193,33 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
     return () => {
       cancelled = true;
     };
-  }, [ensureTurnstileScript, isTurnstileSessionValid]);
+  }, []);
 
   const handleOpen = useCallback(() => {
-    ensureTurnstileScript();
-
-    if (isTurnstileGateOpen) {
-      setIsTurnstileGateOpen(false);
-      return;
-    }
-
-    if (isTurnstileSessionValid()) {
-      setIsWindowMounted(true);
-      setIsOpen(true);
-      return;
-    }
-
-    setIsTurnstileGateOpen(true);
-  }, [ensureTurnstileScript, isTurnstileSessionValid, isTurnstileGateOpen]);
+    setIsWindowMounted(true);
+    setIsOpen(true);
+  }, []);
 
   // Broadcast open/closed state to navbar & menu anchor indicators
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.dispatchEvent(
       new CustomEvent("gp:assistant-state", {
-        detail: { isOpen: effectiveIsOpen || isTurnstileGateOpen },
+        detail: { isOpen: effectiveIsOpen },
       })
     );
-  }, [effectiveIsOpen, isTurnstileGateOpen]);
+  }, [effectiveIsOpen]);
 
   // Listen for explicit menu/footer/hash anchor opens (#live-chat)
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const openFromAnchor = (view?: AssistantView) => {
-      ensureTurnstileScript();
       if (view) {
         setInitialView(view);
       }
-      if (isTurnstileSessionValid()) {
-        setIsTurnstileGateOpen(false);
-        setIsWindowMounted(true);
-        setIsOpen(true);
-      } else {
-        setIsTurnstileGateOpen(true);
-      }
+      setIsWindowMounted(true);
+      setIsOpen(true);
     };
 
     const onOpenEvent = (event: Event) => {
@@ -314,16 +241,6 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
       window.removeEventListener("gp:open-assistant", onOpenEvent);
       window.removeEventListener("hashchange", onHashChange);
     };
-  }, [ensureTurnstileScript, isTurnstileSessionValid]);
-
-  const handleTurnstileVerified = useCallback(() => {
-    setIsTurnstileGateOpen((wasGateOpen) => {
-      if (wasGateOpen) {
-        setIsWindowMounted(true);
-        setIsOpen(true);
-      }
-      return false;
-    });
   }, []);
 
   const handleClose = useCallback(() => {
@@ -608,8 +525,6 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
             ref={triggerButtonRef}
             type="button"
             onClick={handleClick}
-            onPointerEnter={ensureTurnstileScript}
-            onFocus={ensureTurnstileScript}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -644,11 +559,7 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
             }
             whileHover={prefersReducedMotion ? undefined : { scale: 1.06, y: -2 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-            className={`fixed z-[4900] group flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#ff4d1f] text-[#141414] border before:absolute before:-inset-1 before:rounded-full before:content-[''] sm:before:hidden ${
-              isTurnstileGateOpen
-                ? "border-[#ece6d8]/80 shadow-[0_12px_36px_rgba(255,77,31,0.5)] ring-2 ring-[#ece6d8]/30"
-                : "border-[#ff4d1f] shadow-[0_10px_28px_rgba(255,77,31,0.34)] hover:shadow-[0_14px_38px_rgba(255,77,31,0.5)] hover:bg-[#ff5e33]"
-            } transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ece6d8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] select-none ${
+            className={`fixed z-[4900] group flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#ff4d1f] text-[#141414] border before:absolute before:-inset-1 before:rounded-full before:content-[''] sm:before:hidden border-[#ff4d1f] shadow-[0_10px_28px_rgba(255,77,31,0.34)] hover:shadow-[0_14px_38px_rgba(255,77,31,0.5)] hover:bg-[#ff5e33] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ece6d8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] select-none ${
               positionMode === "draggable"
                 ? isDragging
                   ? "cursor-grabbing"
@@ -658,7 +569,7 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
             style={bubbleStyle}
             aria-label={`Open ${assistantName}`}
             aria-haspopup="dialog"
-            aria-expanded={isOpen || isTurnstileGateOpen}
+            aria-expanded={isOpen}
           >
             {/* Drag Grip Indicator (only when draggable) */}
             {positionMode === "draggable" && (
@@ -720,15 +631,6 @@ export const AssistantBubble: React.FC<AssistantBubbleProps> = ({ config }) => {
         avatarUrl={avatarUrl}
         onExitComplete={handleExitComplete}
         initialView={initialView}
-      />
-
-      {/* Cloudflare Turnstile Verification Popover */}
-      <AssistantTurnstileGate
-        isOpen={isTurnstileGateOpen}
-        onClose={() => setIsTurnstileGateOpen(false)}
-        onVerified={handleTurnstileVerified}
-        positionMode={positionMode}
-        customPosition={customPosition}
       />
     </>
   );
