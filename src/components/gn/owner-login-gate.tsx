@@ -479,7 +479,7 @@ export function OwnerLoginGate({
               <motion.div
                 key="idle"
                 data-gn-gate-idle=""
-                initial={{ opacity: 0, y: 6 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.16 }}
