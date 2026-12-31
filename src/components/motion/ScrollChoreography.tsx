@@ -4,6 +4,12 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import {
+  CONSCIOUSNESS_RESTORED_EVENT,
+  readCheckpoint,
+  resolveRestoreY,
+  saveCheckpoint,
+} from "@/lib/motion/consciousness-engine";
 
 export function ScrollChoreography() {
   const lenisRef = useRef<Lenis | null>(null);
@@ -11,7 +17,36 @@ export function ScrollChoreography() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
     let mounted = true;
+
+    // Read same-tab consciousness checkpoint before triggers mount or overwrite scrollY
+    const pendingCheckpoint = readCheckpoint();
+    let restoreLock = pendingCheckpoint !== null;
+    let saveTimer: number | null = null;
+
+    const getTriggerById = (id: string) => ScrollTrigger.getById(id);
+
+    const flushCheckpoint = () => {
+      if (!mounted || restoreLock) return;
+      if (saveTimer !== null) {
+        window.clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      saveCheckpoint(getTriggerById);
+    };
+
+    const scheduleCheckpoint = () => {
+      if (!mounted || restoreLock) return;
+      if (saveTimer !== null) return;
+      saveTimer = window.setTimeout(() => {
+        saveTimer = null;
+        if (!mounted || restoreLock) return;
+        saveCheckpoint(getTriggerById);
+      }, 120);
+    };
 
     const nav = document.getElementById("nav");
     const menu = document.getElementById("menu");
@@ -1201,11 +1236,208 @@ export function ScrollChoreography() {
       document.fonts.ready.then(safeScrollTriggerRefresh);
     }
 
+    const onVisibilitySave = () => {
+      if (document.visibilityState === "hidden") {
+        flushCheckpoint();
+      }
+    };
+
+    window.addEventListener("scroll", scheduleCheckpoint, { passive: true });
+    window.addEventListener("pagehide", flushCheckpoint);
+    window.addEventListener("beforeunload", flushCheckpoint);
+    window.addEventListener("offline", flushCheckpoint);
+    document.addEventListener("visibilitychange", onVisibilitySave);
+
+    // Multi-pass restore keeping restoreLock = true until user input OR post-load settle.
+    // Never calls flushCheckpoint() inside runRestore().
+    let restoreSafetyTimer: number | null = null;
+    let restoreDisconnectTimer: number | null = null;
+    let restoreBodyObserver: ResizeObserver | null = null;
+    let restoreUserReleaseCleanup: (() => void) | null = null;
+    let restoreLoadListenerCleanup: (() => void) | null = null;
+
+    if (pendingCheckpoint) {
+      let initialEventDispatched = false;
+      let loadSettled = document.readyState === "complete";
+
+      const snapToCheckpoint = () => {
+        if (!mounted || !restoreLock) return;
+        const targetY = resolveRestoreY(pendingCheckpoint, getTriggerById);
+        lenisRef.current?.resize();
+        if (Math.abs(window.scrollY - targetY) > 1) {
+          window.scrollTo({ top: targetY, behavior: "instant" });
+          lenisRef.current?.scrollTo(targetY, { immediate: true, force: true });
+        }
+        ScrollTrigger.update();
+        return targetY;
+      };
+
+      const releaseRestoreLock = () => {
+        if (!restoreLock) return;
+        restoreLock = false;
+        if (restoreSafetyTimer !== null) {
+          window.clearTimeout(restoreSafetyTimer);
+          restoreSafetyTimer = null;
+        }
+        if (restoreDisconnectTimer !== null) {
+          window.clearTimeout(restoreDisconnectTimer);
+          restoreDisconnectTimer = null;
+        }
+        if (restoreBodyObserver) {
+          restoreBodyObserver.disconnect();
+          restoreBodyObserver = null;
+        }
+        if (restoreUserReleaseCleanup) {
+          restoreUserReleaseCleanup();
+          restoreUserReleaseCleanup = null;
+        }
+        if (restoreLoadListenerCleanup) {
+          restoreLoadListenerCleanup();
+          restoreLoadListenerCleanup = null;
+        }
+      };
+
+      const schedulePostLoadDisconnect = () => {
+        if (!mounted || !restoreLock) return;
+        if (restoreDisconnectTimer !== null) {
+          window.clearTimeout(restoreDisconnectTimer);
+        }
+        restoreDisconnectTimer = window.setTimeout(() => {
+          restoreDisconnectTimer = null;
+          releaseRestoreLock();
+        }, 1500);
+      };
+
+      const runRestorePass = (refreshTriggers = true) => {
+        if (!mounted || !restoreLock) return;
+        if (restoreSafetyTimer !== null) {
+          window.clearTimeout(restoreSafetyTimer);
+          restoreSafetyTimer = null;
+        }
+        if (refreshTriggers) {
+          safeScrollTriggerRefresh();
+        }
+        const targetY = snapToCheckpoint() ?? resolveRestoreY(pendingCheckpoint, getTriggerById);
+
+        requestAnimationFrame(() => {
+          if (!mounted) return;
+          if (restoreLock) {
+            snapToCheckpoint();
+          }
+          if (!initialEventDispatched) {
+            initialEventDispatched = true;
+            window.dispatchEvent(
+              new CustomEvent(CONSCIOUSNESS_RESTORED_EVENT, {
+                detail: { targetY, sectionId: pendingCheckpoint.sectionId },
+              })
+            );
+          }
+          if (loadSettled) {
+            schedulePostLoadDisconnect();
+          }
+        });
+      };
+
+      // Release immediately on first real user scroll input
+      const onUserScrollIntent = () => releaseRestoreLock();
+      const onUserScrollKey = (event: KeyboardEvent) => {
+        if (
+          event.key === "ArrowDown" ||
+          event.key === "ArrowUp" ||
+          event.key === "PageDown" ||
+          event.key === "PageUp" ||
+          event.key === "Home" ||
+          event.key === "End" ||
+          event.key === " "
+        ) {
+          releaseRestoreLock();
+        }
+      };
+      window.addEventListener("wheel", onUserScrollIntent, { passive: true, once: true });
+      window.addEventListener("touchstart", onUserScrollIntent, { passive: true, once: true });
+      window.addEventListener("keydown", onUserScrollKey, { passive: true });
+      restoreUserReleaseCleanup = () => {
+        window.removeEventListener("wheel", onUserScrollIntent);
+        window.removeEventListener("touchstart", onUserScrollIntent);
+        window.removeEventListener("keydown", onUserScrollKey);
+      };
+
+      // Re-anchor immediately whenever ScrollTrigger finishes calculating pin-spacer heights
+      const onTriggerRefresh = () => {
+        if (!mounted || !restoreLock) return;
+        snapToCheckpoint();
+      };
+      ScrollTrigger.addEventListener("refresh", onTriggerRefresh);
+
+      // Short ResizeObserver on document.body + maxScroll check to catch late height shifts
+      if (typeof ResizeObserver !== "undefined" && document.body) {
+        let lastMaxScroll = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        restoreBodyObserver = new ResizeObserver(() => {
+          if (!mounted || !restoreLock) return;
+          const nextMaxScroll = Math.max(
+            0,
+            document.documentElement.scrollHeight - window.innerHeight
+          );
+          if (Math.abs(nextMaxScroll - lastMaxScroll) > 4) {
+            lastMaxScroll = nextMaxScroll;
+            safeScrollTriggerRefresh();
+            snapToCheckpoint();
+          }
+        });
+        restoreBodyObserver.observe(document.body);
+      }
+
+      // Pass 1: fonts.ready (or 250ms offline-safe fallback)
+      restoreSafetyTimer = window.setTimeout(() => runRestorePass(true), 250);
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          requestAnimationFrame(() => runRestorePass(true));
+        });
+      } else {
+        requestAnimationFrame(() => runRestorePass(true));
+      }
+
+      // Pass 2: window.load + ScrollTrigger.refresh(), then disconnect observer 1.5s later
+      if (loadSettled) {
+        schedulePostLoadDisconnect();
+      } else {
+        const onWindowLoadRestore = () => {
+          loadSettled = true;
+          runRestorePass(true);
+          schedulePostLoadDisconnect();
+        };
+        window.addEventListener("load", onWindowLoadRestore, { once: true });
+        restoreLoadListenerCleanup = () => {
+          window.removeEventListener("load", onWindowLoadRestore);
+        };
+      }
+
+      const prevCleanup = restoreLoadListenerCleanup;
+      restoreLoadListenerCleanup = () => {
+        ScrollTrigger.removeEventListener("refresh", onTriggerRefresh);
+        if (prevCleanup) prevCleanup();
+      };
+    }
+
     return () => {
       mounted = false;
+      if (saveTimer !== null) window.clearTimeout(saveTimer);
+      if (restoreSafetyTimer !== null) window.clearTimeout(restoreSafetyTimer);
+      if (restoreDisconnectTimer !== null) window.clearTimeout(restoreDisconnectTimer);
+      if (restoreBodyObserver) restoreBodyObserver.disconnect();
+      if (restoreUserReleaseCleanup) restoreUserReleaseCleanup();
+      if (restoreLoadListenerCleanup) restoreLoadListenerCleanup();
       document.body.style.overflow = "";
       document.documentElement.style.overscrollBehavior = "";
       if (resizeTimer) clearTimeout(resizeTimer);
+      window.removeEventListener("scroll", scheduleCheckpoint);
+      window.removeEventListener("pagehide", flushCheckpoint);
+      window.removeEventListener("beforeunload", flushCheckpoint);
+      window.removeEventListener("offline", flushCheckpoint);
+      document.removeEventListener("visibilitychange", onVisibilitySave);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("wheel", onWheelInterrupt);
       window.removeEventListener("touchstart", onTouchInterrupt);

@@ -3,6 +3,7 @@ import {
   ENGAGEMENT_PORTAL_STRIP,
   ENGAGEMENT_TIERS,
 } from "@/data/portfolio";
+import { BeamsBackground } from "@/components/ui/beams-background";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 
 export function EngagementSection() {
@@ -12,6 +13,7 @@ export function EngagementSection() {
       data-8b-section="engagement"
       aria-labelledby="engagement-title"
     >
+      <BeamsBackground intensity="subtle" palette="brand" className="z-0" />
       <div className="engagement__head">
         <h2 className="m-text-2" id="engagement-title" data-8b-motion="shift">
           <span className="line">{ENGAGEMENT_HEADING.line1}</span>{" "}

@@ -150,10 +150,6 @@ export default function RecruiterPortalLayout({
               el.style.backgroundColor = '#FAFAFA';
               el.style.colorScheme = 'light';
               el.setAttribute('data-theme-isolated', 'recruiter');
-              if (document.body) {
-                document.body.style.backgroundColor = '#FAFAFA';
-                document.body.style.color = '#000000';
-              }
             } catch(e) {}
           })();`,
         }}

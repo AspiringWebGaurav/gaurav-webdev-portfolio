@@ -55,6 +55,13 @@ Standalone `gn` has been merged directly into this repository and removed:
 - **Live Cloudflare Secrets Synced (15 keys — names only):**
   - `OWNER_GATE_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_SESSION_TTL_HOURS`, `APP_URL`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `RESEND_API_KEY`, `FIREBASE_DATABASE_URL`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_ADMIN_PROJECT_ID`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RESUME_SESSION_SECRET`.
 
+## SEO & Metadata Sync Standards
+
+- **Shared helper:** `src/lib/seo/portfolio-seo.ts` (`buildRouteMetadata`, `buildHomeJsonLd`, `buildProjectsJsonLd`, `buildGnJsonLd`).
+- **Static assets:** `public/og-image.png` (`1200×630` wide studio OpenGraph banner) and `public/brand/gp-avatar-512.png` (`512×512` portrait avatar).
+- **Crawl files:** Static prerendered `src/app/robots.ts` and `src/app/sitemap.ts` (`force-static`, zero Worker burn per crawl).
+- **Indexing:** Public routes (`/`, `/projects`, `/resume`, `/contact-portal`, `/gn`, `/terms`, `/privacy`) are `index, follow`; private routes (`/admin/*`, `/gn/unsubscribe`, `/email-studio`, `/api/*`) are `noindex, nofollow`.
+
 ## Cloudflare Workers Deployment Config
 
 - **Worker name:** `gaurav-webdev-portfolio`

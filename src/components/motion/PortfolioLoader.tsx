@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
+import {
+  CONSCIOUSNESS_RESTORED_EVENT,
+  hasPendingCheckpoint,
+} from "@/lib/motion/consciousness-engine";
 
 const SHUTTER_EASE = [0.25, 0.1, 0.25, 1] as const;
 const SPINNER_HOLD_MS = 1200;
@@ -95,6 +99,21 @@ export function PortfolioLoader() {
     let cancelled = false;
     let holdTimer: number | null = null;
     let loadScheduled = false;
+
+    // Fast shutter bypass when restoring a saved same-tab checkpoint:
+    // reveal right at the restored scroll position with zero 1.2s delay or top-of-page flash.
+    if (hasPendingCheckpoint()) {
+      const onRestored = () => {
+        if (!cancelled) triggerReveal();
+      };
+      const restoreFallback = window.setTimeout(onRestored, 1200);
+      window.addEventListener(CONSCIOUSNESS_RESTORED_EVENT, onRestored, { once: true });
+      return () => {
+        cancelled = true;
+        window.clearTimeout(restoreFallback);
+        window.removeEventListener(CONSCIOUSNESS_RESTORED_EVENT, onRestored);
+      };
+    }
 
     const slow = isSlowNetwork();
     const hintDelay = slow ? SLOW_NET_HINT_DELAY_MS : SLOW_HINT_DELAY_MS;

@@ -11,6 +11,7 @@ import {
   useTransform,
 } from "motion/react";
 import { HERO_OPENING } from "@/data/portfolio";
+import { BeamsBackground } from "@/components/ui/beams-background";
 import { ContainerScroll } from "@/components/ui/container-scroll-animation";
 
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
@@ -113,8 +114,15 @@ export function HeroOpening() {
       id="opening"
       data-8b-section="opening"
       aria-labelledby="opening-title"
+      className="relative overflow-x-clip"
     >
-      <div className="opening__second">
+      <BeamsBackground
+        intensity="subtle"
+        palette="brand"
+        edgeFade="bottom"
+        className="z-0"
+      />
+      <div className="opening__second relative z-[1]">
         <motion.h1
           className="m-text-5 opening__statement"
           id="opening-title"

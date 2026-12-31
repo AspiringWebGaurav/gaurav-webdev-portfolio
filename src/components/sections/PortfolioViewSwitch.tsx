@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { SubViewPage, type SubViewKey } from "@/components/sub-views";
 import { ScrollChoreography } from "@/components/motion/ScrollChoreography";
 import { AscendProgressPill } from "@/components/motion/AscendProgressPill";
+import { NetworkConsciousnessPill } from "@/components/ui/network-consciousness-pill";
 import { NavHeader } from "@/components/sections/NavHeader";
 import { HeroOpening } from "@/components/sections/HeroOpening";
 import { FeaturedSystems } from "@/components/sections/FeaturedSystems";
@@ -17,6 +18,7 @@ import { EngagementSection } from "@/components/sections/EngagementSection";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { PortfolioFooter } from "@/components/sections/PortfolioFooter";
+import { BeamsBackground } from "@/components/ui/beams-background";
 import type { PortfolioDataBundle } from "@/lib/db/portfolio-repo";
 
 const VALID_SUBVIEWS = new Set<SubViewKey>([
@@ -55,9 +57,12 @@ export function PortfolioStaticDocument({
         <VoicesMarquee items={data?.clientVoices} />
         <EngagementSection />
         <FaqSection />
-        <ContactSection />
+        <div className="relative overflow-clip bg-[var(--color-1)]">
+          <BeamsBackground intensity="subtle" palette="brand" className="z-0" />
+          <ContactSection />
+          <PortfolioFooter otaConfigured={otaConfigured} />
+        </div>
       </main>
-      <PortfolioFooter otaConfigured={otaConfigured} />
     </>
   );
 }
@@ -86,6 +91,7 @@ export function PortfolioViewSwitch({
     <>
       <ScrollChoreography />
       <AscendProgressPill />
+      <NetworkConsciousnessPill />
       <PortfolioStaticDocument otaConfigured={otaConfigured} data={data} />
     </>
   );

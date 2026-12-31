@@ -1047,6 +1047,14 @@
     }
   }
 
+  /* Keep all dark-section foreground content above the z-0 BeamsBackground layer */
+  #apps > *:not([data-beams-bg]),
+  #experience > *:not([data-beams-bg]),
+  #engagement > *:not([data-beams-bg]) {
+    position: relative;
+    z-index: 1;
+  }
+
   /* Opening */
   #opening {
     position: relative;
@@ -1065,7 +1073,7 @@
     min-height: 100vh;
     min-height: 100svh;
     padding: 132px 0 var(--space-1);
-    background: var(--color-1);
+    background: transparent;
     color: var(--color-3);
   }
 
@@ -2253,7 +2261,7 @@
   #engagement .engagement__field--2 {
     grid-column: 2;
     z-index: 1;
-    background: var(--color-1);
+    background: transparent;
     box-shadow: var(--shadow-3);
   }
 
@@ -2508,8 +2516,9 @@
   /* Contact (#contact) */
   #contact {
     position: relative;
+    z-index: 1;
     padding: var(--space-2) 0 clamp(36px, 4vw, 56px);
-    background: var(--color-1);
+    background: transparent;
     color: var(--color-3);
     overflow: clip;
   }
@@ -3826,13 +3835,13 @@
   /* Footer (#footer) */
   #footer {
     position: relative;
+    z-index: 1;
     container-type: inline-size;
     padding: clamp(32px, 4vw, 48px)
       calc(var(--space-1) + env(safe-area-inset-right, 0px))
       calc(28px + env(safe-area-inset-bottom, 0px))
       calc(var(--space-1) + env(safe-area-inset-left, 0px));
-    border-top: 1px solid rgba(236, 230, 216, 0.1);
-    background: var(--color-1);
+    background: transparent;
     color: var(--color-3);
     overflow: hidden;
   }
@@ -3952,7 +3961,8 @@
     text-transform: uppercase;
     letter-spacing: 0.015em;
     word-spacing: 0.14em;
-    line-height: 0.85;
+    line-height: 1.0;
+    margin-top: 8px;
     font-size: calc(100cqw / (var(--len) * 0.81));
     white-space: nowrap;
     color: var(--color-3);
@@ -4529,15 +4539,10 @@
   }
 }
 
-/* Below-the-fold static section containment for faster initial style/layout/paint */
-#faq {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 900px;
-}
-
+/* Keep #faq and #footer rendered at true height so bottom-of-page scroll restoration never jumps */
+#faq,
 #footer {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 520px;
+  content-visibility: visible;
 }
 
 /* 100% GPU-composited per-area media shimmer (zero CPU background-position repaints) */

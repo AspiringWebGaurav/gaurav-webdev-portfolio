@@ -1,4 +1,5 @@
 import { APPS_HEADING, ECOSYSTEM_APPS, type EcosystemAppItem } from "@/data/portfolio";
+import { BeamsBackground } from "@/components/ui/beams-background";
 import { SmartMedia } from "@/components/ui/smart-media";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 
@@ -9,6 +10,7 @@ export function AppsTrack({
 }) {
   return (
     <section id="apps" data-8b-section="apps" aria-labelledby="apps-title">
+      <BeamsBackground intensity="subtle" palette="brand" className="z-0" />
       <div className="apps__stage">
         <div className="apps__rail">
           <div className="apps__head">

@@ -1,4 +1,5 @@
 import { EXPERIENCE_HEADING, EXPERIENCE_ROWS, type ExperienceRow } from "@/data/portfolio";
+import { BeamsBackground } from "@/components/ui/beams-background";
 import { SmartMedia } from "@/components/ui/smart-media";
 
 export function ExperienceSection({
@@ -8,6 +9,7 @@ export function ExperienceSection({
 }) {
   return (
     <section id="experience" data-8b-section="experience" aria-labelledby="experience-title">
+      <BeamsBackground intensity="subtle" palette="brand" className="z-0" />
       <div className="experience__head">
         <h2 className="m-text-2" id="experience-title" data-8b-motion="shift">
           <span className="line">{EXPERIENCE_HEADING.line1}</span>{" "}
