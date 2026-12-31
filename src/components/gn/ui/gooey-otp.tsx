@@ -461,7 +461,7 @@ export function GooeyOtpField({
         {/* Single native invisible input for paste & mobile autofill */}
         <input
           id={`${reactId}-input`}
-          name={masked ? "gate-password" : "otp-code"}
+          name={masked ? "gate-pin" : "otp-code"}
           ref={inputRef}
           type={masked ? "password" : "text"}
           inputMode="numeric"
