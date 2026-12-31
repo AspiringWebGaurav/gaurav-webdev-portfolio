@@ -31,12 +31,12 @@ const STATIC_DECISION: AdaptiveDecision = {
   idleDelayMs: 0,
 };
 
-const LITE_DECISION: AdaptiveDecision = {
+const MOBILE_3D_DECISION: AdaptiveDecision = {
   tier: "lite",
-  shouldLoadLoom: false,
+  shouldLoadLoom: true,
   loomQuality: "low",
   posterAnimated: true,
-  idleDelayMs: 0,
+  idleDelayMs: 180,
 };
 
 function getConnection(): NetworkInformationLike | undefined {
@@ -48,12 +48,14 @@ function getConnection(): NetworkInformationLike | undefined {
 /**
  * Zero-request algorithmic network + hardware adaptation engine.
  * - Uses only local browser hints (no speed-test pings, 0 Cloudflare Worker burn).
- * - Friends on 3G / slow 4G / phones / Save-Data get the 0KB living CSS CosmicPoster.
- * - Capable desktops on fast 4G / Wi-Fi idle-mount TemporalLoom matched to throughput.
+ * - Hard stops (0KB CSS only): Data Saver, 2G/slow-2g, severe RTT (>=800ms), reduced-motion.
+ * - Phones / tablets / 3G / low-end devices: real 3D TemporalLoom at lightweight "low" quality
+ *   (900 threads, 96 samples, 0x MSAA, 1.0 maxDpr, 128 cubemap) for smooth mobile beauty.
+ * - Capable desktops on 4G/Wi-Fi: "medium" (balanced) or "high" (ultra) 3D quality.
  */
 export function evaluateAdaptiveTier(): AdaptiveDecision {
   if (typeof window === "undefined") {
-    return LITE_DECISION;
+    return MOBILE_3D_DECISION;
   }
 
   const prefersReducedMotion = window.matchMedia(
@@ -81,7 +83,7 @@ export function evaluateAdaptiveTier(): AdaptiveDecision {
   const downlink = typeof conn?.downlink === "number" ? conn.downlink : undefined;
   const rtt = typeof conn?.rtt === "number" ? conn.rtt : undefined;
 
-  // Mobile, tablet/touch, 3G, weak downlink, or constrained hardware -> 0KB CSS CosmicPoster.
+  // Phones, tablets, 3G, weak downlink, or constrained hardware -> lightweight real 3D TemporalLoom.
   if (
     isCoarse ||
     isNarrow ||
@@ -91,7 +93,7 @@ export function evaluateAdaptiveTier(): AdaptiveDecision {
     (typeof downlink === "number" && downlink < 2.5) ||
     (typeof rtt === "number" && rtt >= 250)
   ) {
-    return LITE_DECISION;
+    return MOBILE_3D_DECISION;
   }
 
   // Compute desktop score (0–100) from network + CPU/RAM headroom.
@@ -116,7 +118,7 @@ export function evaluateAdaptiveTier(): AdaptiveDecision {
       shouldLoadLoom: true,
       loomQuality: "high",
       posterAnimated: true,
-      idleDelayMs: 250,
+      idleDelayMs: 220,
     };
   }
 
@@ -125,7 +127,7 @@ export function evaluateAdaptiveTier(): AdaptiveDecision {
     shouldLoadLoom: true,
     loomQuality: "medium",
     posterAnimated: true,
-    idleDelayMs: 650,
+    idleDelayMs: 420,
   };
 }
 

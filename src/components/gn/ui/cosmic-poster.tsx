@@ -58,22 +58,22 @@ export function CosmicPoster({
         className={`absolute -inset-[6%] ${animated ? "gn-nebula-drift" : ""}`}
         style={{
           background: [
-            "radial-gradient(62% 52% at 14% 48%, rgba(164, 61, 255, 0.28) 0%, rgba(255, 63, 174, 0.1) 42%, transparent 72%)",
-            "radial-gradient(50% 44% at 86% 42%, rgba(47, 224, 255, 0.17) 0%, rgba(58, 162, 255, 0.06) 45%, transparent 74%)",
-            "radial-gradient(36% 24% at 48% 50%, rgba(255, 138, 44, 0.3) 0%, rgba(255, 190, 69, 0.14) 38%, transparent 70%)",
-            "radial-gradient(90% 70% at 50% 100%, rgba(75, 43, 255, 0.18) 0%, transparent 65%)",
+            "radial-gradient(70% 58% at 14% 48%, rgba(164, 61, 255, 0.34) 0%, rgba(255, 63, 174, 0.14) 42%, transparent 72%)",
+            "radial-gradient(56% 50% at 86% 42%, rgba(47, 224, 255, 0.2) 0%, rgba(58, 162, 255, 0.08) 45%, transparent 74%)",
+            "radial-gradient(46% 32% at 48% 50%, rgba(255, 138, 44, 0.34) 0%, rgba(255, 190, 69, 0.16) 38%, transparent 70%)",
+            "radial-gradient(90% 70% at 50% 100%, rgba(75, 43, 255, 0.22) 0%, transparent 65%)",
           ].join(", "),
         }}
       />
 
-      {/* Chromatic horizontal beam core (0KB CSS — looks sharp on 3G/4G phones) */}
+      {/* Chromatic beam core — vertical on portrait mobile, horizontal on desktop */}
       <div
-        className={`absolute left-1/2 top-1/2 h-[3px] w-[140vw] -translate-x-1/2 -translate-y-1/2 opacity-80 blur-[1px] sm:h-[4px] ${
+        className={`absolute left-1/2 top-1/2 h-[140vh] w-[4px] -translate-x-1/2 -translate-y-1/2 opacity-80 blur-[1px] sm:h-[4px] sm:w-[140vw] ${
           animated ? "gn-beam-pulse" : ""
         }`}
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(164,61,255,0.48) 18%, rgba(255,63,174,0.6) 32%, rgba(255,190,69,0.78) 48%, rgba(255,243,223,0.95) 50%, rgba(47,224,255,0.6) 68%, rgba(67,99,255,0.42) 84%, transparent 100%)",
+            "linear-gradient(135deg, transparent 0%, rgba(164,61,255,0.55) 18%, rgba(255,63,174,0.65) 32%, rgba(255,190,69,0.82) 48%, rgba(255,243,223,0.95) 50%, rgba(47,224,255,0.65) 68%, rgba(67,99,255,0.48) 84%, transparent 100%)",
         }}
       />
       <div
