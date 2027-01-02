@@ -170,6 +170,18 @@ export function NavHeader() {
   }, [isScrolled]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isContactLanding = window.location.hash === "#contact";
+    if (activeSectionId === "contact" || (isContactLanding && window.scrollY > 220)) {
+      if (hintHideTimerRef.current !== null) {
+        window.clearTimeout(hintHideTimerRef.current);
+        hintHideTimerRef.current = null;
+      }
+      setShowTopHint(true);
+    }
+  }, [activeSectionId, isScrolled]);
+
+  useEffect(() => {
     if (!isScrolled) return;
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible" && window.scrollY > 280) {

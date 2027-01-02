@@ -3423,6 +3423,10 @@
     gap: 10px;
   }
 
+  #contact .contact__portals-grid > .contact__portal-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   #contact .contact__portal-card {
     display: grid;
     gap: 2px;
