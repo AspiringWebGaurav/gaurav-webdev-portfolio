@@ -62,17 +62,20 @@ export const LegalOverviewClient: React.FC<LegalOverviewClientProps> = ({
   const [inspectingJob, setInspectingJob] = useState<LegalNotificationJobDocument | null>(null);
   const [jobRecipients, setJobRecipients] = useState<LegalNotificationRecipientRecord[] | null>(null);
   const [isLoadingRecipients, setIsLoadingRecipients] = useState(false);
+  const [recipientsError, setRecipientsError] = useState<string | null>(null);
   const [recipientSearch, setRecipientSearch] = useState("");
 
   // Audience Preview Modal State
   const [isPreviewingAudience, setIsPreviewingAudience] = useState(false);
   const [audienceList, setAudienceList] = useState<{ email: string; name?: string; type: string }[] | null>(null);
+  const [audienceError, setAudienceError] = useState<string | null>(null);
   const [isLoadingAudience, setIsLoadingAudience] = useState(false);
 
   const handleInspectRecipients = async (job: LegalNotificationJobDocument) => {
     setInspectingJob(job);
     setIsLoadingRecipients(true);
     setJobRecipients(null);
+    setRecipientsError(null);
     setRecipientSearch("");
 
     const res = await getJobRecipientsAction(job.id);
@@ -80,6 +83,7 @@ export const LegalOverviewClient: React.FC<LegalOverviewClientProps> = ({
     if (res.success && res.data) {
       setJobRecipients(res.data);
     } else {
+      setRecipientsError(res.error || "Failed to load recipient records.");
       setJobRecipients([]);
     }
   };
@@ -88,12 +92,14 @@ export const LegalOverviewClient: React.FC<LegalOverviewClientProps> = ({
     setIsPreviewingAudience(true);
     setIsLoadingAudience(true);
     setAudienceList(null);
+    setAudienceError(null);
 
     const res = await getEligibleRecipientsPreviewAction();
     setIsLoadingAudience(false);
     if (res.success && res.data) {
       setAudienceList(res.data);
     } else {
+      setAudienceError(res.error || "Failed to load eligible recipients.");
       setAudienceList([]);
     }
   };
@@ -569,6 +575,10 @@ export const LegalOverviewClient: React.FC<LegalOverviewClientProps> = ({
                   <FaRotate className="w-3.5 h-3.5 animate-spin text-[#7C3AED]" />
                   <span>Loading recipient records from database...</span>
                 </div>
+              ) : recipientsError ? (
+                <div className="p-4 m-2 bg-rose-50 border border-rose-200 rounded-sm text-xs font-admin-mono text-rose-700 break-words">
+                  {recipientsError}
+                </div>
               ) : !jobRecipients || jobRecipients.length === 0 ? (
                 <div className="p-8 text-center text-xs font-admin-mono text-[#94A3B8]">
                   No recipient records found for this job.
@@ -678,6 +688,10 @@ export const LegalOverviewClient: React.FC<LegalOverviewClientProps> = ({
                 <div className="p-8 text-center text-xs font-admin-mono text-[#64748B] flex items-center justify-center gap-2">
                   <FaRotate className="w-3.5 h-3.5 animate-spin text-[#7C3AED]" />
                   <span>Scanning portfolio contacts...</span>
+                </div>
+              ) : audienceError ? (
+                <div className="p-4 bg-rose-50 border border-rose-200 rounded-sm text-xs font-admin-mono text-rose-700 break-words">
+                  {audienceError}
                 </div>
               ) : !audienceList || audienceList.length === 0 ? (
                 <div className="p-8 text-center text-xs font-admin-mono text-[#94A3B8]">

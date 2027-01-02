@@ -1,5 +1,6 @@
 import { BaseRepository } from "./base.repository";
 import { firestoreDataSource } from "@/lib/dal/datasource/firestore";
+import { listFirestoreRestDocuments } from "@/lib/admin/datasource/firestore-rest";
 import { SEED_TERMS_DOCUMENT, SEED_PRIVACY_DOCUMENT } from "./seed-data";
 import { adminLogger } from "@/lib/admin/logger";
 import { formatBrevoIdempotencyKey } from "@/lib/email/brevo";
@@ -319,7 +320,6 @@ export class LegalDocumentsRepository extends BaseRepository {
   public async collectAllEligibleRecipients(): Promise<
     Array<{ email: string; name?: string; type: "ADMIN" | "VISITOR" }>
   > {
-    const db = firestoreDataSource["getDb"]?.() || null;
     const recipientMap = new Map<string, { email: string; name?: string; type: "ADMIN" | "VISITOR" }>();
 
     const registerEmail = (rawEmail: unknown, rawName?: unknown, isForcedAdmin = false) => {
@@ -358,87 +358,91 @@ export class LegalDocumentsRepository extends BaseRepository {
       registerEmail(process.env.ADMIN_EMAIL, "Gaurav Patil", true);
     }
 
-    if (db) {
-      const scans = [
-        // 1. Inquiries (Contact forms and chat lead captures)
-        (async () => {
-          const snap = await db.collection("inquiries").get();
-          for (const doc of snap.docs) {
-            const data = doc.data();
-            registerEmail(data.email, data.name);
-          }
-        })(),
-
-        // 2. Portfolio Live Chat Threads
-        (async () => {
-          const snap = await db.collection("portfolio_live_chat_threads").get();
-          for (const doc of snap.docs) {
-            const data = doc.data();
-            registerEmail(data.visitorEmail, data.visitorName);
-          }
-        })(),
-
-        // 3. Live Chat Sessions (Include ALL sessions: ACTIVE, EXPIRED, REVOKED)
-        (async () => {
-          const snap = await db.collection("live_chat_sessions").get();
-          for (const doc of snap.docs) {
-            const data = doc.data();
-            registerEmail(data.email, data.name || data.visitorName);
-          }
-        })(),
-
-        // 4. WhatsApp Sessions (Recruiters & visitors who provided email)
-        (async () => {
-          const snap = await db.collection("whatsapp_sessions").get();
-          for (const doc of snap.docs) {
-            const data = doc.data();
-            registerEmail(data.email, data.name || data.visitorName);
-          }
-        })(),
-
-        // 5. Live Chat Alert Jobs (Offline visitor reply alerts)
-        (async () => {
-          const snap = await db.collection("live_chat_alert_jobs").get();
-          for (const doc of snap.docs) {
-            const data = doc.data();
-            registerEmail(data.visitorEmail, data.visitorName);
-          }
-        })(),
-
-        // 6. Admin Sent Mails (Mail Center interactions)
-        (async () => {
-          const snap = await db.collection("admin_mails").get();
-          for (const doc of snap.docs) {
-            const data = doc.data();
-            if (Array.isArray(data.to)) {
-              for (const item of data.to) {
-                registerEmail(item?.email, item?.name);
-              }
-            }
-            if (Array.isArray(data.cc)) {
-              for (const item of data.cc) {
-                registerEmail(item?.email, item?.name);
-              }
-            }
-            if (Array.isArray(data.bcc)) {
-              for (const item of data.bcc) {
-                registerEmail(item?.email, item?.name);
-              }
-            }
-          }
-        })(),
-      ];
-
-      const scanResults = await Promise.allSettled(scans);
-      scanResults.forEach((r, idx) => {
-        if (r.status === "rejected") {
-          adminLogger.warn(
-            "LegalDocumentsRepository:collectAllEligibleRecipients",
-            `Scan collection #${idx} note`,
-            { error: r.reason }
-          );
-        }
+    const scanCollection = async (
+      collectionName: string,
+      extractor: (data: Record<string, unknown>) => void
+    ) => {
+      const docs = await listFirestoreRestDocuments<Record<string, unknown>>(collectionName, {
+        pageSize: 300,
+        maxDocs: 1500,
       });
+      for (const data of docs) {
+        extractor(data);
+      }
+    };
+
+    // Pure HTTPS Firestore REST API scans (ZERO firebase-admin/firestore gRPC or eval() on Workers)
+    const scans = [
+      // 1. Inquiries (Contact forms and chat lead captures)
+      scanCollection("inquiries", (data) => {
+        registerEmail(data.email, data.name);
+      }),
+      // 2. Portfolio Live Chat Threads
+      scanCollection("portfolio_live_chat_threads", (data) => {
+        registerEmail(data.visitorEmail, data.visitorName);
+      }),
+      // 3. Live Chat Sessions (ACTIVE, EXPIRED, REVOKED)
+      scanCollection("live_chat_sessions", (data) => {
+        registerEmail(data.email, data.name || data.visitorName);
+      }),
+      // 4. WhatsApp Sessions (Recruiters & visitors who provided email)
+      scanCollection("whatsapp_sessions", (data) => {
+        registerEmail(data.email, data.name || data.visitorName);
+      }),
+      // 5. Live Chat Alert Jobs (Offline visitor reply alerts)
+      scanCollection("live_chat_alert_jobs", (data) => {
+        registerEmail(data.visitorEmail, data.visitorName);
+      }),
+      // 6. Admin Sent Mails (Mail Center interactions)
+      scanCollection("admin_mails", (data) => {
+        for (const field of ["to", "cc", "bcc"] as const) {
+          const list = data[field];
+          if (Array.isArray(list)) {
+            for (const item of list) {
+              if (item && typeof item === "object") {
+                const entry = item as { email?: unknown; name?: unknown };
+                registerEmail(entry.email, entry.name);
+              }
+            }
+          }
+        }
+      }),
+      // 7. Recruiter / Contact-Portal / Resume Sessions
+      scanCollection("recruiter_sessions", (data) => {
+        registerEmail(data.email, data.name || data.recruiterName);
+      }),
+      scanCollection("resume_sessions", (data) => {
+        registerEmail(data.email, data.name);
+      }),
+      scanCollection("contact_portal_sessions", (data) => {
+        registerEmail(data.email, data.name);
+      }),
+      // 8. GN / Newsletter Subscribers
+      scanCollection("gn_subscribers", (data) => {
+        registerEmail(data.email, data.name);
+      }),
+      scanCollection("newsletter_subscribers", (data) => {
+        registerEmail(data.email, data.name);
+      }),
+    ];
+
+    const scanResults = await Promise.allSettled(scans);
+    const failures: string[] = [];
+    scanResults.forEach((r, idx) => {
+      if (r.status === "rejected") {
+        const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
+        failures.push(`#${idx}: ${msg}`);
+        adminLogger.warn(
+          "LegalDocumentsRepository:collectAllEligibleRecipients",
+          `Scan collection #${idx} note`,
+          { error: msg }
+        );
+      }
+    });
+
+    // If every collection scan failed (e.g., bad credentials or Firestore outage), surface the error.
+    if (failures.length === scanResults.length) {
+      throw new Error(`Failed to read recipient collections from Firestore REST: ${failures[0]}`);
     }
 
     return Array.from(recipientMap.values()).sort((a, b) => {
@@ -600,15 +604,13 @@ export class LegalDocumentsRepository extends BaseRepository {
     limit = 15
   ): Promise<RepositoryResult<LegalNotificationJobDocument[]>> {
     return this.executeQuery("getRecentNotificationJobs", async () => {
-      const res = await firestoreDataSource.queryCollection<LegalNotificationJobDocument>(
+      const docs = await listFirestoreRestDocuments<LegalNotificationJobDocument>(
         "legal_notification_jobs",
-        {
-          limit,
-          orderByField: "createdAt",
-          orderDirection: "desc",
-        }
+        { pageSize: 100, maxDocs: Math.max(limit, 50) }
       );
-      return res.docs;
+      return docs
+        .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+        .slice(0, limit);
     });
   }
 
@@ -620,17 +622,10 @@ export class LegalDocumentsRepository extends BaseRepository {
     limitCount = 50
   ): Promise<RepositoryResult<LegalNotificationRecipientRecord[]>> {
     return this.executeQuery("getJobRecipients", async () => {
-      const db = firestoreDataSource["getDb"]?.() || null;
-      if (!db) return [];
-
-      const snap = await db
-        .collection("legal_notification_jobs")
-        .doc(jobId)
-        .collection("recipients")
-        .limit(limitCount)
-        .get();
-
-      return snap.docs.map((d) => d.data() as LegalNotificationRecipientRecord);
+      return await listFirestoreRestDocuments<LegalNotificationRecipientRecord>(
+        `legal_notification_jobs/${jobId}/recipients`,
+        { pageSize: Math.min(limitCount, 300), maxDocs: limitCount }
+      );
     });
   }
 
