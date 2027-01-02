@@ -88,16 +88,22 @@ export async function updateResumeData(data: Partial<ResumeData>): Promise<{ suc
       version: (current.version || 1) + 1,
     };
 
-    const db = getAdminDb();
-    if (db) {
-      await db.ref(RESUME_RTDB_PATH).set(merged);
-    }
-
-    // Refresh Redis Cache
+    // 1. Refresh Redis Cache first (pure HTTPS fetch, <40ms, never hangs on Cloudflare Workers)
     try {
       await redisClient.set(RESUME_CACHE_KEY, JSON.stringify(merged), { ex: CACHE_TTL_SECONDS });
     } catch {
       // Ignore
+    }
+
+    // 2. Best-effort Firebase RTDB write with strict 4s timeout so Cloudflare Workers never hang
+    const db = getAdminDb();
+    if (db) {
+      await Promise.race([
+        db.ref(RESUME_RTDB_PATH).set(merged).catch((err) => {
+          console.warn("Firebase RTDB resume write note:", err);
+        }),
+        new Promise<void>((resolve) => setTimeout(resolve, 4000)),
+      ]);
     }
 
     return { success: true, data: merged };
