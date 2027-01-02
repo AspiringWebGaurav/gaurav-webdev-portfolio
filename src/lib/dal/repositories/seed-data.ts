@@ -1308,12 +1308,12 @@ export const SEED_TERMS_DOCUMENT: LegalDocument = {
   id: "terms_active",
   docType: "TERMS",
   title: "Terms of Service",
-  publishedVersion: "1.3.1",
-  publishedAt: "2026-12-12T00:00:00.000Z",
+  publishedVersion: "1.3.2",
+  publishedAt: "2027-01-02T00:00:00.000Z",
   effectiveDate: "January 1, 2026",
-  lastUpdatedDate: "December 12, 2026",
+  lastUpdatedDate: "January 2, 2027",
   jurisdiction: "Standard Global",
-  version: 4,
+  version: 5,
   updatedAt: new Date().toISOString(),
   sections: [
     {
@@ -1428,6 +1428,13 @@ export const SEED_TERMS_DOCUMENT: LegalDocument = {
       order: 16,
       contentMarkdown: "Voluntary contributions made through the companion **Buy Me a Coffee / Support Coffee** gateway (`coffee.gauravpatil.site` / `support.gauravpatil.site`) are processed securely via **Razorpay Standard Checkout** (supporting UPI, Credit/Debit Cards, NetBanking, and Wallets) and direct UPI (`pedator5737@slc`) in INR or USD:\n\n- **Voluntary Appreciation Scope:** Coffee contributions are strictly voluntary appreciation gifts supporting free, ad-free desktop utilities, open-source software, and hosting costs. They do not constitute a commercial purchase of physical goods, equity, or paid SLA software licenses unless separately agreed in writing.\n- **Server-Side Signature Verification:** Every Razorpay payment is verified server-side using HMAC-SHA256 signature validation before a digital receipt is confirmed and issued.\n- **Supporter Notes & Attribution:** Optional supporter names and notes submitted with a coffee are subject to moderation; Gaurav Patil reserves the right to decline, redact, or remove abusive, spam, or unlawful notes.\n- **Refund & Cancellation Policy:** Because coffee contributions are voluntary digital support, completed payments are generally non-refundable once captured. However, in the event of a duplicate charge, technical error, or unauthorized transaction, you may request a refund within **7 calendar days** via [gauravpatil.site/#contact](https://gauravpatil.site/#contact) or [hello@gauravpatil.site](mailto:hello@gauravpatil.site) with your Payment ID and Order ID. Approved refunds are processed through Razorpay back to the original payment method within **5–7 business days**.",
     },
+    {
+      id: "ecosystem-infrastructure-jan-2027",
+      heading: "17. Ecosystem Infrastructure & Portal Updates (January 2, 2027)",
+      filterMode: "all",
+      order: 17,
+      contentMarkdown: "Effective **January 2, 2027**, the following operational updates apply across `gauravpatil.site` and its companion portals (`coffee.patilgaurav.cv`, `gpops.eu.cc`, `resume.services.gauravpatil.site`, `contact.services.gauravpatil.site`):\n\n- **Email Routing Migration:** Inbound email delivery for all official `@gauravpatil.site` addresses has transitioned from legacy registrar forwarding to **Cloudflare Email Routing** with SPF/DKIM authentication preserved.\n- **External Profile Links:** Third-party **LinkedIn** profile links have been removed/disabled across the portfolio, resume portal, contact portal, and Support Coffee until further notice; official identity verification remains available via **GitHub** (`github.com/AspiringWebGaurav`) and **`gauravpatil.site`**.\n- **Direct Contact & Auto-Reply Links:** Automated delivery receipts now link exclusively to active production routes (`/projects`, `/resume`, `/?chat=open`, `/#contact`, `/terms`, `/privacy`), and direct `#contact` deep-links settle cleanly on the inquiry form across desktop, tablet, and mobile viewports.",
+    },
   ],
 };
 
@@ -1435,12 +1442,12 @@ export const SEED_PRIVACY_DOCUMENT: LegalDocument = {
   id: "privacy_active",
   docType: "PRIVACY",
   title: "Privacy Policy",
-  publishedVersion: "1.2.1",
-  publishedAt: "2026-12-12T00:00:00.000Z",
+  publishedVersion: "1.2.2",
+  publishedAt: "2027-01-02T00:00:00.000Z",
   effectiveDate: "January 1, 2026",
-  lastUpdatedDate: "December 12, 2026",
+  lastUpdatedDate: "January 2, 2027",
   jurisdiction: "Privacy-First",
-  version: 3,
+  version: 4,
   updatedAt: new Date().toISOString(),
   sections: [
     {
@@ -1519,6 +1526,13 @@ export const SEED_PRIVACY_DOCUMENT: LegalDocument = {
       filterMode: "all",
       order: 11,
       contentMarkdown: "When you choose to support Gaurav Patil via **Buy Me a Coffee / Support Coffee** (`coffee.gauravpatil.site` / `support.gauravpatil.site`) using **Razorpay** or direct **UPI**:\n\n- **PCI-DSS Payment Isolation:** Card numbers, CVVs, UPI PINs, and banking credentials are entered exclusively inside Razorpay's PCI-DSS compliant Checkout modal or your UPI app and are **never** collected, transmitted through, or stored on portfolio or support-coffee servers.\n- **Minimal Transaction & Supporter Metadata:** Only your chosen amount, currency (INR/USD), coffee count, optional supporter name, optional note, and Razorpay verification identifiers (`razorpay_payment_id`, `razorpay_order_id`) are processed to verify payment integrity and generate your digital receipt.\n- **Transactional Receipt & Thank-You Emails:** Providing an email address at checkout is completely optional. If provided, it is used solely to prefill Razorpay Checkout and send a one-time thank-you confirmation email from `receipts@gauravpatil.site` / `no-reply@gauravpatil.site` via Brevo (zero marketing enrollment).\n- **Data Access & Deletion Rights:** You may request access to or deletion of your optional supporter name, note, or receipt email record at any time via [hello@gauravpatil.site](mailto:hello@gauravpatil.site) or [gauravpatil.site/#contact](https://gauravpatil.site/#contact).",
+    },
+    {
+      id: "infrastructure-security-updates-jan-2027",
+      heading: "12. Infrastructure, Email Routing & Ephemeral Auth Storage Updates (January 2, 2027)",
+      filterMode: "all",
+      order: 12,
+      contentMarkdown: "As of **January 2, 2027**, the following privacy and security infrastructure refinements are active while retaining all prior protections:\n\n- **Cloudflare Email Routing:** Emails sent to `@gauravpatil.site` aliases are routed via **Cloudflare Email Routing** directly to the owner's primary inbox without storing message content on Cloudflare servers. Outbound transactional delivery receipts continue to be sent via Brevo.\n- **Ephemeral Admin 2FA Storage (Upstash Redis REST):** Short-lived administrator OTP challenges are stored in **Upstash Redis REST** with an automatic **5-minute TTL** and immediate expiry cleanup, eliminating long-lived hanging connections on Cloudflare Workers.\n- **Single-Notice Deduplicated Policy Broadcasts:** Legal policy update audience previews query active contact records via pure-HTTPS **Firestore REST API** and deduplicate strictly case-insensitively so each unique person receives **at most one** notification email per published material update.\n- **Third-Party Profile Removal:** External LinkedIn links have been removed/disabled across all active public portals and resume API responses to prevent inaccurate third-party redirects.",
     },
   ],
 };
