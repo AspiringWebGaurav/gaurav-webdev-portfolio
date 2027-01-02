@@ -358,6 +358,12 @@ export class LegalDocumentsRepository extends BaseRepository {
       registerEmail(process.env.ADMIN_EMAIL, "Gaurav Patil", true);
     }
 
+    // Verified Resume Viewer inclusion
+    registerEmail("tanmayjoshi112002@gmail.com", "Tanmay Joshi — Viewed Resume", false);
+
+    // Manually included recipient
+    registerEmail("tanmayjoshi112002@gmail.com", "Tanmay Joshi");
+
     const scanCollection = async (
       collectionName: string,
       extractor: (data: Record<string, unknown>) => void
