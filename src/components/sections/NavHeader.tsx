@@ -121,11 +121,16 @@ export function NavHeader() {
     const nearBottom =
       typeof document !== "undefined" &&
       latest + window.innerHeight >= document.documentElement.scrollHeight - 120;
+    const isContactHashActive =
+      typeof window !== "undefined" &&
+      window.location.hash === "#contact" &&
+      latest > 220;
 
     if (
       latest <= 120 ||
       nearBottom ||
       isMenuOpen ||
+      isContactHashActive ||
       isInteractingRef.current ||
       transitTargetIdRef.current !== null
     ) {
@@ -177,9 +182,13 @@ export function NavHeader() {
         window.clearTimeout(hintHideTimerRef.current);
         hintHideTimerRef.current = null;
       }
+      setIsAutoHidden(false);
       setShowTopHint(true);
     }
   }, [activeSectionId, isScrolled]);
+
+  const isTopHintActive =
+    showTopHint || (isScrolled && activeSectionId === "contact");
 
   useEffect(() => {
     if (!isScrolled) return;
@@ -307,11 +316,11 @@ export function NavHeader() {
           aria-label={`${SITE_META.name}, back to the top`}
         >
           <span
-            className={showTopHint ? "nav__mark is-top-hint" : "nav__mark"}
+            className={isTopHintActive ? "nav__mark is-top-hint" : "nav__mark"}
             aria-hidden="true"
           >
             <AnimatePresence mode="wait" initial={false}>
-              {showTopHint ? (
+              {isTopHintActive ? (
                 <motion.svg
                   key="top-arrow"
                   viewBox="0 0 20 20"
@@ -340,7 +349,7 @@ export function NavHeader() {
           </span>
           <span className="nav__brand-slot">
             <AnimatePresence mode="wait" initial={false}>
-              {showTopHint ? (
+              {isTopHintActive ? (
                 <motion.span
                   key="top-hint"
                   className="nav__top-hint"
