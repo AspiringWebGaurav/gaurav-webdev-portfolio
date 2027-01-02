@@ -5,7 +5,6 @@ import {
   FaPhone,
   FaWhatsapp,
   FaEnvelope,
-  FaLinkedin,
   FaGithub,
   FaLock,
   FaCheckCircle,
@@ -404,7 +403,7 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
               { email: "hello@gauravpatil.site", label: "General & Auto-Reply Gateway", badge: "Hello" },
               { email: "gaurav@gauravpatil.site", label: "Core Engineering Inbox", badge: "Direct" },
             ],
-            linkedin: "https://linkedin.com/in/gaurav-patil-site",
+            linkedin: "",
             github: "https://github.com/AspiringWebGaurav",
           }),
           isMasked: false,
@@ -855,19 +854,8 @@ export function ContactScreen({ recruiter, onTrackAction }: ContactScreenProps) 
                 </div>
               </div>
 
-              {/* Digital Profiles (LinkedIn & GitHub) */}
-              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#E2E8F0]">
-                <a
-                  href={contactData.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => onTrackAction("CLICK_LINKEDIN")}
-                  className="py-2 px-3 bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] rounded-md text-xs font-medium text-gray-800 text-center transition flex items-center justify-center gap-1.5 shadow-2xs"
-                >
-                  <FaLinkedin className="text-blue-600 text-xs" />
-                  <span>LinkedIn Profile</span>
-                </a>
-
+              {/* Digital Profiles (GitHub) */}
+              <div className="grid grid-cols-1 gap-2 pt-3 border-t border-[#E2E8F0]">
                 <a
                   href={contactData.github}
                   target="_blank"

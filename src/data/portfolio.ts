@@ -108,7 +108,7 @@ export const SITE_META = {
   email: "hello@gauravpatil.site",
   directEmail: "gaurav@gauravpatil.site",
   githubUrl: "https://github.com/AspiringWebGaurav",
-  linkedinUrl: "https://linkedin.com/in/gaurav-patil-profile",
+  linkedinUrl: "",
   appsDirectoryUrl: "https://gpops.eu.cc/apps",
   resumePortalUrl: "https://resume.services.gauravpatil.site",
   contactPortalUrl: "https://contact.services.gauravpatil.site",
@@ -780,12 +780,6 @@ export const CONTACT_DETAILS = {
       href: "https://github.com/AspiringWebGaurav",
       external: true,
     },
-    {
-      label: "LinkedIn",
-      sub: "gaurav-patil-profile",
-      href: "https://linkedin.com/in/gaurav-patil-profile",
-      external: true,
-    },
   ],
   weekSchedule: [
     { day: "Mon", open: false },
@@ -841,11 +835,6 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       {
         label: "GitHub",
         href: "https://github.com/AspiringWebGaurav",
-        external: true,
-      },
-      {
-        label: "LinkedIn",
-        href: "https://linkedin.com/in/gaurav-patil-profile",
         external: true,
       },
       { label: "Email Gaurav", href: "mailto:hello@gauravpatil.site", external: true },

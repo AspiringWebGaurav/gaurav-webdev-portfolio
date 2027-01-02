@@ -99,7 +99,7 @@ function compactEmailHtml(html: string): string {
 }
 
 function renderProductionLinksHtml(): string {
-  return `<a href="https://gauravpatil.site" style="color:${EMAIL_TYPOGRAPHY.colorHeading};font-weight:500;text-decoration:none;white-space:nowrap;">Portfolio</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/?chat=open" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Live Chat</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/#contact" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Contact</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/terms" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Terms</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/privacy" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Privacy</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/security" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Security</a>`;
+  return `<a href="https://gauravpatil.site" style="color:${EMAIL_TYPOGRAPHY.colorHeading};font-weight:500;text-decoration:none;white-space:nowrap;">Portfolio</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/projects" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Projects</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/resume" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Resume</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/?chat=open" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Live Chat</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/#contact" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Contact</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/terms" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Terms</a>&nbsp;<span style="color:#D4D4D8;">&middot;</span>&nbsp;<a href="https://gauravpatil.site/privacy" style="color:${EMAIL_TYPOGRAPHY.colorMuted};text-decoration:none;white-space:nowrap;">Privacy</a>`;
 }
 
 /**
@@ -222,8 +222,8 @@ Full-Stack Developer & UI Engineer
 https://gauravpatil.site
 
 --------------------------------------------------
-Portfolio: https://gauravpatil.site • Live Chat: https://gauravpatil.site/?chat=open • Contact: https://gauravpatil.site/#contact
-Terms: https://gauravpatil.site/terms • Privacy: https://gauravpatil.site/privacy • Security: https://gauravpatil.site/security
+Portfolio: https://gauravpatil.site • Projects: https://gauravpatil.site/projects • Resume: https://gauravpatil.site/resume
+Live Chat: https://gauravpatil.site/?chat=open • Contact: https://gauravpatil.site/#contact • Terms: https://gauravpatil.site/terms • Privacy: https://gauravpatil.site/privacy
 
 Automated receipt dispatched by The Automated System acknowledging delivery.
 Replies to this email land directly in Gaurav's personal inbox (${cleanAlias}).`;
@@ -285,8 +285,8 @@ Full-Stack Developer & UI Engineer
 https://gauravpatil.site
 
 --------------------------------------------------
-Portfolio: https://gauravpatil.site • Live Chat: https://gauravpatil.site/?chat=open • Contact: https://gauravpatil.site/#contact
-Terms: https://gauravpatil.site/terms • Privacy: https://gauravpatil.site/privacy • Security: https://gauravpatil.site/security
+Portfolio: https://gauravpatil.site • Projects: https://gauravpatil.site/projects • Resume: https://gauravpatil.site/resume
+Live Chat: https://gauravpatil.site/?chat=open • Contact: https://gauravpatil.site/#contact • Terms: https://gauravpatil.site/terms • Privacy: https://gauravpatil.site/privacy
 
 Automated receipt dispatched by The Automated System acknowledging delivery.
 Replies to this email land directly in Gaurav's personal inbox (hello@gauravpatil.site).`;

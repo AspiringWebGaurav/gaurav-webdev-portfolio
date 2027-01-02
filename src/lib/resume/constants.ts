@@ -15,7 +15,7 @@ export const DEFAULT_RESUME_DATA: ResumeData = {
     phone: "+1 (555) 669-3652",
     location: "Remote / Global",
     website: "https://gauravpatil.site",
-    linkedin: "https://linkedin.com/in/gaurav-patil-profile",
+    linkedin: "",
     github: "https://github.com/AspiringWebGaurav",
     summary:
       "Production-focused Full-Stack & Systems Engineer with 3+ years of experience architecting fast, scalable distributed web applications, native desktop tools (Rust/Tauri), and enterprise edge architectures. Proven track record in high-availability platforms, sub-millisecond edge routing, zero-trust security gates, and resilient database synchronization.",

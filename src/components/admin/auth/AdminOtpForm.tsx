@@ -102,10 +102,15 @@ export const AdminOtpForm: React.FC = () => {
 
         if (data.status === "EXPIRED" || data.status === "INVALIDATED" || data.status === "UNAUTHORIZED") {
           setIsInvalidated(true);
-          setErrorMsg(data.error || "Verification session expired. Redirecting to sign in...");
+          setRemainingAttempts(null);
+          setErrorMsg(
+            data.error && !data.error.toLowerCase().includes("not found")
+              ? data.error
+              : "Verification session expired. Redirecting to sign in..."
+          );
           scheduleTimeout(() => {
             router.push("/admin/login?error=Session+expired");
-          }, 2000);
+          }, 1500);
           return;
         }
 
@@ -149,6 +154,7 @@ export const AdminOtpForm: React.FC = () => {
   useEffect(() => {
     if (challengeExpirySec !== null && challengeExpirySec <= 0 && !isSuccess && !isInvalidated) {
       setIsInvalidated(true);
+      setRemainingAttempts(null);
       setErrorMsg("Your verification code has expired. Please restart sign-in.");
     }
   }, [challengeExpirySec, isSuccess, isInvalidated]);
@@ -451,18 +457,22 @@ export const AdminOtpForm: React.FC = () => {
           } else if (data.status === "EXPIRED") {
             stopped = true;
             stopPolling("EXPIRED");
+            setIsInvalidated(true);
+            setRemainingAttempts(null);
             setErrorMsg("Verification challenge expired. Redirecting to sign in...");
             scheduleTimeout(() => {
               router.push("/admin/login?error=Session+expired");
-            }, 2000);
+            }, 1500);
             return;
           } else if (data.status === "UNAUTHORIZED" || data.status === "INVALIDATED") {
             stopped = true;
             stopPolling("UNAUTHORIZED");
+            setIsInvalidated(true);
+            setRemainingAttempts(null);
             setErrorMsg("Challenge session invalidated. Redirecting to sign in...");
             scheduleTimeout(() => {
               router.push("/admin/login");
-            }, 2000);
+            }, 1500);
             return;
           }
         } catch (err: unknown) {
@@ -639,7 +649,7 @@ export const AdminOtpForm: React.FC = () => {
                   <FaTriangleExclamation className="w-3.5 h-3.5 text-[#EF4444] shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="font-admin-mono leading-relaxed text-[11px] font-semibold">{errorMsg}</p>
-                    {remainingAttempts !== null && remainingAttempts > 0 && !errorMsg.includes("remaining") && (
+                    {!isInvalidated && remainingAttempts !== null && remainingAttempts > 0 && !errorMsg.includes("remaining") && (
                       <p className="font-admin-mono text-[10px] text-[#B91C1C] mt-0.5">
                         {remainingAttempts} of 3 attempts remaining.
                       </p>

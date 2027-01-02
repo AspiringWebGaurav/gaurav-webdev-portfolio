@@ -1414,15 +1414,212 @@ export function ScrollChoreography() {
         };
       }
 
-      const prevCleanup = restoreLoadListenerCleanup;
+    const prevCleanup = restoreLoadListenerCleanup;
       restoreLoadListenerCleanup = () => {
         ScrollTrigger.removeEventListener("refresh", onTriggerRefresh);
         if (prevCleanup) prevCleanup();
       };
     }
 
+    // Settle direct deep-link URL hashes (e.g. https://gauravpatil.site/#contact)
+    // after GSAP ScrollTrigger injects pin-spacer heights (prevents landing mid-pin
+    // inside the Process/Approach section when opened from emails or external links).
+    let hashLock = false;
+    let hashSafetyTimer: number | null = null;
+    let hashDisconnectTimer: number | null = null;
+    let hashBodyObserver: ResizeObserver | null = null;
+    let hashUserReleaseCleanup: (() => void) | null = null;
+    let hashLoadCleanup: (() => void) | null = null;
+    let hashRefreshCleanup: (() => void) | null = null;
+
+    const resolveHashTargetEl = (rawHash: string): HTMLElement | null => {
+      const targetId = rawHash.replace(/^#/, "").trim();
+      if (!targetId || targetId === "live-chat") return null;
+      const rawEl = document.getElementById(targetId);
+      if (!rawEl) return null;
+      return targetId === "contact"
+        ? rawEl.querySelector<HTMLElement>(".contact__body") ?? rawEl
+        : rawEl;
+    };
+
+    const releaseHashLock = () => {
+      if (!hashLock) return;
+      hashLock = false;
+      if (hashSafetyTimer !== null) {
+        window.clearTimeout(hashSafetyTimer);
+        hashSafetyTimer = null;
+      }
+      if (hashDisconnectTimer !== null) {
+        window.clearTimeout(hashDisconnectTimer);
+        hashDisconnectTimer = null;
+      }
+      if (hashBodyObserver) {
+        hashBodyObserver.disconnect();
+        hashBodyObserver = null;
+      }
+      if (hashUserReleaseCleanup) {
+        hashUserReleaseCleanup();
+        hashUserReleaseCleanup = null;
+      }
+      if (hashLoadCleanup) {
+        hashLoadCleanup();
+        hashLoadCleanup = null;
+      }
+      if (hashRefreshCleanup) {
+        hashRefreshCleanup();
+        hashRefreshCleanup = null;
+      }
+    };
+
+    const snapToHash = (rawHash: string) => {
+      if (!mounted || isProgrammaticScroll) return;
+      const targetEl = resolveHashTargetEl(rawHash);
+      if (!targetEl) return;
+      const navOffset = getNavOffset();
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const targetY = Math.min(
+        maxScroll,
+        Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - navOffset)
+      );
+      lenisRef.current?.resize();
+      if (Math.abs(window.scrollY - targetY) > 2) {
+        window.scrollTo({ top: targetY, behavior: "instant" });
+        lenisRef.current?.scrollTo(targetY, { immediate: true, force: true });
+      }
+      ScrollTrigger.update();
+    };
+
+    const startHashSettle = (rawHash: string) => {
+      if (!resolveHashTargetEl(rawHash)) return;
+      releaseHashLock();
+      hashLock = true;
+      let loadSettled = document.readyState === "complete";
+
+      const scheduleHashDisconnect = () => {
+        if (!mounted || !hashLock) return;
+        if (hashDisconnectTimer !== null) {
+          window.clearTimeout(hashDisconnectTimer);
+        }
+        hashDisconnectTimer = window.setTimeout(() => {
+          hashDisconnectTimer = null;
+          releaseHashLock();
+        }, 1500);
+      };
+
+      const runHashPass = (refreshTriggers: boolean) => {
+        if (!mounted || !hashLock) return;
+        if (hashSafetyTimer !== null) {
+          window.clearTimeout(hashSafetyTimer);
+          hashSafetyTimer = null;
+        }
+        if (refreshTriggers) {
+          safeScrollTriggerRefresh();
+        }
+        snapToHash(rawHash);
+        requestAnimationFrame(() => {
+          if (!mounted || !hashLock) return;
+          snapToHash(rawHash);
+          if (loadSettled) {
+            scheduleHashDisconnect();
+          }
+        });
+      };
+
+      const onHashUserIntent = () => releaseHashLock();
+      const onHashUserKey = (event: KeyboardEvent) => {
+        if (
+          event.key === "ArrowDown" ||
+          event.key === "ArrowUp" ||
+          event.key === "PageDown" ||
+          event.key === "PageUp" ||
+          event.key === "Home" ||
+          event.key === "End" ||
+          event.key === " "
+        ) {
+          releaseHashLock();
+        }
+      };
+      window.addEventListener("wheel", onHashUserIntent, { passive: true, once: true });
+      window.addEventListener("touchstart", onHashUserIntent, { passive: true, once: true });
+      window.addEventListener("keydown", onHashUserKey, { passive: true });
+      hashUserReleaseCleanup = () => {
+        window.removeEventListener("wheel", onHashUserIntent);
+        window.removeEventListener("touchstart", onHashUserIntent);
+        window.removeEventListener("keydown", onHashUserKey);
+      };
+
+      const onHashTriggerRefresh = () => {
+        if (!mounted || !hashLock) return;
+        snapToHash(rawHash);
+      };
+      ScrollTrigger.addEventListener("refresh", onHashTriggerRefresh);
+      hashRefreshCleanup = () => {
+        ScrollTrigger.removeEventListener("refresh", onHashTriggerRefresh);
+      };
+
+      if (typeof ResizeObserver !== "undefined" && document.body) {
+        let lastMaxScroll = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        hashBodyObserver = new ResizeObserver(() => {
+          if (!mounted || !hashLock) return;
+          const nextMaxScroll = Math.max(
+            0,
+            document.documentElement.scrollHeight - window.innerHeight
+          );
+          if (Math.abs(nextMaxScroll - lastMaxScroll) > 4) {
+            lastMaxScroll = nextMaxScroll;
+            safeScrollTriggerRefresh();
+            snapToHash(rawHash);
+          }
+        });
+        hashBodyObserver.observe(document.body);
+      }
+
+      // Immediate initial pass + fonts/load re-alignment
+      runHashPass(true);
+      hashSafetyTimer = window.setTimeout(() => runHashPass(true), 250);
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          requestAnimationFrame(() => runHashPass(true));
+        });
+      }
+
+      if (loadSettled) {
+        scheduleHashDisconnect();
+      } else {
+        const onWindowLoadHash = () => {
+          loadSettled = true;
+          runHashPass(true);
+          scheduleHashDisconnect();
+        };
+        window.addEventListener("load", onWindowLoadHash, { once: true });
+        hashLoadCleanup = () => {
+          window.removeEventListener("load", onWindowLoadHash);
+        };
+      }
+    };
+
+    const onHashChange = () => {
+      if (!mounted) return;
+      if (window.location.hash) {
+        startHashSettle(window.location.hash);
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+
+    if (!pendingCheckpoint && window.location.hash) {
+      startHashSettle(window.location.hash);
+    }
+
     return () => {
       mounted = false;
+      releaseHashLock();
+      window.removeEventListener("hashchange", onHashChange);
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       if (restoreSafetyTimer !== null) window.clearTimeout(restoreSafetyTimer);
       if (restoreDisconnectTimer !== null) window.clearTimeout(restoreDisconnectTimer);

@@ -158,7 +158,6 @@ export default async function ResumeLayout({
         image: "https://resume.services.gauravpatil.site/resume-og.png",
         sameAs: [
           resume.basics?.github || "https://github.com/AspiringWebGaurav",
-          resume.basics?.linkedin || "https://linkedin.com/in/gaurav-patil-profile",
           resume.basics?.website || "https://gauravpatil.site",
         ],
         worksFor: {

@@ -7,7 +7,6 @@ import {
   IoLocationOutline,
   IoGlobeOutline,
   IoLogoGithub,
-  IoLogoLinkedin,
   IoArrowUpOutline,
 } from "react-icons/io5";
 import type { ResumeData } from "@/types/resume";
@@ -185,15 +184,6 @@ export const ResumePaperView: React.FC<ResumePaperViewProps> = ({
                   >
                     <IoLogoGithub className={`w-3.5 h-3.5 shrink-0 ${iconCls}`} />
                     <span>GitHub</span>
-                  </a>
-                  <a
-                    href={basics.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`inline-flex items-center gap-1 ${linkHoverCls} transition-colors`}
-                  >
-                    <IoLogoLinkedin className={`w-3.5 h-3.5 shrink-0 ${iconCls}`} />
-                    <span>LinkedIn</span>
                   </a>
                   <span className={`inline-flex items-center gap-1 ${dateCls}`}>
                     <IoLocationOutline className={`w-3.5 h-3.5 shrink-0 ${iconCls}`} />

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { IoCheckmarkCircleOutline, IoPauseCircleOutline, IoGlobeOutline, IoLogoGithub, IoLogoLinkedin } from "react-icons/io5";
+import { IoCheckmarkCircleOutline, IoPauseCircleOutline, IoGlobeOutline, IoLogoGithub } from "react-icons/io5";
 import { EcosystemLink } from "@/components/ui/EcosystemLink";
 
 interface ResumeSuspendedViewProps {
@@ -78,15 +78,6 @@ export const ResumeSuspendedView: React.FC<ResumeSuspendedViewProps> = ({
           >
             <IoLogoGithub className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
             <span>GitHub</span>
-          </a>
-          <a
-            href="https://linkedin.com/in/gaurav-patil-profile"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 transition-colors"
-          >
-            <IoLogoLinkedin className="w-4 h-4 text-blue-500" />
-            <span>LinkedIn</span>
           </a>
         </div>
       </div>

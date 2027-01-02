@@ -36,7 +36,7 @@ export async function GET() {
               secondaryPhoneDisplay: "•• ••••• •••••",
               email: "gaurav.patil@gauravpatil.site",
               emails,
-              linkedin: "https://linkedin.com/in/gaurav-patil-site",
+              linkedin: "",
               github: "https://github.com/AspiringWebGaurav",
               isMasked: true,
             },
@@ -83,7 +83,7 @@ export async function GET() {
       secondaryPhoneDisplay: isPhoneUnmasked ? "+91 97677 83087" : "•• ••••• •••••",
       email: "gaurav.patil@gauravpatil.site",
       emails,
-      linkedin: "https://linkedin.com/in/gaurav-patil-site",
+      linkedin: "",
       github: "https://github.com/AspiringWebGaurav",
       isMasked: !isPhoneUnmasked,
     };
