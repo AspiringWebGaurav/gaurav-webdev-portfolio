@@ -94,8 +94,11 @@ export class OtpService {
       expiresAt,
     };
 
-    // 1. Persist challenge record in Firestore
-    await authChallengesRepository.createChallenge(challengeRecord);
+    // 1. Persist challenge record (Firestore primary + RTDB mirror for Cloudflare Workers)
+    const createRes = await authChallengesRepository.createChallenge(challengeRecord);
+    if (!createRes.success) {
+      throw new Error(createRes.error || "Failed to persist OTP challenge.");
+    }
 
     // 2. Trigger asynchronous non-blocking opportunistic pruning (Secondary to auth)
     authChallengesRepository.pruneOldChallenges(params.email).catch(() => {});
@@ -120,6 +123,14 @@ export class OtpService {
   public async getChallenge(challengeId: string): Promise<AdminOtpChallengeRecord | null> {
     const result = await authChallengesRepository.getChallenge(challengeId);
     return result.success && result.data ? result.data : null;
+  }
+
+  /**
+   * Retrieves an existing challenge result including error details so callers
+   * can distinguish database outages from genuinely expired/missing challenges.
+   */
+  public async getChallengeResult(challengeId: string) {
+    return authChallengesRepository.getChallenge(challengeId);
   }
 
   /**
@@ -150,118 +161,222 @@ export class OtpService {
       return { success: false, error: "Please enter a valid 6-digit code.", remainingAttempts: 3, invalidated: false };
     }
 
-    return await authChallengesRepository.runTransaction(async (transaction, collections, db) => {
-      const now = Date.now();
-      const challengeRef = db.collection(collections.challenges).doc(challengeId);
+    try {
+      const txResult = await authChallengesRepository.runTransaction(async (transaction, collections, db) => {
+        const now = Date.now();
+        const challengeRef = db.collection(collections.challenges).doc(challengeId);
 
-      const docSnapshot = await transaction.get(challengeRef);
-      if (!docSnapshot.exists) {
-        return {
-          success: false,
-          error: "Challenge session not found. Please sign in again.",
-          remainingAttempts: 0,
-          invalidated: true,
-        };
-      }
+        const docSnapshot = await transaction.get(challengeRef);
+        if (!docSnapshot.exists) {
+          return null;
+        }
 
-      const challenge = docSnapshot.data() as AdminOtpChallengeRecord;
+        const challenge = docSnapshot.data() as AdminOtpChallengeRecord;
 
-      // 1. Eligibility Gate: Challenge must be unconsumed and active
-      if (challenge.isConsumed || challenge.otpStatus === "INVALIDATED" || challenge.otpStatus === "EXPIRED") {
-        return {
-          success: false,
-          error: "This verification challenge is no longer active. Please sign in again.",
-          remainingAttempts: 0,
-          invalidated: true,
-        };
-      }
+        // 1. Eligibility Gate: Challenge must be unconsumed and active
+        if (challenge.isConsumed || challenge.otpStatus === "INVALIDATED" || challenge.otpStatus === "EXPIRED") {
+          return {
+            success: false,
+            error: "This verification challenge is no longer active. Please sign in again.",
+            remainingAttempts: 0,
+            invalidated: true,
+          };
+        }
 
-      // 2. Check expiration (Immutable 5-minute parent ceiling)
-      if (now > challenge.expiresAt) {
-        transaction.update(challengeRef, {
-          otpStatus: "EXPIRED",
-          isConsumed: true,
-          consumedAt: now,
-        });
-        return {
-          success: false,
-          error: "Your verification code has expired. Please sign in again.",
-          remainingAttempts: 0,
-          invalidated: true,
-        };
-      }
+        // 2. Check expiration (Immutable 5-minute parent ceiling)
+        if (now > challenge.expiresAt) {
+          transaction.update(challengeRef, {
+            otpStatus: "EXPIRED",
+            isConsumed: true,
+            consumedAt: now,
+          });
+          return {
+            success: false,
+            error: "Your verification code has expired. Please sign in again.",
+            remainingAttempts: 0,
+            invalidated: true,
+          };
+        }
 
-      // 3. Check attempt limit on server (Global 3-attempt budget)
-      if ((challenge.attemptsCount || 0) >= OTP_MAX_ATTEMPTS) {
-        transaction.update(challengeRef, {
-          otpStatus: "INVALIDATED",
-          isConsumed: true,
-          consumedAt: now,
-        });
-        return {
-          success: false,
-          error: "Maximum verification attempts exceeded. Challenge invalidated.",
-          remainingAttempts: 0,
-          invalidated: true,
-        };
-      }
+        // 3. Check attempt limit on server (Global 3-attempt budget)
+        if ((challenge.attemptsCount || 0) >= OTP_MAX_ATTEMPTS) {
+          transaction.update(challengeRef, {
+            otpStatus: "INVALIDATED",
+            isConsumed: true,
+            consumedAt: now,
+          });
+          return {
+            success: false,
+            error: "Maximum verification attempts exceeded. Challenge invalidated.",
+            remainingAttempts: 0,
+            invalidated: true,
+          };
+        }
 
-      // 4. Constant-time HMAC comparison
-      const computedHash = computeOtpHmac(suppliedOtp, challenge.otpSalt);
-      const isMatch = constantTimeCompare(challenge.otpHash, computedHash);
+        // 4. Constant-time HMAC comparison
+        const computedHash = computeOtpHmac(suppliedOtp, challenge.otpSalt);
+        const isMatch = constantTimeCompare(challenge.otpHash, computedHash);
 
-      if (isMatch) {
-        // SUCCESS: Mark primaryOtpVerified = true and otpStatus = "VERIFIED"
-        transaction.update(challengeRef, {
-          primaryOtpVerified: true,
-          otpStatus: "VERIFIED",
-        });
-
-        return {
-          success: true,
-          challenge: {
-            ...challenge,
+        if (isMatch) {
+          // SUCCESS: Mark primaryOtpVerified = true and otpStatus = "VERIFIED"
+          transaction.update(challengeRef, {
             primaryOtpVerified: true,
             otpStatus: "VERIFIED",
-          },
+          });
+
+          return {
+            success: true,
+            challenge: {
+              ...challenge,
+              primaryOtpVerified: true,
+              otpStatus: "VERIFIED" as const,
+            },
+          };
+        }
+
+        // MISMATCH: Increment global attempt count atomically
+        const currentAttempts = challenge.attemptsCount || 0;
+        const newAttempts = currentAttempts + 1;
+        const remainingAttempts = Math.max(0, OTP_MAX_ATTEMPTS - newAttempts);
+        const shouldInvalidate = newAttempts >= OTP_MAX_ATTEMPTS;
+
+        const updatePayload: Record<string, unknown> = {
+          attemptsCount: newAttempts,
+          otpStatus: shouldInvalidate ? "INVALIDATED" : challenge.otpStatus,
+          isConsumed: shouldInvalidate ? true : false,
         };
-      }
+        if (shouldInvalidate) {
+          updatePayload.consumedAt = now;
+        }
 
-      // MISMATCH: Increment global attempt count atomically
-      const currentAttempts = challenge.attemptsCount || 0;
-      const newAttempts = currentAttempts + 1;
-      const remainingAttempts = Math.max(0, OTP_MAX_ATTEMPTS - newAttempts);
-      const shouldInvalidate = newAttempts >= OTP_MAX_ATTEMPTS;
+        transaction.update(challengeRef, updatePayload);
 
-      const updatePayload: Record<string, unknown> = {
-        attemptsCount: newAttempts,
-        otpStatus: shouldInvalidate ? "INVALIDATED" : challenge.otpStatus,
-        isConsumed: shouldInvalidate ? true : false,
-      };
-      if (shouldInvalidate) {
-        updatePayload.consumedAt = now;
-      }
+        if (shouldInvalidate) {
+          return {
+            success: false,
+            error: "Maximum verification attempts exceeded (3 of 3). Challenge invalidated.",
+            remainingAttempts: 0,
+            invalidated: true,
+          };
+        }
 
-      transaction.update(challengeRef, updatePayload);
-
-      if (shouldInvalidate) {
         return {
           success: false,
-          error: "Maximum verification attempts exceeded (3 of 3). Challenge invalidated.",
-          remainingAttempts: 0,
-          invalidated: true,
+          error: `Incorrect verification code. ${remainingAttempts} ${
+            remainingAttempts === 1 ? "attempt" : "attempts"
+          } remaining.`,
+          remainingAttempts,
+          invalidated: false,
         };
-      }
+      });
 
+      if (txResult) {
+        if (txResult.success) {
+          await authChallengesRepository.updateChallenge(challengeId, {
+            primaryOtpVerified: true,
+            otpStatus: "VERIFIED",
+          });
+        }
+        return txResult;
+      }
+    } catch {
+      // Fallback to RTDB mirror verification below when Firestore gRPC fails on Cloudflare Workers.
+    }
+
+    const fallbackRes = await authChallengesRepository.getChallenge(challengeId);
+    if (!fallbackRes.success || !fallbackRes.data) {
       return {
         success: false,
-        error: `Incorrect verification code. ${remainingAttempts} ${
-          remainingAttempts === 1 ? "attempt" : "attempts"
-        } remaining.`,
-        remainingAttempts,
-        invalidated: false,
+        error: "Challenge session not found. Please sign in again.",
+        remainingAttempts: 0,
+        invalidated: true,
       };
+    }
+
+    const challenge = fallbackRes.data;
+    const now = Date.now();
+
+    if (challenge.isConsumed || challenge.otpStatus === "INVALIDATED" || challenge.otpStatus === "EXPIRED") {
+      return {
+        success: false,
+        error: "This verification challenge is no longer active. Please sign in again.",
+        remainingAttempts: 0,
+        invalidated: true,
+      };
+    }
+
+    if (now > challenge.expiresAt) {
+      await authChallengesRepository.updateChallenge(challengeId, {
+        otpStatus: "EXPIRED",
+        isConsumed: true,
+        consumedAt: now,
+      });
+      return {
+        success: false,
+        error: "Your verification code has expired. Please sign in again.",
+        remainingAttempts: 0,
+        invalidated: true,
+      };
+    }
+
+    if ((challenge.attemptsCount || 0) >= OTP_MAX_ATTEMPTS) {
+      await authChallengesRepository.updateChallenge(challengeId, {
+        otpStatus: "INVALIDATED",
+        isConsumed: true,
+        consumedAt: now,
+      });
+      return {
+        success: false,
+        error: "Maximum verification attempts exceeded. Challenge invalidated.",
+        remainingAttempts: 0,
+        invalidated: true,
+      };
+    }
+
+    const computedHash = computeOtpHmac(suppliedOtp, challenge.otpSalt);
+    if (constantTimeCompare(challenge.otpHash, computedHash)) {
+      await authChallengesRepository.updateChallenge(challengeId, {
+        primaryOtpVerified: true,
+        otpStatus: "VERIFIED",
+      });
+      return {
+        success: true,
+        challenge: {
+          ...challenge,
+          primaryOtpVerified: true,
+          otpStatus: "VERIFIED",
+        },
+      };
+    }
+
+    const newAttempts = (challenge.attemptsCount || 0) + 1;
+    const remainingAttempts = Math.max(0, OTP_MAX_ATTEMPTS - newAttempts);
+    const shouldInvalidate = newAttempts >= OTP_MAX_ATTEMPTS;
+
+    await authChallengesRepository.updateChallenge(challengeId, {
+      attemptsCount: newAttempts,
+      otpStatus: shouldInvalidate ? "INVALIDATED" : challenge.otpStatus,
+      isConsumed: shouldInvalidate,
+      ...(shouldInvalidate ? { consumedAt: now } : {}),
     });
+
+    if (shouldInvalidate) {
+      return {
+        success: false,
+        error: "Maximum verification attempts exceeded (3 of 3). Challenge invalidated.",
+        remainingAttempts: 0,
+        invalidated: true,
+      };
+    }
+
+    return {
+      success: false,
+      error: `Incorrect verification code. ${remainingAttempts} ${
+        remainingAttempts === 1 ? "attempt" : "attempts"
+      } remaining.`,
+      remainingAttempts,
+      invalidated: false,
+    };
   }
 
   /**

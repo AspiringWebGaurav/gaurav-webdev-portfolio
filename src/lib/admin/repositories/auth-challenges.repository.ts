@@ -1,5 +1,6 @@
 import { BaseRepository } from "./base.repository";
 import { firestoreDataSource } from "../datasource/firestore";
+import { rtdbDataSource } from "../datasource/rtdb";
 import { PRUNE_BATCH_LIMIT, RETENTION_BUFFER_MS } from "../constants";
 import type { RepositoryResult } from "./types";
 import type { Transaction } from "firebase-admin/firestore";
@@ -71,12 +72,39 @@ export class AuthChallengesRepository extends BaseRepository {
     challenge: AdminOtpChallengeRecord
   ): Promise<RepositoryResult<AdminOtpChallengeRecord>> {
     return this.executeQuery("createChallenge", async () => {
-      await firestoreDataSource.setDocument(
-        this.challengesCollection,
-        challenge.id,
-        challenge,
-        false
-      );
+      let persisted = false;
+      let lastErr: unknown = null;
+
+      try {
+        await firestoreDataSource.setDocument(
+          this.challengesCollection,
+          challenge.id,
+          challenge,
+          false
+        );
+        persisted = true;
+      } catch (err) {
+        lastErr = err;
+      }
+
+      // Mirror to Firebase RTDB so Cloudflare Workers isolates always persist & read challenges
+      // even if Firestore gRPC fails or times out in edge runtime.
+      try {
+        await rtdbDataSource.setValue(
+          `${this.challengesCollection}/${challenge.id}`,
+          challenge
+        );
+        persisted = true;
+      } catch (err) {
+        if (!lastErr) lastErr = err;
+      }
+
+      if (!persisted) {
+        throw lastErr instanceof Error
+          ? lastErr
+          : new Error("Failed to persist OTP challenge in Firestore and RTDB.");
+      }
+
       return challenge;
     }, { challengeId: challenge.id, email: challenge.email });
   }
@@ -85,10 +113,31 @@ export class AuthChallengesRepository extends BaseRepository {
     challengeId: string
   ): Promise<RepositoryResult<AdminOtpChallengeRecord | null>> {
     return this.executeQuery("getChallenge", async () => {
-      return await firestoreDataSource.getDocument<AdminOtpChallengeRecord>(
-        this.challengesCollection,
-        challengeId
-      );
+      let firestoreErr: unknown = null;
+      try {
+        const doc = await firestoreDataSource.getDocument<AdminOtpChallengeRecord>(
+          this.challengesCollection,
+          challengeId
+        );
+        if (doc) return doc;
+      } catch (err) {
+        firestoreErr = err;
+      }
+
+      try {
+        const rtdbDoc = await rtdbDataSource.getValue<AdminOtpChallengeRecord>(
+          `${this.challengesCollection}/${challengeId}`
+        );
+        if (rtdbDoc) return rtdbDoc;
+      } catch (err) {
+        if (firestoreErr) throw firestoreErr;
+        throw err;
+      }
+
+      if (firestoreErr) {
+        throw firestoreErr;
+      }
+      return null;
     }, { challengeId });
   }
 
@@ -97,12 +146,39 @@ export class AuthChallengesRepository extends BaseRepository {
     updates: Partial<AdminOtpChallengeRecord>
   ): Promise<RepositoryResult<void>> {
     return this.executeQuery("updateChallenge", async () => {
-      await firestoreDataSource.setDocument(
-        this.challengesCollection,
-        challengeId,
-        updates,
-        true
-      );
+      let updated = false;
+      let lastErr: unknown = null;
+
+      try {
+        await firestoreDataSource.setDocument(
+          this.challengesCollection,
+          challengeId,
+          updates,
+          true
+        );
+        updated = true;
+      } catch (err) {
+        lastErr = err;
+      }
+
+      try {
+        const existing = await rtdbDataSource.getValue<AdminOtpChallengeRecord>(
+          `${this.challengesCollection}/${challengeId}`
+        );
+        if (existing) {
+          await rtdbDataSource.setValue(
+            `${this.challengesCollection}/${challengeId}`,
+            { ...existing, ...updates }
+          );
+          updated = true;
+        }
+      } catch (err) {
+        if (!lastErr) lastErr = err;
+      }
+
+      if (!updated && lastErr) {
+        throw lastErr;
+      }
     }, { challengeId });
   }
 

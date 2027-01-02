@@ -14,6 +14,7 @@ import {
 } from "@/lib/admin/auth";
 import { otpService } from "@/lib/admin/services/otp.service";
 import { getRequestContext } from "@/lib/api/context";
+import { getSharedCookieDomain } from "@/lib/theme/cookie";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,19 @@ const PRIVATE_NO_STORE_HEADERS = {
 export async function GET(request: NextRequest): Promise<NextResponse<AuthStatusApiResponse>> {
   const { requestId } = getRequestContext(request);
   const now = Date.now();
+  const rawHost = request.headers.get("host") || "";
+  const cookieDomain = getSharedCookieDomain(rawHost);
+  const clearOtpCookie = (res: NextResponse) => {
+    res.cookies.set({
+      name: ADMIN_OTP_COOKIE_NAME,
+      value: "",
+      httpOnly: true,
+      sameSite: "lax",
+      domain: cookieDomain,
+      maxAge: 0,
+      path: "/",
+    });
+  };
 
   try {
     const challengeId = request.cookies.get(ADMIN_OTP_COOKIE_NAME)?.value;
@@ -34,7 +48,20 @@ export async function GET(request: NextRequest): Promise<NextResponse<AuthStatus
       );
     }
 
-    const challenge = await otpService.getChallenge(challengeId);
+    const challengeResult = await otpService.getChallengeResult(challengeId);
+    if (!challengeResult.success) {
+      return NextResponse.json<AuthStatusApiResponse>(
+        {
+          success: false,
+          status: "ERROR",
+          serverTime: now,
+          error: challengeResult.error || "Unable to verify challenge status right now.",
+        },
+        { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
+      );
+    }
+
+    const challenge = challengeResult.data;
     if (!challenge) {
       const response = NextResponse.json<AuthStatusApiResponse>(
         {
@@ -45,7 +72,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<AuthStatus
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );
-      response.cookies.delete(ADMIN_OTP_COOKIE_NAME);
+      clearOtpCookie(response);
       return response;
     }
 
@@ -59,7 +86,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<AuthStatus
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );
-      response.cookies.delete(ADMIN_OTP_COOKIE_NAME);
+      clearOtpCookie(response);
       return response;
     }
 
@@ -73,7 +100,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<AuthStatus
         },
         { headers: PRIVATE_NO_STORE_HEADERS }
       );
-      response.cookies.delete(ADMIN_OTP_COOKIE_NAME);
+      clearOtpCookie(response);
       return response;
     }
 
@@ -105,11 +132,12 @@ export async function GET(request: NextRequest): Promise<NextResponse<AuthStatus
         httpOnly: true,
         secure: isSecure,
         sameSite: "lax",
+        domain: cookieDomain,
         maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
         path: "/",
       });
 
-      response.cookies.delete(ADMIN_OTP_COOKIE_NAME);
+      clearOtpCookie(response);
       return response;
     }
 

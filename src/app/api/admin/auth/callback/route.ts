@@ -302,7 +302,15 @@ export async function GET(request: NextRequest) {
     });
 
     // CRITICAL: Delete any prior session cookie so user MUST complete OTP verification
-    response.cookies.delete(ADMIN_COOKIE_NAME);
+    response.cookies.set({
+      name: ADMIN_COOKIE_NAME,
+      value: "",
+      httpOnly: true,
+      sameSite: "lax",
+      domain: cookieDomain,
+      maxAge: 0,
+      path: "/",
+    });
     response.cookies.delete("oauth_code_verifier");
     response.cookies.delete("oauth_return_to");
     return response;
