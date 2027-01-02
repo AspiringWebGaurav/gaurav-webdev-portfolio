@@ -1,6 +1,6 @@
 import { BaseRepository } from "./base.repository";
 import { firestoreDataSource } from "../datasource/firestore";
-import { rtdbDataSource } from "../datasource/rtdb";
+import { redisClient } from "@/lib/redis";
 import { PRUNE_BATCH_LIMIT, RETENTION_BUFFER_MS } from "../constants";
 import type { RepositoryResult } from "./types";
 import type { Transaction } from "firebase-admin/firestore";
@@ -68,43 +68,36 @@ export class AuthChallengesRepository extends BaseRepository {
   // 1. OTP Challenge Operations
   // =========================================================================
 
+  private redisKey(challengeId: string): string {
+    return `admin_auth_challenge:${challengeId}`;
+  }
+
   public async createChallenge(
     challenge: AdminOtpChallengeRecord
   ): Promise<RepositoryResult<AdminOtpChallengeRecord>> {
     return this.executeQuery("createChallenge", async () => {
-      let persisted = false;
-      let lastErr: unknown = null;
+      const ttlSeconds = Math.max(
+        60,
+        Math.ceil((challenge.expiresAt - Date.now()) / 1000) + 60
+      );
 
-      try {
-        await firestoreDataSource.setDocument(
-          this.challengesCollection,
-          challenge.id,
-          challenge,
-          false
-        );
-        persisted = true;
-      } catch (err) {
-        lastErr = err;
+      // Primary: Upstash Redis REST (pure HTTPS fetch, <40ms, zero gRPC/WS hangs on Cloudflare Workers).
+      const redisOk = await redisClient.set(
+        this.redisKey(challenge.id),
+        challenge,
+        { ex: ttlSeconds }
+      );
+      if (redisOk) {
+        return challenge;
       }
 
-      // Mirror to Firebase RTDB so Cloudflare Workers isolates always persist & read challenges
-      // even if Firestore gRPC fails or times out in edge runtime.
-      try {
-        await rtdbDataSource.setValue(
-          `${this.challengesCollection}/${challenge.id}`,
-          challenge
-        );
-        persisted = true;
-      } catch (err) {
-        if (!lastErr) lastErr = err;
-      }
-
-      if (!persisted) {
-        throw lastErr instanceof Error
-          ? lastErr
-          : new Error("Failed to persist OTP challenge in Firestore and RTDB.");
-      }
-
+      // Fallback: Firestore (Node.js local/non-edge environments when Upstash is unconfigured).
+      await firestoreDataSource.setDocument(
+        this.challengesCollection,
+        challenge.id,
+        challenge,
+        false
+      );
       return challenge;
     }, { challengeId: challenge.id, email: challenge.email });
   }
@@ -113,30 +106,28 @@ export class AuthChallengesRepository extends BaseRepository {
     challengeId: string
   ): Promise<RepositoryResult<AdminOtpChallengeRecord | null>> {
     return this.executeQuery("getChallenge", async () => {
-      let firestoreErr: unknown = null;
+      // Primary: Upstash Redis REST (pure HTTPS fetch, <40ms, never hangs on Cloudflare Workers).
+      const cached = await redisClient.get<AdminOtpChallengeRecord>(
+        this.redisKey(challengeId)
+      );
+      if (cached && cached.id) {
+        return cached;
+      }
+
+      // Fallback: Firestore with strict 3s timeout guard so edge isolates never stall.
       try {
-        const doc = await firestoreDataSource.getDocument<AdminOtpChallengeRecord>(
-          this.challengesCollection,
-          challengeId
-        );
+        const doc = await Promise.race([
+          firestoreDataSource.getDocument<AdminOtpChallengeRecord>(
+            this.challengesCollection,
+            challengeId
+          ),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+        ]);
         if (doc) return doc;
-      } catch (err) {
-        firestoreErr = err;
+      } catch {
+        // Ignore Firestore gRPC errors when Redis is authoritative.
       }
 
-      try {
-        const rtdbDoc = await rtdbDataSource.getValue<AdminOtpChallengeRecord>(
-          `${this.challengesCollection}/${challengeId}`
-        );
-        if (rtdbDoc) return rtdbDoc;
-      } catch (err) {
-        if (firestoreErr) throw firestoreErr;
-        throw err;
-      }
-
-      if (firestoreErr) {
-        throw firestoreErr;
-      }
       return null;
     }, { challengeId });
   }
@@ -146,39 +137,25 @@ export class AuthChallengesRepository extends BaseRepository {
     updates: Partial<AdminOtpChallengeRecord>
   ): Promise<RepositoryResult<void>> {
     return this.executeQuery("updateChallenge", async () => {
-      let updated = false;
-      let lastErr: unknown = null;
-
-      try {
-        await firestoreDataSource.setDocument(
-          this.challengesCollection,
-          challengeId,
-          updates,
-          true
+      const existing = await redisClient.get<AdminOtpChallengeRecord>(
+        this.redisKey(challengeId)
+      );
+      if (existing && existing.id) {
+        const merged: AdminOtpChallengeRecord = { ...existing, ...updates };
+        const ttlSeconds = Math.max(
+          60,
+          Math.ceil((merged.expiresAt - Date.now()) / 1000) + 60
         );
-        updated = true;
-      } catch (err) {
-        lastErr = err;
+        await redisClient.set(this.redisKey(challengeId), merged, { ex: ttlSeconds });
+        return;
       }
 
-      try {
-        const existing = await rtdbDataSource.getValue<AdminOtpChallengeRecord>(
-          `${this.challengesCollection}/${challengeId}`
-        );
-        if (existing) {
-          await rtdbDataSource.setValue(
-            `${this.challengesCollection}/${challengeId}`,
-            { ...existing, ...updates }
-          );
-          updated = true;
-        }
-      } catch (err) {
-        if (!lastErr) lastErr = err;
-      }
-
-      if (!updated && lastErr) {
-        throw lastErr;
-      }
+      await firestoreDataSource.setDocument(
+        this.challengesCollection,
+        challengeId,
+        updates,
+        true
+      );
     }, { challengeId });
   }
 
